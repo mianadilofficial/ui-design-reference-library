@@ -4,6 +4,46 @@ Motion adheres to [Semantic Versioning](http://semver.org/).
 
 Undocumented APIs should be considered internal and may change without warning.
 
+## [14.14.0] 2026-11-13
+
+### Added
+
+-   Internal exports for use inside Motion UI.
+
+### Fixed
+
+-   `LazyMotion`: Fix async hydration blink.
+
+## [14.13.0] 2026-11-12
+
+### Added
+
+-   `layout`: Animated layers now preserve spring velocity.
+-   `layout`: `mass: "auto"` setting for size-relative spring mass.
+
+### Fixed
+
+-   `pinch`: `drag` initiated during snap animation no longer breaks animation.
+
+## [14.12.0] 2026-11-10
+
+### Added
+
+-   `spring`: `visualDuration`/`bounce` respects `velocity`.
+
+## [14.11.1] 2026-11-09
+
+### Changed
+
+-   `pinch`: Snap points use velocity-based prediction to calculate rotation snap point.
+-   `pinch`: Configure transform origin between element-relative origin and pointer center.
+
+## [14.11.0] 2026-11-09
+
+### Added
+
+-   `pinch`: Multitouch pinch and rotate gestures.
+
 ## [14.10.1] 2026-11-05
 
 ### Fixed

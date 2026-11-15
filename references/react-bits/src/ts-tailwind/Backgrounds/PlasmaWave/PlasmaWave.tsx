@@ -608,7 +608,7 @@ export default function PlasmaWave({
       view.fineHeight = Math.max(1, Math.round(height * scale));
       view.coarseWidth = Math.max(1, Math.round(view.fineWidth / COARSE_RATIO));
       view.coarseHeight = Math.max(1, Math.round(view.fineHeight / COARSE_RATIO));
-      if (!raf) render();
+      render();
       wake();
     };
 
@@ -674,7 +674,7 @@ export default function PlasmaWave({
       for (const entry of Object.values(programs)) gl.deleteProgram(entry.program);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);
 

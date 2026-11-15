@@ -441,6 +441,10 @@
   animation: bs-spin 0.8s linear infinite;
 }
 
+.bs-loading .bs-spinner[data-idle] {
+  animation-play-state: paused;
+}
+
 .bs-error {
   inset: 0;
   display: flex;
@@ -1409,11 +1413,11 @@
     gap: 6px;
   }
 
-  .bs-export span {
+  .bs-toolbar .bs-export span {
     display: none;
   }
 
-  .bs-export {
+  .bs-toolbar .bs-export {
     width: 36px;
     padding: 0;
   }

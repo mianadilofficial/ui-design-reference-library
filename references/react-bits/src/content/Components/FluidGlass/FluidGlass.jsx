@@ -745,6 +745,7 @@ const FluidGlass = ({
     let time = 0;
     let idleClock = Math.random() * 20;
     let raf = 0;
+    let disposed = false;
     let last = 0;
     let tick = 0;
     let pace = 1000 / 60;
@@ -842,7 +843,7 @@ const FluidGlass = ({
         image.crossOrigin = 'anonymous';
         image.decoding = 'async';
         image.onload = () => {
-          if (media.image !== image) return;
+          if (disposed || media.image !== image) return;
           media.width = image.naturalWidth || 1;
           media.height = image.naturalHeight || 1;
           gl.bindTexture(gl.TEXTURE_2D, mediaTexture);
@@ -858,7 +859,8 @@ const FluidGlass = ({
       }
     };
 
-    const resize = () => {
+    let resizePending = false;
+    const applyResize = () => {
       const s = settingsRef.current;
       const rect = container.getBoundingClientRect();
       const cssWidth = Math.max(1, rect.width);
@@ -889,6 +891,11 @@ const FluidGlass = ({
         body.anchorY = clamp(body.anchorY, edge, Math.max(edge, cssHeight - edge));
       }
       drawText();
+    };
+
+    const resize = () => {
+      resizePending = true;
+      wake();
     };
 
     const radius = () => {
@@ -951,6 +958,10 @@ const FluidGlass = ({
 
     const frame = now => {
       raf = 0;
+      if (resizePending) {
+        resizePending = false;
+        applyResize();
+      }
       if (lost) return;
       const gap = now - tick;
       tick = now;
@@ -1357,6 +1368,7 @@ const FluidGlass = ({
     });
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => {
+        if (disposed) return;
         textState.key = '';
         drawText();
         wake();
@@ -1370,6 +1382,7 @@ const FluidGlass = ({
     wake();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       wakeRef.current = null;
       resizeObserver.disconnect();

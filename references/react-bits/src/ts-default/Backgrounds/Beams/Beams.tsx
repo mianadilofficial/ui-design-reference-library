@@ -591,7 +591,7 @@ export const Beams = ({
       }
       view.fieldWidth = Math.max(1, Math.round(width * fieldScale));
       view.fieldHeight = Math.max(1, Math.round(height * fieldScale));
-      if (!raf) render();
+      render();
       wake();
     };
 
@@ -656,7 +656,7 @@ export const Beams = ({
       gl.deleteProgram(compositeProgram.program);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);
 

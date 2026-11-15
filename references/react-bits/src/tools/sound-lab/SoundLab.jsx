@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Track } from '../background-studio/components/ui';
-import { SOUNDS, SOUNDS_BY_ID } from './sounds/catalog';
+import { readSession, useSessionSave } from '../session';
+import { CATEGORIES, LIBRARIES, SOUNDS, SOUNDS_BY_ID } from './sounds/catalog';
 import { createPlayer } from './engine/player';
 import { CategoryFilter, LibraryScroll, LibrarySwitch, SoundList, SoundSearch } from './components/Library';
 import { visibleSounds } from './sounds/browse';
@@ -9,7 +10,8 @@ import Timeline from './components/Timeline';
 import Panel from './components/Panel';
 import { EFFECT_KEYS, PLAYBACK, TUNE } from './sounds/controls';
 import ExportDialog from './components/ExportDialog';
-import { readSharedSound } from './sounds/share';
+import { sanitizeExport } from './export/settings';
+import { readSharedSound, sanitizeTune } from './sounds/share';
 import '../background-studio/studio.css';
 import '../texture-lab/lab.css';
 import './snd.css';
@@ -17,6 +19,7 @@ import './snd.css';
 const WIDE_QUERY = '(min-width: 1280px)';
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const STORE = 'sound-lab';
+const TEXT_LIMIT = 2000;
 
 const SIDE_TABS = [
   { value: 'sounds', label: 'Sounds' },
@@ -53,6 +56,13 @@ const useMediaQuery = query => {
   return matches;
 };
 
+const afterPaint = () =>
+  new Promise(resolve => {
+    if (document.visibilityState === 'hidden') return resolve();
+    setTimeout(resolve, 1000);
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+
 const isTyping = target =>
   typeof target?.closest === 'function' &&
   Boolean(target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], [role="dialog"]'));
@@ -73,6 +83,46 @@ const withSettings = (tunes, id, settings) => {
   return next;
 };
 
+const isObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+const restoreText = value => (typeof value === 'string' ? value.slice(0, TEXT_LIMIT) : '');
+
+const restoreTunes = raw =>
+  Object.fromEntries(
+    Object.entries(isObject(raw) ? raw : {})
+      .filter(([id]) => SOUNDS_BY_ID[id])
+      .map(([id, settings]) => [id, sanitizeTune(settings)])
+      .filter(([, settings]) => Object.keys(settings).length)
+  );
+
+const restore = shared => {
+  const saved = readSession(STORE);
+  const session = isObject(saved) ? saved : null;
+  const sound = [shared?.id, session?.sound, read('sound', 'pebble')].find(id => SOUNDS_BY_ID[id]) || 'pebble';
+  const library = shared
+    ? SOUNDS_BY_ID[shared.id].library
+    : [session?.library, read('library', 'interface')].find(id => LIBRARIES.some(item => item.id === id)) ||
+      'interface';
+  const category =
+    !shared && CATEGORIES.some(item => item.id === session?.category && item.library === library)
+      ? session.category
+      : 'all';
+  const query = shared ? '' : restoreText(session?.query);
+  const tunes = restoreTunes(isObject(session?.tunes) ? session.tunes : read('tunes', {}));
+  const shown = visibleSounds(library, category, query).some(item => item.id === sound);
+  return {
+    sound,
+    library,
+    category,
+    query,
+    tunes: shared ? withSettings(tunes, shared.id, shared.tune) : tunes,
+    tab: SIDE_TABS.some(item => item.value === session?.tab) ? session.tab : 'sounds',
+    text: restoreText(session?.text),
+    exportSettings: sanitizeExport(session?.export),
+    reveal: shared ? shared.id : session && shown ? sound : null
+  };
+};
+
 export default function SoundLab({ toolSelector }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const desktop = useMediaQuery(DESKTOP_QUERY);
@@ -80,25 +130,19 @@ export default function SoundLab({ toolSelector }) {
   if (!playerRef.current) playerRef.current = createPlayer();
   const player = playerRef.current;
   const [shared] = useState(readSharedSound);
-  const [reveal, setReveal] = useState(() => shared?.id || null);
-  const [library, setLibraryState] = useState(() =>
-    shared ? SOUNDS_BY_ID[shared.id].library : read('library', 'interface')
-  );
-  const [category, setCategory] = useState('all');
-  const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(() => {
-    if (shared) return shared.id;
-    const stored = read('sound', 'pebble');
-    return SOUNDS_BY_ID[stored] ? stored : 'pebble';
-  });
-  const [tunes, setTunes] = useState(() => {
-    const stored = read('tunes', {});
-    return shared ? withSettings(stored, shared.id, shared.tune) : stored;
-  });
+  const [initial] = useState(() => restore(shared));
+  const [reveal, setReveal] = useState(initial.reveal);
+  const [library, setLibraryState] = useState(initial.library);
+  const [category, setCategory] = useState(initial.category);
+  const [query, setQuery] = useState(initial.query);
+  const [selectedId, setSelectedId] = useState(initial.sound);
+  const [tunes, setTunes] = useState(initial.tunes);
   const [infos, setInfos] = useState({});
   const [loop, setLoop] = useState(() => read('loop', false));
   const [exporting, setExporting] = useState(null);
-  const [sideTab, setSideTab] = useState('sounds');
+  const [exportSettings, setExportSettings] = useState(initial.exportSettings);
+  const [sideTab, setSideTab] = useState(initial.tab);
+  const [text, setText] = useState(initial.text);
   const [playing, setPlaying] = useState(null);
   const tunesRef = useRef(tunes);
   tunesRef.current = tunes;
@@ -111,9 +155,23 @@ export default function SoundLab({ toolSelector }) {
   useEffect(() => player.subscribe(entry => setPlaying(entry ? entry.id : null)), [player]);
   useEffect(() => () => player.dispose(), [player]);
 
+  const rootRef = useRef(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const warm = () => player.warm();
+    root.addEventListener('pointerdown', warm, { capture: true, once: true });
+    return () => root.removeEventListener('pointerdown', warm, { capture: true });
+  }, [player]);
+
   const infosRef = useRef(infos);
   infosRef.current = infos;
-  const demand = useRef({ stack: [], queued: new Set(), busy: false, alive: true });
+  const demand = useRef({ stack: [], incoming: [], queued: new Set(), busy: false, alive: true });
+  const paintedRef = useRef(null);
+  const painted = useCallback(() => {
+    if (!paintedRef.current) paintedRef.current = afterPaint();
+    return paintedRef.current;
+  }, []);
 
   useEffect(() => {
     const state = demand.current;
@@ -128,10 +186,11 @@ export default function SoundLab({ toolSelector }) {
       const state = demand.current;
       if (infosRef.current[target.id] || state.queued.has(target.id)) return;
       state.queued.add(target.id);
-      state.stack.push(target);
+      state.incoming.push(target);
       if (state.busy) return;
       state.busy = true;
       (async () => {
+        await painted();
         let batch = {};
         let count = 0;
         const flush = () => {
@@ -140,36 +199,65 @@ export default function SoundLab({ toolSelector }) {
           count = 0;
           if (state.alive && Object.keys(add).length) setInfos(previous => ({ ...previous, ...add }));
         };
-        while (state.stack.length && state.alive) {
-          const item = state.stack.pop();
-          const info = await player.inspect(item, tunesRef.current[item.id] || {}).catch(() => null);
+        const take = () => {
+          if (state.incoming.length) {
+            state.stack.push(...state.incoming.reverse());
+            state.incoming = [];
+          }
+          return state.stack.pop();
+        };
+        while ((state.stack.length || state.incoming.length) && state.alive) {
+          const item = take();
+          const tuned = tunesRef.current[item.id] || {};
+          const cached = player.known(item, tuned);
+          const info = await player.inspect(item, tuned).catch(() => null);
           if (info) {
             batch[item.id] = info;
             count += 1;
           }
-          if (count >= 4 || !state.stack.length) flush();
-          await new Promise(resolve => setTimeout(resolve, 0));
+          const more = state.stack.length || state.incoming.length;
+          if (count >= 4 || !more) flush();
+          if (!cached || !more) await new Promise(resolve => setTimeout(resolve, 0));
         }
         flush();
         state.busy = false;
       })();
     },
-    [player]
+    [player, painted]
   );
 
   useEffect(() => {
     let alive = true;
-    player.render(sound, tune).then(result => {
-      if (alive && result) setInfos(previous => ({ ...previous, [sound.id]: result.info }));
+    painted().then(() => {
+      if (!alive) return;
+      player.render(sound, tune).then(result => {
+        if (alive && result) setInfos(previous => ({ ...previous, [sound.id]: result.info }));
+      });
     });
     return () => {
       alive = false;
     };
-  }, [player, sound, tune]);
+  }, [player, sound, tune, painted]);
 
   useEffect(() => {
     write('tunes', tunes);
   }, [tunes]);
+
+  const snapshot = useMemo(
+    () => ({
+      sound: selectedId,
+      library,
+      category,
+      query: query.slice(0, TEXT_LIMIT),
+      tunes,
+      tab: sideTab,
+      text: text.slice(0, TEXT_LIMIT),
+      export: exportSettings
+    }),
+    [selectedId, library, category, query, tunes, sideTab, text, exportSettings]
+  );
+
+  useSessionSave(STORE, snapshot);
 
   useEffect(() => {
     if (!shared) return;
@@ -197,11 +285,11 @@ export default function SoundLab({ toolSelector }) {
 
   const revealed = useCallback(() => setReveal(null), []);
 
-  const setLibrary = value => {
+  const setLibrary = useCallback(value => {
     setLibraryState(value);
     setCategory('all');
     write('library', value);
-  };
+  }, []);
 
   const play = useCallback(
     (id = selectedId, offset = 0) => {
@@ -229,7 +317,7 @@ export default function SoundLab({ toolSelector }) {
         player.play(target, tunesRef.current[target.id] || {}).catch(() => null);
       }
     },
-    [player, library, query]
+    [player, library, query, setLibrary]
   );
 
   const visible = useMemo(() => visibleSounds(library, category, query), [library, category, query]);
@@ -241,29 +329,38 @@ export default function SoundLab({ toolSelector }) {
     select(next);
   };
 
-  const onTune = (key, value) =>
-    setTunes(previous =>
-      withSettings(previous, selectedId, cleanTune({ ...(previous[selectedId] || {}), [key]: value }))
-    );
+  const onTune = useCallback(
+    (key, value) =>
+      setTunes(previous =>
+        withSettings(previous, selectedId, cleanTune({ ...(previous[selectedId] || {}), [key]: value }))
+      ),
+    [selectedId]
+  );
 
-  const onReset = () =>
-    setTunes(previous => {
-      const current = previous[selectedId] || {};
-      const effects = Object.fromEntries(EFFECT_KEYS.filter(key => current[key]).map(key => [key, current[key]]));
-      return withSettings(previous, selectedId, effects);
-    });
+  const onReset = useCallback(
+    () =>
+      setTunes(previous => {
+        const current = previous[selectedId] || {};
+        const effects = Object.fromEntries(EFFECT_KEYS.filter(key => current[key]).map(key => [key, current[key]]));
+        return withSettings(previous, selectedId, effects);
+      }),
+    [selectedId]
+  );
 
-  const onEffect = (key, value) =>
-    setTunes(previous =>
-      withSettings(previous, selectedId, cleanTune({ ...(previous[selectedId] || {}), [key]: value }))
-    );
+  const onEffect = onTune;
 
-  const toggleLoop = () =>
-    setLoop(previous => {
-      write('loop', !previous);
-      if (previous) player.stop();
-      return !previous;
-    });
+  const toggleLoop = useCallback(
+    () =>
+      setLoop(previous => {
+        write('loop', !previous);
+        if (previous) player.stop();
+        return !previous;
+      }),
+    [player]
+  );
+
+  const stop = useCallback(() => player.stop(), [player]);
+  const openExport = useCallback(tab => setExporting(tab || 'last'), []);
 
   const keys = useRef(null);
   keys.current = event => {
@@ -325,24 +422,26 @@ export default function SoundLab({ toolSelector }) {
       <Stage
         sound={sound}
         player={player}
-        onPlay={id => play(id)}
+        text={text}
+        onText={setText}
+        onPlay={play}
         onType={type}
-        onExport={tab => setExporting(tab || 'last')}
+        onExport={openExport}
       />
       <Timeline
         sound={sound}
         info={infos[selectedId]}
         player={player}
         loop={loop}
-        onPlay={(id, offset) => play(id, offset)}
-        onStop={() => player.stop()}
+        onPlay={play}
+        onStop={stop}
         onToggleLoop={toggleLoop}
       />
     </section>
   );
 
   return (
-    <div className="lab snd" data-layout={wide ? 'wide' : desktop ? 'desktop' : 'compact'}>
+    <div className="lab snd" ref={rootRef} data-layout={wide ? 'wide' : desktop ? 'desktop' : 'compact'}>
       {wide && (
         <aside className="lab-rail snd-rail" aria-label="Sounds">
           {toolSelector}
@@ -374,6 +473,8 @@ export default function SoundLab({ toolSelector }) {
           tune={tune}
           info={infos[selectedId]}
           player={player}
+          settings={exportSettings}
+          onSettings={setExportSettings}
           onPlay={id => play(id)}
           onClose={() => setExporting(null)}
         />

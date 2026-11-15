@@ -2,8 +2,8 @@
   "_note": "Source-of-truth for the weekly auto-sync workflow. Do not edit by hand — sync-references.yml updates it.",
   "animate-ui": {
     "branch": "main",
-    "commit": "1d00dd0fd203ff7f7f4f21e3c104592007283b72",
-    "date": "2026-11-08",
+    "commit": "22a9236ae107328f8564edb7e3299375da3247af",
+    "date": "2026-11-15",
     "repo": "imskyleen/animate-ui"
   },
   "arc-library": {
@@ -20,14 +20,14 @@
   },
   "diagram-design": {
     "branch": "main",
-    "commit": "e57eda6102a19444538ebd611d39534fad65b663",
-    "date": "2026-11-08",
+    "commit": "f6db0decea96de66b901331a0f79a8d4b147ebae",
+    "date": "2026-11-15",
     "repo": "cathrynlavery/diagram-design"
   },
   "emilkowalski-skills": {
     "branch": "main",
-    "commit": "c8a79627b59d72d764d6ab6f2c87c09a48169833",
-    "date": "2026-11-08",
+    "commit": "0f2e23b32bb1265e84cff8d3e75785fec953fb1b",
+    "date": "2026-11-15",
     "repo": "emilkowalski/skills"
   },
   "generativecharts": {
@@ -50,8 +50,8 @@
   },
   "lenis": {
     "branch": "main",
-    "commit": "e01eefb1f55cd08bc051521d74f5f8182b71ee9d",
-    "date": "2026-10-18",
+    "commit": "bd89165aa6ab64c4ae68242c8d2a5e90b76ff77d",
+    "date": "2026-11-15",
     "repo": "darkroomengineering/lenis"
   },
   "taste-skill": {
@@ -68,8 +68,8 @@
   },
   "ux-ui-agent-skills": {
     "branch": "main",
-    "commit": "def84a70fadc3490d80901295a4f1951fdb2cc69",
-    "date": "2026-11-01",
+    "commit": "f823acedc3ef4e9b2ba944a28fd86fe2abdde427",
+    "date": "2026-11-15",
     "repo": "plugin87/ux-ui-agent-skills"
   },
   "shadcn-ui": {
@@ -81,8 +81,8 @@
   "magicui": {
     "repo": "dillionverma/magicui",
     "branch": "main",
-    "commit": "37ce829f18dd7d0a7219531a4249b664419933ea",
-    "date": "2026-11-08"
+    "commit": "6f7b531e77659855d4bc1bec8e20fdb0c8199b20",
+    "date": "2026-11-15"
   },
   "realworld": {
     "repo": "gothinkster/realworld",
@@ -141,8 +141,8 @@
   "heroui": {
     "repo": "heroui-inc/heroui",
     "branch": "v3",
-    "commit": "68b7422d982189ed95fd1a415dd69aacfa825eb7",
-    "date": "2026-11-08"
+    "commit": "301d65909379d4634d05355dcea6f71d21a0429f",
+    "date": "2026-11-15"
   },
   "go-clean-arch": {
     "repo": "bxcodec/go-clean-arch",
@@ -164,20 +164,20 @@
   },
   "motion": {
     "branch": "main",
-    "commit": "78f3ff51b5508f7e8c1c283d8e80bcd26fec37d7",
-    "date": "2026-11-08",
+    "commit": "f95ab9418d9524b906c8681994b95d15cb03d5fc",
+    "date": "2026-11-15",
     "repo": "motiondivision/motion"
   },
   "react-bits": {
     "branch": "main",
-    "commit": "4dc7b5b7772e1217c8fb8d2a7aa074302180e5b4",
-    "date": "2026-11-01",
+    "commit": "cf2801031f07f53d4684e65b961bde7c2e2a6921",
+    "date": "2026-11-15",
     "repo": "DavidHDev/react-bits"
   },
   "mantine": {
     "branch": "master",
-    "commit": "82fb128c43f9927c1370a2732cd5aa9e6663ca11",
-    "date": "2026-11-08",
+    "commit": "b786c430ad370e6c9f7bce224008e996b2634bc3",
+    "date": "2026-11-15",
     "repo": "mantinedev/mantine"
   },
   "angular-ngrx-starter": {
@@ -207,8 +207,8 @@
   "nuxt-ui": {
     "repo": "nuxt/ui",
     "branch": "v4",
-    "commit": "a11f0327cc374c2e5f8694db6aa0a7ddc6a028f8",
-    "date": "2026-11-08"
+    "commit": "3879d262ebf5409465fb6a3e1d27b8fb532d4ed7",
+    "date": "2026-11-15"
   },
   "portfolio-brittany": {
     "repo": "bchiang7/v4",
@@ -225,8 +225,8 @@
   "tabler-dashboard": {
     "repo": "tabler/tabler",
     "branch": "dev",
-    "commit": "7ecb81656f5dead041668a0bd0296b12fb2c074f",
-    "date": "2026-11-08"
+    "commit": "46bd1d781a964202dc9be180da866f1feed3ccf5",
+    "date": "2026-11-15"
   },
   "spec-kit": {
     "repo": "github/spec-kit",

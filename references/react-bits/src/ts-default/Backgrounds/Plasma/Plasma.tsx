@@ -454,7 +454,7 @@ export const Plasma = ({
       if (width * height * scale * scale > MAX_VOLUME_PIXELS) scale = Math.sqrt(MAX_VOLUME_PIXELS / (width * height));
       view.volumeWidth = Math.max(1, Math.round(width * scale));
       view.volumeHeight = Math.max(1, Math.round(height * scale));
-      if (!raf) render();
+      render();
       wake();
     };
 
@@ -519,7 +519,7 @@ export const Plasma = ({
       gl.deleteProgram(programs.composite.program);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, []);
 
