@@ -101,6 +101,8 @@ Exit: 0 clean, 1 findings, 2 usage.
 
 from __future__ import annotations
 
+from css_property_scan import escaped_property_findings
+
 import argparse
 import colorsys
 import html
@@ -501,7 +503,15 @@ def selector_reaches_box(selector: str, boxes: list) -> bool:
 
 
 def selector_has_escape(css: str) -> bool:
-    return any("\\" in chunk.group(1) for chunk in re.finditer(r"([^{}]+)\{", css))
+    escaped = False
+    for char in css:
+        if char == "{" and escaped:
+            return True
+        if char in "{}":
+            escaped = False
+        elif char == "\\":
+            escaped = True
+    return False
 
 
 def css_moves_mark(css: str, boxes: list):
@@ -1809,6 +1819,9 @@ def check_structure(source: str, items: list, findings: list, name: str) -> None
 
 
 def check_source(path: Path, raw: str) -> list:
+    escaped = escaped_property_findings(raw)
+    if escaped:
+        return [f"{path.name}: {finding}" for finding in escaped]
     source = blank_comments(raw)
     findings: list = []
     name = path.name

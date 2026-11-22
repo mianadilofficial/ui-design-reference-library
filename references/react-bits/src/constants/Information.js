@@ -1019,6 +1019,10 @@ export const componentMetadata = {
       {
         date: '2026-11-08',
         note: 'Keeps glyph motion and selection stable and prevents canvas flicker while resizing.'
+      },
+      {
+        date: '2026-11-10',
+        note: 'Keeps letters visible after the browser resets the canvas, such as after a graphics driver reset.'
       }
     ]
   },
@@ -2453,6 +2457,15 @@ export const componentMetadata = {
         note: 'Fixed a blank canvas (lost WebGL context) when rendered under React StrictMode, e.g. Next.js dev mode.'
       }
     ]
+  },
+  'Backgrounds/HoloMosaic': {
+    videoUrl: '/assets/video/holomosaic.webm',
+    description: 'Holographic tiles that split light into sweeping color as it moves, with glitter, a flip-in intro and click waves.',
+    category: 'Backgrounds',
+    name: 'HoloMosaic',
+    docsUrl: 'https://reactbits.dev/backgrounds/holo-mosaic',
+    tags: [],
+    added: '2026-11-16'
   },
   'Backgrounds/GradientASCII': {
     videoUrl: '/assets/video/gradientascii.webm',

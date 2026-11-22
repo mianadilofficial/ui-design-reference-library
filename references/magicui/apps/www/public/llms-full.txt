@@ -4877,15 +4877,8 @@ export function CodeComparison({
 }: CodeComparisonProps) {
   const [highlightedBefore, setHighlightedBefore] = useState("")
   const [highlightedAfter, setHighlightedAfter] = useState("")
-  const [hasLeftFocus, setHasLeftFocus] = useState(false)
-  const [hasRightFocus, setHasRightFocus] = useState(false)
-
-  useEffect(() => {
-    if (highlightedBefore || highlightedAfter) {
-      setHasLeftFocus(highlightedBefore.includes('class="line focused"'))
-      setHasRightFocus(highlightedAfter.includes('class="line focused"'))
-    }
-  }, [highlightedBefore, highlightedAfter])
+  const hasLeftFocus = highlightedBefore.includes('class="line focused"')
+  const hasRightFocus = highlightedAfter.includes('class="line focused"')
 
   useEffect(() => {
     async function highlightCode() {
@@ -6150,29 +6143,15 @@ export function DiaTextReveal({
   const prefersReducedMotion = useReducedMotion()
 
   const spanRef = useRef<HTMLSpanElement>(null)
-  const optsRef = useRef({
-    colors,
-    textColor,
-    duration,
-    delay,
-    repeat,
-    repeatDelay,
-    texts,
+  const opts = { duration, delay, repeat, repeatDelay, texts }
+  const optsRef = useRef(opts)
+  useEffect(() => {
+    optsRef.current = opts
   })
-  optsRef.current = {
-    colors,
-    textColor,
-    duration,
-    delay,
-    repeat,
-    repeatDelay,
-    texts,
-  }
 
   const indexRef = useRef(0)
   const hasPlayedRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const playRef = useRef<() => void>(null!)
   const stopRef = useRef<(() => void) | null>(null)
 
   const [activeIndex, setActiveIndex] = useState(0)
@@ -6181,7 +6160,7 @@ export function DiaTextReveal({
   const sweepPos = useMotionValue(SWEEP_START)
 
   const backgroundImage = useTransform(sweepPos, (pos) =>
-    buildGradient(pos, optsRef.current.colors, optsRef.current.textColor)
+    buildGradient(pos, colors, textColor)
   )
 
   const isInView = useInView(spanRef, { once, amount: 0.1 })
@@ -6192,29 +6171,6 @@ export function DiaTextReveal({
     setMeasuredWidths(measureWidths(el, texts))
   }, [Array.isArray(text) ? text.join("\0") : text])
 
-  playRef.current = () => {
-    const { duration, delay, repeat, repeatDelay, texts } = optsRef.current
-
-    sweepPos.set(SWEEP_START)
-
-    const controls = animate(sweepPos, SWEEP_END, {
-      duration,
-      delay,
-      ease: sweepEase,
-      onComplete() {
-        if (!repeat) return
-        timerRef.current = setTimeout(() => {
-          const next = (indexRef.current + 1) % texts.length
-          indexRef.current = next
-          setActiveIndex(next)
-          playRef.current()
-        }, repeatDelay * 1000)
-      },
-    })
-
-    stopRef.current = () => controls.stop()
-  }
-
   useEffect(() => {
     if (prefersReducedMotion) {
       sweepPos.set(SWEEP_END)
@@ -6223,7 +6179,30 @@ export function DiaTextReveal({
     if (startOnView && !isInView) return
     if (once && hasPlayedRef.current) return
     hasPlayedRef.current = true
-    playRef.current()
+
+    const play = () => {
+      const { duration, delay, repeat, repeatDelay, texts } = optsRef.current
+
+      sweepPos.set(SWEEP_START)
+
+      const controls = animate(sweepPos, SWEEP_END, {
+        duration,
+        delay,
+        ease: sweepEase,
+        onComplete() {
+          if (!repeat) return
+          timerRef.current = setTimeout(() => {
+            const next = (indexRef.current + 1) % texts.length
+            indexRef.current = next
+            setActiveIndex(next)
+            play()
+          }, repeatDelay * 1000)
+        },
+      })
+
+      stopRef.current = () => controls.stop()
+    }
+    play()
 
     return () => {
       stopRef.current?.()
@@ -6855,7 +6834,9 @@ export function DitherField({
   const [contextKey, setContextKey] = useState(0)
   // Read every frame, so changing them never rebuilds the GL state.
   const live = useRef({ color, intensity, speed, fps, interactive })
-  live.current = { color, intensity, speed, fps, interactive }
+  useEffect(() => {
+    live.current = { color, intensity, speed, fps, interactive }
+  })
   const repaint = useRef(() => {})
   // Kept across rebuilds, so a field that scrolls back into view resumes.
   const time = useRef(10)
@@ -8119,6 +8100,54 @@ interface DotPatternProps extends React.SVGProps<SVGSVGElement> {
   [key: string]: unknown
 }
 
+function Dot({
+  cx,
+  cy,
+  r,
+  glow,
+  gradientId,
+}: {
+  cx: number
+  cy: number
+  r: number
+  glow: boolean
+  gradientId: string
+}) {
+  const [timing] = useState(() => ({
+    delay: Math.random() * 5,
+    duration: Math.random() * 3 + 2,
+  }))
+
+  return (
+    <motion.circle
+      cx={cx}
+      cy={cy}
+      r={r}
+      fill={glow ? `url(#${gradientId})` : "currentColor"}
+      initial={glow ? { opacity: 0.4, scale: 1 } : {}}
+      animate={
+        glow
+          ? {
+              opacity: [0.4, 1, 0.4],
+              scale: [1, 1.5, 1],
+            }
+          : {}
+      }
+      transition={
+        glow
+          ? {
+              duration: timing.duration,
+              repeat: Infinity,
+              repeatType: "reverse",
+              delay: timing.delay,
+              ease: "easeInOut",
+            }
+          : {}
+      }
+    />
+  )
+}
+
 /**
  * DotPattern Component
  *
@@ -8190,8 +8219,6 @@ export function DotPattern({
       return {
         x: col * width + cx + x,
         y: row * height + cy + y,
-        delay: Math.random() * 5,
-        duration: Math.random() * 3 + 2,
       }
     }
   )
@@ -8213,32 +8240,13 @@ export function DotPattern({
         </radialGradient>
       </defs>
       {dots.map((dot) => (
-        <motion.circle
+        <Dot
           key={`${dot.x}-${dot.y}`}
           cx={dot.x}
           cy={dot.y}
           r={cr}
-          fill={glow ? `url(#${id}-gradient)` : "currentColor"}
-          initial={glow ? { opacity: 0.4, scale: 1 } : {}}
-          animate={
-            glow
-              ? {
-                  opacity: [0.4, 1, 0.4],
-                  scale: [1, 1.5, 1],
-                }
-              : {}
-          }
-          transition={
-            glow
-              ? {
-                  duration: dot.duration,
-                  repeat: Infinity,
-                  repeatType: "reverse",
-                  delay: dot.delay,
-                  ease: "easeInOut",
-                }
-              : {}
-          }
+          glow={glow}
+          gradientId={`${id}-gradient`}
         />
       ))}
     </svg>
@@ -8379,11 +8387,10 @@ export function DottedMap<M extends Marker = Marker>({
   style,
   ...svgProps
 }: DottedMapProps<M>) {
-  const { points, addMarkers } = createMap({
-    width,
-    height,
-    mapSamples,
-  })
+  const { points, addMarkers } = React.useMemo(
+    () => createMap({ width, height, mapSamples }),
+    [width, height, mapSamples]
+  )
   const processedMarkers = addMarkers(markers)
 
   // Compute stagger helpers in a single, simple pass
@@ -9669,7 +9676,9 @@ export function Floating3DParticles({
   // Read fresh on every frame, so recolouring (e.g. a theme switch) does not
   // tear down the effect and respawn the whole field.
   const colorRef = React.useRef(color)
-  colorRef.current = color
+  React.useEffect(() => {
+    colorRef.current = color
+  }, [color])
 
   React.useEffect(() => {
     const canvas = canvasRef.current
@@ -10592,21 +10601,16 @@ Title: Glyph Matrix Demo
 --- file: example/glyph-matrix-demo.tsx ---
 "use client"
 
-import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
 
 import { GlyphMatrix } from "@/registry/magicui/glyph-matrix"
 
 export default function GlyphMatrixDemo() {
   const { resolvedTheme } = useTheme()
-  // Start neutral so the first frame is visible in both themes, then adopt
-  // the resolved theme color once it's known.
-  const [color, setColor] = useState("#6B7280")
-
-  useEffect(() => {
-    if (!resolvedTheme) return
-    setColor(resolvedTheme === "dark" ? "#ffffff" : "#000000")
-  }, [resolvedTheme])
+  const themeColor = resolvedTheme === "dark" ? "#ffffff" : "#000000"
+  // Stay neutral until the theme resolves so the first frame is visible in
+  // both themes.
+  const color = resolvedTheme ? themeColor : "#6B7280"
 
   return (
     <div className="border-border bg-background relative h-[400px] w-full overflow-hidden rounded-lg border">
@@ -11859,7 +11863,7 @@ Description: An interactive 3D tag cloud component
 --- file: magicui/icon-cloud.tsx ---
 "use client"
 
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Pause, Play } from "lucide-react"
 import { renderToString } from "react-dom/server"
 
@@ -11890,7 +11894,6 @@ export function IconCloud({
   showControl = true,
 }: IconCloudProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [iconPositions, setIconPositions] = useState<Icon[]>([])
   const [isDragging, setIsDragging] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 })
@@ -11977,7 +11980,7 @@ export function IconCloud({
   }, [icons, images])
 
   // Generate initial icon positions on a sphere
-  useEffect(() => {
+  const iconPositions = useMemo(() => {
     const items = icons ?? images ?? []
     const newIcons: Icon[] = []
     const numIcons = items.length || 20
@@ -12003,7 +12006,7 @@ export function IconCloud({
         id: i,
       })
     }
-    setIconPositions(newIcons)
+    return newIcons
   }, [icons, images])
 
   // Handle mouse events
@@ -15482,6 +15485,7 @@ Description: Particles are a fun way to add some visual flair to your website. T
 
 import React, {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithoutRef,
@@ -15784,9 +15788,12 @@ export const Particles: React.FC<ParticlesProps> = ({
     rafID.current = window.requestAnimationFrame(animateRef.current)
   }
 
-  initCanvasRef.current = initCanvas
-  onMouseMoveRef.current = onMouseMove
-  animateRef.current = animate
+  // Layout effects run before the passive effects above that call these.
+  useLayoutEffect(() => {
+    initCanvasRef.current = initCanvas
+    onMouseMoveRef.current = onMouseMove
+    animateRef.current = animate
+  })
 
   return (
     <div
@@ -15807,18 +15814,13 @@ Title: Particles Demo
 --- file: example/particles-demo.tsx ---
 "use client"
 
-import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
 
 import { Particles } from "@/registry/magicui/particles"
 
 export default function ParticlesDemo() {
   const { resolvedTheme } = useTheme()
-  const [color, setColor] = useState("#ffffff")
-
-  useEffect(() => {
-    setColor(resolvedTheme === "dark" ? "#ffffff" : "#000000")
-  }, [resolvedTheme])
+  const color = resolvedTheme === "dark" ? "#ffffff" : "#000000"
 
   return (
     <div className="bg-background relative flex h-[500px] w-full flex-col items-center justify-center overflow-hidden rounded-lg border">
@@ -15889,6 +15891,10 @@ export const PixelImage = ({
   const MIN_GRID = 1
   const MAX_GRID = 16
 
+  const [delaySeeds] = useState(() =>
+    Array.from({ length: MAX_GRID * MAX_GRID }, () => Math.random())
+  )
+
   const { rows, cols } = useMemo(() => {
     const isValidGrid = (grid?: Grid) => {
       if (!grid) return false
@@ -15927,13 +15933,13 @@ export const PixelImage = ({
         ${col * (100 / cols)}% ${(row + 1) * (100 / rows)}%
       )`
 
-      const delay = Math.random() * maxAnimationDelay
+      const delay = delaySeeds[index] * maxAnimationDelay
       return {
         clipPath,
         delay,
       }
     })
-  }, [rows, cols, maxAnimationDelay])
+  }, [rows, cols, maxAnimationDelay, delaySeeds])
 
   return (
     <div className="relative h-72 w-72 select-none md:h-96 md:w-96">
@@ -18935,7 +18941,7 @@ export function SmoothCursor({
 }: SmoothCursorProps) {
   const lastMousePos = useRef<Position>({ x: 0, y: 0 })
   const velocity = useRef<Position>({ x: 0, y: 0 })
-  const lastUpdateTime = useRef(Date.now())
+  const lastUpdateTime = useRef(0)
   const previousAngle = useRef(0)
   const accumulatedRotation = useRef(0)
   const [isEnabled, setIsEnabled] = useState(false)
@@ -18953,6 +18959,10 @@ export function SmoothCursor({
     stiffness: 500,
     damping: 35,
   })
+
+  useEffect(() => {
+    lastUpdateTime.current = Date.now()
+  }, [])
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(DESKTOP_POINTER_QUERY)
@@ -21494,12 +21504,14 @@ export function TypingAnimation({
     [words, children]
   )
 
-  useEffect(() => {
+  const [prevSourceKey, setPrevSourceKey] = useState(animationSourceKey)
+  if (prevSourceKey !== animationSourceKey) {
+    setPrevSourceKey(animationSourceKey)
     setDisplayedText("")
     setCurrentWordIndex(0)
     setCurrentCharIndex(0)
     setPhase("typing")
-  }, [animationSourceKey])
+  }
 
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout> | null = null
@@ -21960,7 +21972,12 @@ Description: A card with a time warping background effect.
 --- file: magicui/warp-background.tsx ---
 "use client"
 
-import React, { useCallback, useMemo, type HTMLAttributes } from "react"
+import React, {
+  useCallback,
+  useMemo,
+  useState,
+  type HTMLAttributes,
+} from "react"
 import { motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
@@ -21987,8 +22004,8 @@ const Beam = ({
   delay: number
   duration: number
 }) => {
-  const hue = Math.floor(Math.random() * 360)
-  const ar = Math.floor(Math.random() * 10) + 1
+  const [hue] = useState(() => Math.floor(Math.random() * 360))
+  const [ar] = useState(() => Math.floor(Math.random() * 10) + 1)
 
   return (
     <motion.div

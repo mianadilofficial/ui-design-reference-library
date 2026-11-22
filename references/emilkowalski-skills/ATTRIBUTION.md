@@ -4,7 +4,7 @@
 - **Author:** Emil Kowalski
 - **Original URL:** https://github.com/emilkowalski/skills
 - **License:** MIT License — see `LICENSE` in this folder (Copyright (c) 2026 Emil Kowalski)
-- **Mirrored snapshot:** commit `0f2e23b32bb1265e84cff8d3e75785fec953fb1b` (2026-11-15), shallow clone (`--depth 1`)
+- **Mirrored snapshot:** commit `64eb3deb9a5fbfa041faf783e0bc3fd635872e9c` (2026-11-22), shallow clone (`--depth 1`)
 - **What it is:** Skills for designers and engineers — 15 focused skills (animate, animation-vocabulary, apple-design, improve-animations, review-animations, mobile-native, pick-ui-library...) distilled from years at Vercel and Linear, plus a performance cheatsheet.
 - **Why it's here:** Elite animation and UI-decision guidance — exactly the taste layer agents need to judge whether their motion and interface choices are right.
 

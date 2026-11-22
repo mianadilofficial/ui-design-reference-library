@@ -1,5 +1,5 @@
 import type {
-    AnimationPlaybackControls,
+    AnimationPlaybackControlsWithThen,
     MotionPath,
     Transition,
     ValueTransition,
@@ -56,6 +56,7 @@ export interface IProjectionNode<I = unknown> {
     children: Set<IProjectionNode>
     path: IProjectionNode[]
     nodes?: FlatTree
+    inTree?: boolean
     depth: number
     instance: I | undefined
     mount: (node: I, isLayoutDirty?: boolean) => void
@@ -90,9 +91,11 @@ export interface IProjectionNode<I = unknown> {
     unblockUpdate(): void
     isUpdating: boolean
     needsReset: boolean
+    written: ResolvedValues
+    prepareFlush(node: any): void
     needsShow?: boolean
-    startUpdate(): void
-    willUpdate(notifyListeners?: boolean): void
+    startUpdate(isUnmount?: boolean): void
+    willUpdate(notifyListeners?: boolean, isUnmount?: boolean): void
     didUpdate(): void
     measure(removeTransform?: boolean): Measurements
     measurePageBox(): Box
@@ -104,6 +107,7 @@ export interface IProjectionNode<I = unknown> {
     scheduleCheckAfterUnmount(): void
     checkUpdateFailed(): void
     sharedNodes: Map<string, NodeStack>
+    stacksChanged: number
     registerSharedNode(id: string, node: IProjectionNode): void
     getStack(): NodeStack | undefined
     isVisible: boolean
@@ -133,8 +137,13 @@ export interface IProjectionNode<I = unknown> {
     resetTree(): void
 
     isProjecting(): boolean
+    /**
+     * Whether this node is within this frame's layer budget, so moves as
+     * a compositor layer.
+     */
+    hasLayer?: boolean
     animationValues?: ResolvedValues
-    currentAnimation?: AnimationPlaybackControls
+    currentAnimation?: AnimationPlaybackControlsWithThen
     /**
      * The latest offsets (px) of the x min, x max, y min and y max edge
      * springs, while a layout animation runs with velocity.
@@ -219,6 +228,11 @@ export interface ProjectionNodeOptions {
     layoutId?: string
     layout?: boolean | string
     visualElement?: VisualElement
+
+    /**
+     * `false` disables the opacity crossfade between nodes that share a
+     * layoutId. Enabled by default.
+     */
     crossfade?: boolean
     transition?: Transition
     initialPromotionConfig?: InitialPromotionConfig

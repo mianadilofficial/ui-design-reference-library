@@ -51,6 +51,9 @@ jobs:
       - name: No emoji in UI output or taste files
         run: python3 scripts/check_no_emoji.py
 
+      - name: 'Every path checks out on Windows (no reserved names, issue #31)'
+        run: node scripts/check_filenames.mjs
+
       - name: Eval harness self-test (the cold-start scorer still works)
         run: node evals/run.mjs --list
 
@@ -88,6 +91,10 @@ jobs:
     # Real-render WCAG gate: opens the example HTML in headless Chromium and
     # measures the actual computed-style contrast of every text element (light + dark).
     runs-on: ubuntu-latest
+    # A render gate that cannot launch a browser prints SKIPPED and exits 0 unless
+    # this is set, so a broken Chromium install would have read as a green job (#10).
+    env:
+      DS_REQUIRE_BROWSER: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

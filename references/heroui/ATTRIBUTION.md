@@ -4,7 +4,7 @@
 - **Author:** HeroUI (formerly NextUI)
 - **Original URL:** https://github.com/heroui-inc/heroui
 - **License:** Apache License 2.0 — see `LICENSE` in this folder
-- **Mirrored snapshot:** commit `301d65909379d4634d05355dcea6f71d21a0429f` (2026-11-15), shallow clone (`--depth 1`, branch `v3`)
+- **Mirrored snapshot:** commit `698fcc176c9ca99572766f5cd67f1cb304dad1e6` (2026-11-22), shallow clone (`--depth 1`, branch `v3`)
 - **What it is:** Professional React component library (Tailwind + React Aria) — 30k+ stars, themeable, accessible components for real products.
 - **Why it's here:** A second canonical component reference alongside shadcn — agents compare both to learn professional component API design.
 

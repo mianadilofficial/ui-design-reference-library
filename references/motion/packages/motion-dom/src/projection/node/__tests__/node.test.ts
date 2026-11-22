@@ -300,6 +300,36 @@ describe("node", () => {
         expect(stack.members).toEqual([next])
     })
 
+    test("A node finds its layoutId's new stack once the old one is released", async () => {
+        const node = createTestNode(undefined, { layoutId: "renewed" })
+        node.mount({})
+        const { root } = node
+        const stack = node.getStack()
+        expect(stack).toBe(root.sharedNodes.get("renewed"))
+
+        node.unmount()
+        node.scheduleCheckAfterUnmount()
+        await nextFrame()
+        await nextMicrotask()
+        expect(node.getStack()).toBeUndefined()
+
+        const next = createTestNode(undefined, { layoutId: "renewed" })
+        next.mount({})
+        const renewed = root.sharedNodes.get("renewed")
+        expect(renewed).not.toBe(stack)
+        expect(node.getStack()).toBe(renewed)
+        expect(next.getStack()).toBe(renewed)
+
+        /**
+         * And a new layoutId's.
+         */
+        next.setOptions({ layoutId: "other" })
+        expect(next.getStack()).toBe(root.sharedNodes.get("other"))
+
+        root.resetTree()
+        expect(next.getStack()).toBeUndefined()
+    })
+
     /**
      * #2284: a shared layout animation must apply the lead's own transforms
      * (here `scale`) once, not twice.
@@ -336,5 +366,51 @@ describe("node", () => {
         expect(node.projectionDeltaWithTransform!.x.scale).toBeCloseTo(1.5)
         expect(node.projectionDeltaWithTransform!.y.scale).toBeCloseTo(1.5)
         expect(node.target).toEqual(box())
+    })
+})
+
+describe("setOptions", () => {
+    test("keeps the options it isn't given", () => {
+        const node = createTestNode(undefined, {
+            layoutId: "a",
+            crossfade: false,
+        })
+
+        node.setOptions({ alwaysMeasureLayout: true })
+
+        expect(node.options).toMatchObject({
+            layoutId: "a",
+            crossfade: false,
+            alwaysMeasureLayout: true,
+        })
+    })
+
+    test("turns crossfade back on when it's given as undefined", () => {
+        const node = createTestNode(undefined, {
+            layoutId: "a",
+            crossfade: false,
+        })
+
+        node.setOptions({ crossfade: undefined })
+
+        expect(node.options.crossfade).not.toBe(false)
+        expect(node.options.layoutId).toBe("a")
+    })
+
+    test("promoting a node with a transition keeps crossfade disabled", () => {
+        const transition = { duration: 1 }
+        const node = createTestNode(undefined, {
+            layoutId: "promoted",
+            crossfade: false,
+            initialPromotionConfig: { transition },
+        })
+
+        node.mount({
+            box: { x: { min: 0, max: 100 }, y: { min: 0, max: 100 } },
+        })
+
+        expect(node.isLead()).toBe(true)
+        expect(node.options.transition).toBe(transition)
+        expect(node.options.crossfade).toBe(false)
     })
 })

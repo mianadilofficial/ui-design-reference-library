@@ -4,7 +4,7 @@
 - **Author:** Thientan Soparat
 - **Original URL:** https://github.com/plugin87/ux-ui-agent-skills
 - **License:** MIT License — see `LICENSE` in this folder (Copyright (c) 2026 Thientan Soparat)
-- **Mirrored snapshot:** commit `f823acedc3ef4e9b2ba944a28fd86fe2abdde427` (2026-11-15), shallow clone (`--depth 1`)
+- **Mirrored snapshot:** commit `d0ee2fa38edea5eba0b3d3a4a43f6b7e9ab923a6` (2026-11-22), shallow clone (`--depth 1`)
 - **What it is:** XIAS — turns an AI agent into a senior design architect: 138 brand-grade design systems, 52 component specs, 25 runnable skills, 14 DTCG token files, 16 framework adapters, with 52 objective quality gates (WCAG contrast, keyboard, reduced motion, no overflow at 280px...).
 - **Why it's here:** The most complete design-system + accessibility reference in the library — token-driven, framework-agnostic, production-grade.
 

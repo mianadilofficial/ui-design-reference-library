@@ -1,4 +1,4 @@
-import { Axis, invariant, Point } from "motion-utils"
+import { Axis, invariant, noop, Point } from "motion-utils"
 import { animateMotionValue } from "../../animation/interfaces/motion-value"
 import type { Transition } from "../../animation/types"
 import { getVariableValue } from "../../animation/utils/css-variables-conversion"
@@ -20,7 +20,7 @@ import type {
 import { eachAxis } from "../../projection/utils/each-axis"
 import { measurePageBox } from "../../projection/utils/measure"
 import type { VisualElement } from "../../render/VisualElement"
-import { resize } from "../../resize"
+import { addToScope } from "../../scope/active"
 import { mixNumber } from "../../utils/mix/number"
 import { percent, px } from "../../value/types/numbers/units"
 import { addValueToWillChange } from "../../value/will-change/add-will-change"
@@ -32,10 +32,9 @@ import type { DragPointConstraint, ResolvedConstraints } from "./types"
 import {
     applyConstraints,
     calcOrigin,
-    calcRelativeConstraints,
+    calcRelativeAxisConstraints,
     calcViewportConstraints,
     defaultElastic,
-    rebaseAxisConstraints,
     resolveDragElastic,
 } from "./utils/constraints"
 
@@ -99,7 +98,7 @@ export class VisualElementDragControls {
 
     panSession?: PanSession
 
-    private openDragLock: VoidFunction | null = null
+    private openDragLock?: VoidFunction | null
 
     isDragging = false
     private currentDirection: DragDirection | null = null
@@ -114,8 +113,6 @@ export class VisualElementDragControls {
      * The permitted boundaries of travel, in pixels.
      */
     private constraints: ResolvedConstraints | false = false
-
-    private hasMutatedConstraints = false
 
     /**
      * A constraint, from a `dragConstraints` function, that moves the
@@ -137,12 +134,12 @@ export class VisualElementDragControls {
     /**
      * The latest pointer event. Used as fallback when the `cancel` and `stop` functions are called without arguments.
      */
-    private latestPointerEvent: PointerEvent | null = null
+    private latestPointerEvent?: PointerEvent | null
 
     /**
      * The latest pan info. Used as fallback when the `cancel` and `stop` functions are called without arguments.
      */
-    private latestPanInfo: PanInfo | null = null
+    private latestPanInfo?: PanInfo | null
 
     /**
      * Where drag options are read from. By default these are the
@@ -299,13 +296,9 @@ export class VisualElementDragControls {
         }
 
         const onSessionEnd = (event: PointerEvent, info: PanInfo) => {
-            this.latestPointerEvent = event
-            this.latestPanInfo = info
-
             this.stop(event, info)
 
-            this.latestPointerEvent = null
-            this.latestPanInfo = null
+            this.latestPointerEvent = this.latestPanInfo = null
         }
 
         const resumeAnimation = () => {
@@ -415,12 +408,6 @@ export class VisualElementDragControls {
     private resolveConstraints() {
         const { dragConstraints, dragElastic } = this.getProps()
 
-        const { projection } = this.visualElement
-        const layout =
-            projection && (projection.layout || projection.measure(false))
-
-        const prevConstraints = this.constraints
-
         if (isElementConstraints(dragConstraints)) {
             /**
              * Ref constraints are measured with the layout. Scrolling a
@@ -431,52 +418,25 @@ export class VisualElementDragControls {
              */
             if (
                 !this.constraints ||
-                this.scroll !== measureScroll(projection!)
+                this.scroll !== measureScroll(this.visualElement.projection!)
             ) {
                 this.constraints = this.resolveRefConstraints()
             }
-        } else {
-            if (
-                dragConstraints &&
-                layout &&
-                typeof dragConstraints === "object"
-            ) {
-                this.constraints = calcRelativeConstraints(
-                    layout.layoutBox,
-                    dragConstraints
-                )
-            } else {
-                this.constraints = false
+        } else if (dragConstraints && typeof dragConstraints === "object") {
+            /**
+             * Relative constraints are already in the space of the x/y
+             * motion values.
+             */
+            const { top, left, bottom, right } = dragConstraints
+            this.constraints = {
+                x: calcRelativeAxisConstraints(left, right),
+                y: calcRelativeAxisConstraints(top, bottom),
             }
+        } else {
+            this.constraints = false
         }
 
         this.elastic = resolveDragElastic(dragElastic)
-
-        /**
-         * If we're outputting to external MotionValues, we want to rebase the measured constraints
-         * from viewport-relative to component-relative. This only applies to relative (non-ref)
-         * constraints, as ref-based constraints from calcViewportConstraints are already in the
-         * correct coordinate space for the motion value transform offset.
-         */
-        if (
-            prevConstraints !== this.constraints &&
-            !isElementConstraints(dragConstraints) &&
-            layout &&
-            this.constraints &&
-            !this.hasMutatedConstraints
-        ) {
-            eachAxis((axis) => {
-                if (
-                    this.constraints !== false &&
-                    this.getAxisMotionValue(axis)
-                ) {
-                    this.constraints[axis] = rebaseAxisConstraints(
-                        layout.layoutBox[axis],
-                        this.constraints[axis]
-                    )
-                }
-            })
-        }
     }
 
     private resolveRefConstraints() {
@@ -531,8 +491,6 @@ export class VisualElementDragControls {
             const userConstraints = onMeasureDragConstraints(
                 convertBoxToBoundingBox(measuredConstraints)
             )
-
-            this.hasMutatedConstraints = !!userConstraints
 
             if (userConstraints) {
                 measuredConstraints = convertBoundingBoxToBox(userConstraints)
@@ -920,28 +878,24 @@ function isElementConstraints(
 const resolveConstraintsElement = (constraints: ConstraintsElement) =>
     "current" in constraints ? constraints.current : constraints
 
-function skipFirstCall(callback: VoidFunction): VoidFunction {
-    let isFirst = true
-    return () => {
-        if (isFirst) {
-            isFirst = false
-            return
-        }
-        callback()
-    }
-}
-
 function startResizeObservers(
     element: HTMLElement,
     constraintsElement: HTMLElement,
     onResize: VoidFunction
 ): VoidFunction {
-    const stopElement = resize(element, skipFirstCall(onResize))
-    const stopContainer = resize(constraintsElement, skipFirstCall(onResize))
-    return () => {
-        stopElement()
-        stopContainer()
-    }
+    if (typeof ResizeObserver === "undefined") return noop as VoidFunction
+
+    /**
+     * An observer reports each element once when it starts to observe it.
+     * Those reports aren't resizes.
+     */
+    const initial = new Set<Element>([element, constraintsElement])
+    const observer = new ResizeObserver((entries) =>
+        entries.forEach(({ target }) => initial.delete(target) || onResize())
+    )
+    initial.forEach((target) => observer.observe(target))
+
+    return addToScope(() => observer.disconnect())
 }
 
 function shouldDrag(
@@ -962,20 +916,15 @@ function shouldDrag(
  * @param offset - The x/y offset from origin.
  * @param lockThreshold - (Optional) - the minimum absolute offset before we can determine a drag direction.
  */
-function getCurrentDirection(
+const getCurrentDirection = (
     offset: Point,
     lockThreshold = 10
-): DragDirection | null {
-    let direction: DragDirection | null = null
-
-    if (Math.abs(offset.y) > lockThreshold) {
-        direction = "y"
-    } else if (Math.abs(offset.x) > lockThreshold) {
-        direction = "x"
-    }
-
-    return direction
-}
+): DragDirection | null =>
+    Math.abs(offset.y) > lockThreshold
+        ? "y"
+        : Math.abs(offset.x) > lockThreshold
+        ? "x"
+        : null
 
 export function expectsResolvedDragConstraints({
     dragConstraints,

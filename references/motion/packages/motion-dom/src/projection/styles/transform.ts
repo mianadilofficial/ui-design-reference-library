@@ -18,8 +18,10 @@ export function buildProjectionTransform(
     const xTranslate = delta.x.translate / treeScale.x
     const yTranslate = delta.y.translate / treeScale.y
     const zTranslate = latestTransform?.z || 0
-    if (xTranslate || yTranslate || zTranslate) {
+    if (zTranslate) {
         transform = `translate3d(${xTranslate}px, ${yTranslate}px, ${zTranslate}px) `
+    } else if (xTranslate || yTranslate) {
+        transform = `translate(${xTranslate}px, ${yTranslate}px) `
     }
 
     let angles = ""
