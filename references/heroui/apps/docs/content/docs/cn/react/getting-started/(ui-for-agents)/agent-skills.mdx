@@ -29,7 +29,7 @@ npx skills add heroui-inc/heroui
 
 ### 安装范围
 
-默认情况下，安装脚本会把 skill 安装到用户主目录，因此在所有项目中都可用。如果只想安装到当前项目，请在项目根目录下运行安装脚本并加上 `HEROUI_SKILL_SCOPE=project` —— 当只有部分项目使用 HeroUI 时，这样可以避免让 skill 出现在每个项目的 agent 上下文中。
+默认情况下，安装脚本会把 skill 安装到用户主目录，因此在所有项目中都可用。如果只想安装到当前项目，请在项目根目录下运行安装脚本并加上 `HEROUI_SKILL_SCOPE=project`：当只有部分项目使用 HeroUI 时，这样可以避免让 skill 出现在每个项目的 agent 上下文中。
 
 ```bash
 curl -fsSL https://heroui.com/install | HEROUI_SKILL_SCOPE=project bash -s heroui-react
@@ -50,6 +50,10 @@ Skills 会被你的 AI 助手 **自动发现**，你也可以通过 `/heroui-rea
 <Callout>
   对于更复杂的使用场景，请使用 [MCP 服务器](/docs/react/getting-started/mcp-server)，它提供对组件文档与源代码的实时访问。
 </Callout>
+
+### 与你的版本匹配的文档
+
+当你的项目安装了 `@heroui/react` 时，skill 会从 `node_modules/@heroui/react/docs/` 读取组件文档和指南，因此它们与你当前使用的版本一致。如果没有安装该包，或者需要的内容未随包附带，skill 会从 heroui.com 获取最新文档。
 
 ### 包含的内容
 
@@ -75,7 +79,7 @@ skills/heroui-react/
 
 ### 相关文档
 
-- [Agent Skills 规范](https://agentskills.io/home) — 了解 Agent Skills 的格式
-- [Claude Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) — Claude 的 Skills 文档
-- [Cursor Skills](https://cursor.com/docs/context/skills) — 在 Cursor 中使用 Skills
-- [OpenCode Skills](https://opencode.ai/docs/skills) — 在 OpenCode 中使用 Skills
+- [Agent Skills 规范](https://agentskills.io/home)，了解 Agent Skills 的格式
+- [Claude Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)，Claude 的 Skills 文档
+- [Cursor Skills](https://cursor.com/docs/context/skills)，在 Cursor 中使用 Skills
+- [OpenCode Skills](https://opencode.ai/docs/skills)，在 OpenCode 中使用 Skills

@@ -4,7 +4,7 @@
 - **Author:** David Haz
 - **Original URL:** https://github.com/DavidHDev/react-bits
 - **License:** MIT + Commons Clause — see `LICENSE.md` in this folder (Copyright (c) 2026 David Haz). Note: the Commons Clause restricts *selling* the software; reference/study use is fine.
-- **Mirrored snapshot:** commit `701a8acc34f718b305d1ff0cc7d4700df0e1f1c9` (2026-11-22), shallow clone (`--depth 1`); demo-site media (`public/`) excluded for size
+- **Mirrored snapshot:** commit `8252a56864a29d98e990b88e7c45bb0ddb81a124` (2026-11-29), shallow clone (`--depth 1`); demo-site media (`public/`) excluded for size
 - **What it is:** The largest open-source collection of animated, interactive React components — text animations, animated backgrounds, interactive cards, buttons, and scroll effects, installable per-component.
 - **Why it's here:** Drop-in animated components with real wow factor — agents study how its micro-interactions and animated backgrounds are built, and lift patterns for landing pages that feel alive.
 

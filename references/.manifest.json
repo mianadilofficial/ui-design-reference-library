@@ -20,8 +20,8 @@
   },
   "diagram-design": {
     "branch": "main",
-    "commit": "d7b0176d7e60c6f2ff54067991491ac7622c81fb",
-    "date": "2026-11-22",
+    "commit": "795eec47fd376e5dda0b9e056a49520060cd2f13",
+    "date": "2026-11-29",
     "repo": "cathrynlavery/diagram-design"
   },
   "emilkowalski-skills": {
@@ -44,20 +44,20 @@
   },
   "inspira-ui": {
     "branch": "main",
-    "commit": "eec920b047589058b4b02ba64deb614869e7237a",
-    "date": "2026-10-18",
+    "commit": "cc384ec9d240bbbadb6b8e7375d20d3657f071a7",
+    "date": "2026-11-29",
     "repo": "unovue/inspira-ui"
   },
   "lenis": {
     "branch": "main",
-    "commit": "786ed4a9225476e834825c4cc81aab41aca6df84",
-    "date": "2026-11-22",
+    "commit": "6a4d3877a4e531bc7042d559c676a3d36cf043ae",
+    "date": "2026-11-29",
     "repo": "darkroomengineering/lenis"
   },
   "taste-skill": {
     "branch": "main",
-    "commit": "f6b76575f949707b4e3c37cd86cb44b0b98643e8",
-    "date": "2026-11-08",
+    "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+    "date": "2026-11-29",
     "repo": "Leonxlnx/taste-skill"
   },
   "ui-ux-pro-max-skill": {
@@ -81,8 +81,8 @@
   "magicui": {
     "repo": "dillionverma/magicui",
     "branch": "main",
-    "commit": "b0b2e4974b1b68cd5278277c6837a27736e20c3a",
-    "date": "2026-11-22"
+    "commit": "1278d872938a718a27fd026da314f3c0f48d85e6",
+    "date": "2026-11-29"
   },
   "realworld": {
     "repo": "gothinkster/realworld",
@@ -105,8 +105,8 @@
   "full-stack-fastapi-template": {
     "repo": "fastapi/full-stack-fastapi-template",
     "branch": "master",
-    "commit": "77e550a73bb49dd2967622c5ed11bf7a49603c93",
-    "date": "2026-11-22"
+    "commit": "f8c6c147b12bb1c4d3253cc1b06f8b5ef81b10dd",
+    "date": "2026-11-29"
   },
   "node-api-boilerplate": {
     "repo": "talyssonoc/node-api-boilerplate",
@@ -141,8 +141,8 @@
   "heroui": {
     "repo": "heroui-inc/heroui",
     "branch": "v3",
-    "commit": "698fcc176c9ca99572766f5cd67f1cb304dad1e6",
-    "date": "2026-11-22"
+    "commit": "9adb9c89305ed814ff160a7368b7e8575a50f790",
+    "date": "2026-11-29"
   },
   "go-clean-arch": {
     "repo": "bxcodec/go-clean-arch",
@@ -153,8 +153,8 @@
   "shadcn-admin": {
     "repo": "satnaing/shadcn-admin",
     "branch": "main",
-    "commit": "e16c87f213a5ba5e45964e9b67c792105ec74d26",
-    "date": "2026-06-11"
+    "commit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
+    "date": "2026-11-29"
   },
   "daisyui": {
     "branch": "master",
@@ -164,20 +164,20 @@
   },
   "motion": {
     "branch": "main",
-    "commit": "1b374802de947700ad7d2bb52a0ccec8339cf2f1",
-    "date": "2026-11-22",
+    "commit": "6390e6d2ddde40128258aaa0499587505f008f1e",
+    "date": "2026-11-29",
     "repo": "motiondivision/motion"
   },
   "react-bits": {
     "branch": "main",
-    "commit": "701a8acc34f718b305d1ff0cc7d4700df0e1f1c9",
-    "date": "2026-11-22",
+    "commit": "8252a56864a29d98e990b88e7c45bb0ddb81a124",
+    "date": "2026-11-29",
     "repo": "DavidHDev/react-bits"
   },
   "mantine": {
     "branch": "master",
-    "commit": "06e603112455d5073603f33abc2a7cbdf094be2e",
-    "date": "2026-11-22",
+    "commit": "49e2bcbfe10f2b231370cd7761d7e777dcca5f16",
+    "date": "2026-11-29",
     "repo": "mantinedev/mantine"
   },
   "angular-ngrx-starter": {
@@ -207,8 +207,8 @@
   "nuxt-ui": {
     "repo": "nuxt/ui",
     "branch": "v4",
-    "commit": "422d015e288bdae82a62c6aeeb7a722ad3070a83",
-    "date": "2026-11-22"
+    "commit": "657697d97a83b8ebb06f05bfa9dc18b276da5d4f",
+    "date": "2026-11-29"
   },
   "portfolio-brittany": {
     "repo": "bchiang7/v4",
@@ -225,8 +225,8 @@
   "tabler-dashboard": {
     "repo": "tabler/tabler",
     "branch": "dev",
-    "commit": "68c81fc9767f679eb3a0f312b79d80435d99e7f7",
-    "date": "2026-11-22"
+    "commit": "b9cbd37d409809cf8696a88dd13bfc1f3952012c",
+    "date": "2026-11-29"
   },
   "spec-kit": {
     "repo": "github/spec-kit",

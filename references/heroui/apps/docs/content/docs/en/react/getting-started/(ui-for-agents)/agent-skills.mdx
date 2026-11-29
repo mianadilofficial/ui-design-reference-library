@@ -29,7 +29,7 @@ Support Claude Code, Cursor, OpenCode and more.
 
 ### Install Scope
 
-By default the install script writes to your home directory, so the skill is available in every project. Add `HEROUI_SKILL_SCOPE=project` and rerun it from a project root to install there instead — useful when only some of your projects use HeroUI and you don't want the skill in every agent's context.
+By default the install script writes to your home directory, so the skill is available in every project. Add `HEROUI_SKILL_SCOPE=project` and rerun it from a project root to install there instead: useful when only some of your projects use HeroUI and you don't want the skill in every agent's context.
 
 ```bash
 curl -fsSL https://heroui.com/install | HEROUI_SKILL_SCOPE=project bash -s heroui-react
@@ -50,6 +50,10 @@ Simply ask your AI assistant to:
 <Callout>
   For more complex use cases, use the [MCP Server](/docs/react/getting-started/mcp-server) which provides real-time access to component documentation and source code.
 </Callout>
+
+### Docs That Match Your Version
+
+When your project has `@heroui/react` installed, the skill reads component docs and guides from `node_modules/@heroui/react/docs/`, so they match the version you are on. Without the package, or for anything it does not ship, the skill fetches the latest docs from heroui.com.
 
 ### What's Included
 
