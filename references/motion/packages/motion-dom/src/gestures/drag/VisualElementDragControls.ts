@@ -26,7 +26,8 @@ import { percent, px } from "../../value/types/numbers/units"
 import { addValueToWillChange } from "../../value/will-change/add-will-change"
 import type { PanInfo } from "../pan/types"
 import { PanSession } from "../pan/PanSession"
-import { isElementTextInput } from "../press/utils/is-keyboard-accessible"
+import { isElementTextInput } from "../press/utils/is-text-input"
+import { elementDragControls } from "./state/controls"
 import { setDragLock } from "./state/set-active"
 import type { DragPointConstraint, ResolvedConstraints } from "./types"
 import {
@@ -60,11 +61,6 @@ function measureScroll(projection: IProjectionNode) {
 
     return key
 }
-
-export const elementDragControls = new WeakMap<
-    VisualElement,
-    VisualElementDragControls
->()
 
 export interface DragControlOptions {
     /**
@@ -738,6 +734,31 @@ export class VisualElementDragControls {
         this.visualElement.render()
     }
 
+    /**
+     * Start dragging from a press on the element, unless its props say
+     * not to.
+     */
+    press = (event: PointerEvent) => {
+        const element = this.visualElement.current
+        const { drag, dragListener = true } = this.getProps()
+        const target = event.target as Element
+
+        /**
+         * Only block drag if clicking on a text input child element
+         * (input, textarea, select, contenteditable) where users might
+         * want to select text or interact with the control.
+         *
+         * Buttons and links don't block drag since they don't have
+         * click-and-move actions of their own.
+         */
+        const isClickingTextInputChild =
+            target !== element && isElementTextInput(target)
+
+        if (drag && dragListener && !isClickingTextInputChild) {
+            this.start(event)
+        }
+    }
+
     addListeners() {
         if (!this.visualElement.current) return
         elementDragControls.set(this.visualElement, this)
@@ -749,25 +770,7 @@ export class VisualElementDragControls {
         const stopPointerListener = addPointerEvent(
             element,
             "pointerdown",
-            (event) => {
-                const { drag, dragListener = true } = this.getProps()
-                const target = event.target as Element
-
-                /**
-                 * Only block drag if clicking on a text input child element
-                 * (input, textarea, select, contenteditable) where users might
-                 * want to select text or interact with the control.
-                 *
-                 * Buttons and links don't block drag since they don't have
-                 * click-and-move actions of their own.
-                 */
-                const isClickingTextInputChild =
-                    target !== element && isElementTextInput(target)
-
-                if (drag && dragListener && !isClickingTextInputChild) {
-                    this.start(event)
-                }
-            }
+            this.press
         )
 
         /**

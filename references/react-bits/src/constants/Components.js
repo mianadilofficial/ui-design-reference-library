@@ -238,7 +238,9 @@ const backgrounds = {
   'scanner': () => import('../demo/Backgrounds/ScannerDemo.jsx'),
   'gradient-ascii': () => import('../demo/Backgrounds/GradientASCIIDemo.jsx'),
   'holo-mosaic': () => import('../demo/Backgrounds/HoloMosaicDemo.jsx'),
-  'neon-glyphs': () => import('../demo/Backgrounds/NeonGlyphsDemo.jsx')
+  'neon-glyphs': () => import('../demo/Backgrounds/NeonGlyphsDemo.jsx'),
+  'line-spiral': () => import('../demo/Backgrounds/LineSpiralDemo.jsx'),
+  heatwave: () => import('../demo/Backgrounds/HeatwaveDemo.jsx')
 };
 
 export const componentMap = {

@@ -4,7 +4,7 @@
 - **Author:** Motion B.V. (Matt Perry)
 - **Original URL:** https://github.com/motiondivision/motion
 - **License:** MIT License — see `LICENSE.md` in this folder (Copyright (c) 2024 Motion B.V.)
-- **Mirrored snapshot:** commit `6390e6d2ddde40128258aaa0499587505f008f1e` (2026-11-29), shallow sparse clone (`--depth 1`, `packages/` only — docs site excluded for size)
+- **Mirrored snapshot:** commit `00dc9a024f3793fdd8f1d7b377cf61d0fd274db4` (2026-12-06), shallow sparse clone (`--depth 1`, `packages/` only — docs site excluded for size)
 - **What it is:** The modern animation library for React and JavaScript (formerly Framer Motion) — springs, gestures, layout animations, scroll-linked motion, and exit transitions.
 - **Why it's here:** The React animation standard — agents study its declarative animation API and layout-animation patterns to build premium-feeling motion instead of static pages.
 

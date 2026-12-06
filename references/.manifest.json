@@ -2,8 +2,8 @@
   "_note": "Source-of-truth for the weekly auto-sync workflow. Do not edit by hand — sync-references.yml updates it.",
   "animate-ui": {
     "branch": "main",
-    "commit": "9873c628afdcdb030e74dc2930774a2aa473bd39",
-    "date": "2026-11-22",
+    "commit": "a8782891b34d92d9fdfbbecfb5f3ae735d84644b",
+    "date": "2026-12-06",
     "repo": "imskyleen/animate-ui"
   },
   "arc-library": {
@@ -26,8 +26,8 @@
   },
   "emilkowalski-skills": {
     "branch": "main",
-    "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
-    "date": "2026-11-22",
+    "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+    "date": "2026-12-06",
     "repo": "emilkowalski/skills"
   },
   "generativecharts": {
@@ -50,8 +50,8 @@
   },
   "lenis": {
     "branch": "main",
-    "commit": "6a4d3877a4e531bc7042d559c676a3d36cf043ae",
-    "date": "2026-11-29",
+    "commit": "7a8fa4f66bf05f0d5691391b1f642ce196ce5ee2",
+    "date": "2026-12-06",
     "repo": "darkroomengineering/lenis"
   },
   "taste-skill": {
@@ -81,8 +81,8 @@
   "magicui": {
     "repo": "dillionverma/magicui",
     "branch": "main",
-    "commit": "1278d872938a718a27fd026da314f3c0f48d85e6",
-    "date": "2026-11-29"
+    "commit": "2ef6969696aa8ddea19dbaf9a77536285e318694",
+    "date": "2026-12-06"
   },
   "realworld": {
     "repo": "gothinkster/realworld",
@@ -105,8 +105,8 @@
   "full-stack-fastapi-template": {
     "repo": "fastapi/full-stack-fastapi-template",
     "branch": "master",
-    "commit": "f8c6c147b12bb1c4d3253cc1b06f8b5ef81b10dd",
-    "date": "2026-11-29"
+    "commit": "a79cf1cd4c4b3884b24a9361844726736ae423fb",
+    "date": "2026-12-06"
   },
   "node-api-boilerplate": {
     "repo": "talyssonoc/node-api-boilerplate",
@@ -141,8 +141,8 @@
   "heroui": {
     "repo": "heroui-inc/heroui",
     "branch": "v3",
-    "commit": "9adb9c89305ed814ff160a7368b7e8575a50f790",
-    "date": "2026-11-29"
+    "commit": "1779d14600e21bb7a2bcffe18f847fe00cd6f8b0",
+    "date": "2026-12-06"
   },
   "go-clean-arch": {
     "repo": "bxcodec/go-clean-arch",
@@ -153,8 +153,8 @@
   "shadcn-admin": {
     "repo": "satnaing/shadcn-admin",
     "branch": "main",
-    "commit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
-    "date": "2026-11-29"
+    "commit": "de00d9aecf83d50a2aba9770fdf25c4811b39281",
+    "date": "2026-12-06"
   },
   "daisyui": {
     "branch": "master",
@@ -164,20 +164,20 @@
   },
   "motion": {
     "branch": "main",
-    "commit": "6390e6d2ddde40128258aaa0499587505f008f1e",
-    "date": "2026-11-29",
+    "commit": "00dc9a024f3793fdd8f1d7b377cf61d0fd274db4",
+    "date": "2026-12-06",
     "repo": "motiondivision/motion"
   },
   "react-bits": {
     "branch": "main",
-    "commit": "8252a56864a29d98e990b88e7c45bb0ddb81a124",
-    "date": "2026-11-29",
+    "commit": "5427a690fb5f489113f83cbfbde0f29e7f345e0c",
+    "date": "2026-12-06",
     "repo": "DavidHDev/react-bits"
   },
   "mantine": {
     "branch": "master",
-    "commit": "49e2bcbfe10f2b231370cd7761d7e777dcca5f16",
-    "date": "2026-11-29",
+    "commit": "95566bdab62a3aa1ff9924341d0a519d11a914b2",
+    "date": "2026-12-06",
     "repo": "mantinedev/mantine"
   },
   "angular-ngrx-starter": {
@@ -189,8 +189,8 @@
   "animejs": {
     "repo": "juliangarnier/anime",
     "branch": "master",
-    "commit": "01b81be1df6843ccfe0a71c0699a746bf740dd77",
-    "date": "2026-10-12"
+    "commit": "7c07a1fe1c6d434164261cfc54ba78f809b9f9f5",
+    "date": "2026-12-06"
   },
   "django-styleguide": {
     "repo": "HackSoftware/Django-Styleguide",
@@ -207,8 +207,8 @@
   "nuxt-ui": {
     "repo": "nuxt/ui",
     "branch": "v4",
-    "commit": "657697d97a83b8ebb06f05bfa9dc18b276da5d4f",
-    "date": "2026-11-29"
+    "commit": "7f9a7f96a1ce3ecb9c9dda80223c3cccde7ba788",
+    "date": "2026-12-06"
   },
   "portfolio-brittany": {
     "repo": "bchiang7/v4",
@@ -225,8 +225,8 @@
   "tabler-dashboard": {
     "repo": "tabler/tabler",
     "branch": "dev",
-    "commit": "b9cbd37d409809cf8696a88dd13bfc1f3952012c",
-    "date": "2026-11-29"
+    "commit": "be1af041642326fcbf03185d63e1dfa43694d1b8",
+    "date": "2026-12-06"
   },
   "spec-kit": {
     "repo": "github/spec-kit",
