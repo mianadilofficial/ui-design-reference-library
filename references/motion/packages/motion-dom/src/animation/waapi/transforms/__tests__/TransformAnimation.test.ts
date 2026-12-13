@@ -8,6 +8,8 @@ import { styleEffect } from "../../../../effects/style"
 import { motionValue } from "../../../../value"
 import { supportsFlags } from "../../../../utils/supports/flags"
 import { supportTimelines } from "../../../animate/attach-timeline"
+import { MultiValueRef } from "../../../animate/effects"
+import * as buildTransform from "../../../../render/html/utils/build-transform"
 
 /**
  * The code that attaches a timeline loads this, as a Timeline does.
@@ -32,6 +34,12 @@ interface MockAnimation {
     play: jest.Mock
     timeline?: unknown
     updatePlaybackRate: jest.Mock
+    effect: {
+        getKeyframes(): Keyframe[]
+        setKeyframes(keyframes: Keyframe[]): void
+        updateTiming: jest.Mock
+        getComputedTiming(): ComputedEffectTiming
+    }
 }
 
 let animations: MockAnimation[] = []
@@ -103,6 +111,37 @@ const createAnimation = (
         },
         set startTime(value) {
             setStartTime(value)
+        },
+        /**
+         * Keyframes as WAAPI lists them, one object per offset.
+         */
+        effect: {
+            getKeyframes() {
+                const frames: any = animation.keyframes || {}
+                const props = Object.keys(frames).filter(
+                    (key) => key !== "offset" && key !== "easing"
+                )
+                return (frames[props[0]] || []).map((_: unknown, i: number) =>
+                    Object.fromEntries(
+                        props.map((key) => [key, frames[key][i]])
+                    )
+                )
+            },
+            setKeyframes(list: Keyframe[] | PropertyIndexedKeyframes) {
+                if (!Array.isArray(list)) {
+                    animation.keyframes = { ...list } as any
+                    return
+                }
+                const frames: any = {}
+                list.forEach((keyframe) => {
+                    for (const key in keyframe) {
+                        ;(frames[key] ||= []).push((keyframe as any)[key])
+                    }
+                })
+                animation.keyframes = frames
+            },
+            updateTiming: jest.fn(),
+            getComputedTiming: () => ({}),
         },
         cancel: jest.fn(() => clearTimeout(timer)),
         play: jest.fn(),
@@ -373,8 +412,12 @@ describe("independent transform acceleration", () => {
         await wait(150)
         await nextFrame()
 
+        /**
+         * The WAAPI animation holds opacity where it ended, as does its
+         * inline style.
+         */
         const { keyframes } = running(element).at(-1) as any
-        expect(keyframes.opacity).toBe(undefined)
+        expect(keyframes.opacity?.at(-1) ?? 0.5).toBe(0.5)
         expect(element.style.opacity).toBe("0.5")
 
         await Promise.all(animation)
@@ -391,6 +434,173 @@ describe("independent transform acceleration", () => {
         const [{ keyframes }] = running(element) as any
         expect(keyframes.opacity).toEqual([0, 1])
         expect(keyframes.transform).toBe(undefined)
+    })
+
+    describe("values of an element that share timing", () => {
+        const start = (element: HTMLElement, duration = 1) =>
+            animateElement(
+                element,
+                {
+                    transform: ["translateX(0px)", "translateX(100px)"],
+                    opacity: [1, 0.5],
+                },
+                { duration, ease: "linear" }
+            )
+
+        it("play in one WAAPI animation", async () => {
+            const element = document.createElement("div")
+            start(element)
+            await nextFrame()
+
+            expect(created(element)).toHaveLength(1)
+            const { keyframes } = created(element)[0] as any
+            expect(keyframes.transform).toEqual([
+                "translateX(0px)",
+                "translateX(100px)",
+            ])
+            expect(keyframes.opacity).toEqual([1, 0.5])
+        })
+
+        it("play in one WAAPI animation once read from the element", async () => {
+            const element = document.createElement("div")
+            animateElement(
+                element,
+                { transform: "translateX(100px)", opacity: 0.5 },
+                { duration: 1, ease: "linear" }
+            )
+            await nextFrame()
+
+            expect(created(element)).toHaveLength(1)
+            const { keyframes } = created(element)[0] as any
+            expect(keyframes.transform[1]).toBe("translateX(100px)")
+            expect(keyframes.opacity[1]).toBe(0.5)
+        })
+
+        /**
+         * Browsers without KeyframeEffect.setKeyframes (Chrome before 84)
+         * can't join a value to a WAAPI animation that has started. Each
+         * value still plays on WAAPI, in an animation of its own.
+         */
+        it("play apart on WAAPI where keyframes can't be set", async () => {
+            const animate = Element.prototype.animate
+            Element.prototype.animate = function (...args: any[]) {
+                const animation: any = (animate as any).apply(this, args)
+                delete animation.effect.setKeyframes
+                return animation
+            }
+            try {
+                const element = document.createElement("div")
+                start(element)
+                await nextFrame()
+
+                const names = created(element).map((animation) =>
+                    Object.keys(animation.keyframes!).sort().join()
+                )
+                expect(names.sort()).toEqual(["opacity", "transform"])
+                expect(element.style.transform).toBe("")
+            } finally {
+                Element.prototype.animate = animate
+            }
+        })
+
+        it("play apart when their timing differs", async () => {
+            const element = document.createElement("div")
+            animateElement(
+                element,
+                {
+                    transform: ["translateX(0px)", "translateX(100px)"],
+                    opacity: [1, 0.5],
+                },
+                { duration: 1, ease: "linear", opacity: { duration: 0.5 } }
+            )
+            await nextFrame()
+
+            expect(created(element)).toHaveLength(2)
+        })
+
+        it("start a value the compositor can't run at once, alone", async () => {
+            const element = document.createElement("div")
+            animateElement(
+                element,
+                {
+                    transform: ["translateX(0px)", "translateX(100px)"],
+                    filter: ["blur(0px)", "blur(10px)"],
+                    opacity: [1, 0.5],
+                },
+                { duration: 1, ease: "linear" }
+            )
+            await nextFrame()
+
+            const names = created(element).map((animation) =>
+                Object.keys(animation.keyframes!).sort().join()
+            )
+            expect(names.sort()).toEqual(["filter", "opacity,transform"])
+        })
+
+        it("keep playing when one is interrupted", async () => {
+            const element = document.createElement("div")
+            start(element, 0.2)
+            await nextFrame()
+            const [shared] = created(element)
+
+            animateElement(element, { opacity: 0 }, { duration: 0.1 })
+            await nextFrame()
+
+            expect(shared.cancel).not.toHaveBeenCalled()
+            expect((shared.keyframes as any).opacity).toBe(undefined)
+            expect(shared.keyframes!.transform).toEqual([
+                "translateX(0px)",
+                "translateX(100px)",
+            ])
+            const [, interrupting] = created(element) as any
+            expect(interrupting.keyframes.opacity[0]).toBeLessThan(1)
+            expect(interrupting.keyframes.opacity[0]).toBeGreaterThan(0.5)
+
+            await wait(250)
+            await nextFrame()
+            expect(shared.cancel).toHaveBeenCalled()
+            expect(element.style.transform).toBe("translateX(100px)")
+            expect(element.style.opacity).toBe("0")
+        })
+
+        it("keep playing when one is stopped", async () => {
+            const element = document.createElement("div")
+            const [, opacity] = start(element)
+            await nextFrame()
+            const [shared] = created(element)
+
+            await wait(50)
+            opacity.stop()
+
+            expect(shared.cancel).not.toHaveBeenCalled()
+            expect((shared.keyframes as any).opacity).toBe(undefined)
+            expect(parseFloat(element.style.opacity)).toBeLessThan(1)
+            expect(parseFloat(element.style.opacity)).toBeGreaterThan(0.5)
+        })
+
+        it("finish together", async () => {
+            const element = document.createElement("div")
+            const animations = start(element, 0.1)
+            await nextFrame()
+
+            await Promise.all(animations)
+            expect(created(element)[0].cancel).toHaveBeenCalled()
+            expect(element.style.transform).toBe("translateX(100px)")
+            expect(element.style.opacity).toBe("0.5")
+        })
+
+        it("can be paused and seeked together", async () => {
+            const element = document.createElement("div")
+            const [transform, opacity] = start(element)
+            await nextFrame()
+            const [shared] = created(element)
+
+            transform.pause()
+            transform.time = 0.5
+            expect(shared.currentTime).toBe(500)
+            expect(opacity.time).toBe(0.5)
+            expect(created(element)).toHaveLength(1)
+        })
     })
 
     it("includes transforms that aren't animating", async () => {
@@ -443,13 +653,22 @@ describe("independent transform acceleration", () => {
 
         expect(created(element).length).toBeGreaterThan(1)
         expect(running(element)).toHaveLength(1)
-        const [first] = running(element)[0].keyframes.transform
+        const [waapi] = running(element)
         // x carries on from where it was.
-        expect(readX(first)).toBeGreaterThan(5)
-        expect(readX(first)).toBeLessThan(40)
-        const scale = parseFloat(first.match(/scale\(([\d.]+)\)/)![1])
-        expect(scale).toBeGreaterThanOrEqual(1)
-        expect(scale).toBeLessThan(1.1)
+        const x = xAt(waapi, waapi.currentTime!)
+        expect(x).toBeGreaterThan(5)
+        expect(x).toBeLessThan(40)
+        /**
+         * Both are linear, so they're composed exactly: a keyframe where
+         * scale starts, with x where it is then and scale at 1.
+         */
+        const { transform } = waapi.keyframes
+        const start = transform.filter((t) => /scale\(1\)/.test(t)).pop()!
+        expect(readX(start)).toBeGreaterThan(5)
+        expect(readX(start)).toBeLessThan(40)
+        expect(transform[transform.length - 1]).toBe(
+            "translateX(100px) scale(2) "
+        )
     })
 
     it("writes the final transform and cancels the animation on finish", async () => {
@@ -473,12 +692,16 @@ describe("independent transform acceleration", () => {
 
         /**
          * x outlasts scale by far, so however slowly the timers run,
-         * scale finishes while x is running and the group makes a new
-         * WAAPI animation for x alone.
+         * scale finishes while x is running. Its repeat can't share x's
+         * timeline, so the group makes a new WAAPI animation for x alone.
          */
         const [x] = animateElement(element, { x: [0, 100] }, { duration: 10 })
         await Promise.all(
-            animateElement(element, { scale: [1, 2] }, { duration: 0.05 })
+            animateElement(
+                element,
+                { scale: [1, 2] },
+                { duration: 0.025, repeat: 1 }
+            )
         )
         await nextFrame()
         x.stop()
@@ -509,6 +732,27 @@ describe("independent transform acceleration", () => {
         // ~100px per second, sampled from the WAAPI animation's timing.
         expect(x.getVelocity()).toBeGreaterThan(80)
         expect(x.getVelocity()).toBeLessThan(120)
+    })
+
+    it("hands its velocity per second, at any speed, from a value on a WAAPI animation of its own", async () => {
+        for (const speed of [2, -1]) {
+            const element = document.createElement("div")
+            const [animation] = animateElement(
+                element,
+                { opacity: [0, 1] },
+                { duration: 1, ease: "linear" }
+            )
+            animation.speed = speed
+            speed < 0 && (animation.time = 0.8)
+            await nextFrame()
+            await wait(100)
+
+            const opacity = styleEffect.get(element, "opacity")!
+            animateElement(element, { opacity: 0.5 }, { duration: 1 })
+
+            // 1 per second, at the animation's speed.
+            expect(Math.abs(opacity.getVelocity() - speed)).toBeLessThan(0.2)
+        }
     })
 
     it("moves to the main thread when a value can't be accelerated", async () => {
@@ -736,12 +980,14 @@ describe("independent transform acceleration", () => {
         expect(options.easing).toBe("linear")
         expect(offset).toHaveLength(transform.length)
         expect(transform.length).toBeGreaterThan(2)
-        // Sampled every frame until scale ends.
-        expect(transform.length).toBeLessThan(40)
-        expect(options.duration).toBeLessThanOrEqual(500)
+        // Sampled once, until x ends, with a keyframe where scale ends.
+        expect(transform.length).toBeLessThan(60)
+        expect(offset.some((o: number) => Math.abs(o - 0.5) < 1e-9)).toBe(true)
+        expect(options.duration).toBeGreaterThan(950)
+        expect(options.duration).toBeLessThan(1000.001)
     })
 
-    it("samples until the first value ends, then rebuilds the rest", async () => {
+    it("samples only while values with different easings overlap, and builds once", async () => {
         const element = document.createElement("div")
 
         animateElement(
@@ -756,22 +1002,19 @@ describe("independent transform acceleration", () => {
         const [waapi] = running(element)
         const { transform } = waapi.keyframes as any
         const { duration } = waapi.options as { duration: number }
-        // Sampled every frame while x moves, and no further.
+        // Sampled while x moves, then y alone, linear, to its end.
         expect(transform.length).toBeLessThan(70)
-        expect(duration).toBeLessThanOrEqual(1000)
-        expect(readX(transform[transform.length - 1])).toBeCloseTo(100, 0)
+        expect(duration).toBeGreaterThan(9900)
+        expect(transform[transform.length - 2]).toMatch(/^translateX\(100px\)/)
+        expect(transform[transform.length - 1]).toBe(
+            "translateX(100px) translateY(200px) "
+        )
 
         await wait(1100)
         await nextFrame()
 
-        // y carries on alone, as two keyframes from when it started.
-        const [rest] = running(element)
-        expect(rest).not.toBe(waapi)
-        expect(rest.keyframes.transform).toEqual([
-            "translateX(100px) translateY(0px) ",
-            "translateX(100px) translateY(200px) ",
-        ])
-        expect(rest.startTime).toBeLessThan(performance.now() - 1000)
+        // y carries on in the same WAAPI animation.
+        expect(running(element)).toEqual([waapi])
     })
 
     it("cancels the WAAPI animation it replaces when another value interrupts", async () => {
@@ -793,10 +1036,9 @@ describe("independent transform acceleration", () => {
             (animation) => !animation.cancel.mock.calls.length
         )
         /**
-         * One animation of the transform, sampled until x ends.
+         * One animation of the transform.
          */
         expect(live).toHaveLength(1)
-        expect(live[0].options.duration).toBeLessThanOrEqual(1000)
     })
 
     it("samples each value few times to rebuild after an interrupt", async () => {
@@ -817,6 +1059,189 @@ describe("independent transform acceleration", () => {
          * without sampling both every 10ms to compare them.
          */
         expect(sampleAt.mock.calls.length).toBeLessThan(400)
+    })
+
+    it("composes linear values with different durations into one WAAPI animation", async () => {
+        const element = document.createElement("div")
+
+        animateElement(element, { x: 100 }, { duration: 0.5, ease: "linear" })
+        animateElement(element, { y: 50 }, { duration: 0.3, ease: "linear" })
+        animateElement(
+            element,
+            { rotate: 45 },
+            { duration: 0.7, ease: "linear" }
+        )
+        await nextFrame()
+
+        expect(created(element)).toHaveLength(1)
+        const [{ keyframes, options }] = running(element)
+        const { transform, offset } = keyframes as any
+
+        /**
+         * A keyframe where each value ends, and the values that are
+         * still moving split exactly there, as their easing is linear.
+         */
+        expect(transform).toHaveLength(4)
+        expect(offset.map((o: number) => o.toFixed(3))).toEqual([
+            "0.000",
+            (3 / 7).toFixed(3),
+            (5 / 7).toFixed(3),
+            "1.000",
+        ])
+        expect(readX(transform[1])).toBeCloseTo(60, 0)
+        expect(transform[1]).toMatch(/translateY\(50px\)/)
+        expect(transform[3]).toBe(
+            "translateX(100px) translateY(50px) rotate(45deg) "
+        )
+        expect(options.easing).toBe("linear")
+        expect(options.duration).toBeGreaterThan(650)
+        expect(options.duration).toBeLessThan(700.001)
+    })
+
+    it("finishes each value with different durations at its own end without rebuilding", async () => {
+        const element = document.createElement("div")
+        const start = performance.now()
+        const finished: number[] = []
+
+        const [x] = animateElement(
+            element,
+            { x: 100 },
+            { duration: 0.5, ease: "linear" }
+        )
+        const [y] = animateElement(
+            element,
+            { y: 50 },
+            { duration: 0.3, ease: "linear" }
+        )
+        const [rotate] = animateElement(
+            element,
+            { rotate: 45 },
+            { duration: 0.7, ease: "linear" }
+        )
+        const record = (i: number) => () =>
+            (finished[i] = performance.now() - start)
+        const done = Promise.all([
+            x.then(record(0)),
+            y.then(record(1)),
+            rotate.then(record(2)),
+        ])
+
+        await y
+        expect(finished[1]).toBeGreaterThan(280)
+        expect(finished[1]).toBeLessThan(450)
+        expect(element.style.transform).toBe("")
+
+        await x
+        expect(finished[0]).toBeGreaterThan(480)
+        expect(finished[0]).toBeLessThan(650)
+
+        /**
+         * The one WAAPI animation runs on for rotate.
+         */
+        expect(created(element)).toHaveLength(1)
+        expect(running(element)).toHaveLength(1)
+
+        await done
+        expect(finished[2]).toBeGreaterThan(680)
+        expect(element.style.transform).toBe(
+            "translateX(100px) translateY(50px) rotate(45deg)"
+        )
+    })
+
+    it("builds values with different durations and easings once", async () => {
+        const element = document.createElement("div")
+
+        const [x] = animateElement(
+            element,
+            { x: 100 },
+            { duration: 0.5, ease: "easeInOut" }
+        )
+        const [y] = animateElement(
+            element,
+            { y: 50 },
+            { duration: 0.3, ease: "easeOut" }
+        )
+        const [rotate] = animateElement(
+            element,
+            { rotate: 45 },
+            { duration: 0.7, ease: "easeIn" }
+        )
+        await nextFrame()
+
+        const [waapi] = running(element)
+        const { transform, offset } = waapi.keyframes as any
+        expect(waapi.options.duration).toBeGreaterThan(650)
+        expect(transform.length).toBeLessThan(60)
+        /**
+         * A keyframe where each value ends, at its end.
+         */
+        const row = (at: number) =>
+            transform[offset.findIndex((o: number) => Math.abs(o - at) < 1e-9)]
+        expect(row(3 / 7)).toMatch(/translateY\(50px\)/)
+        expect(row(5 / 7)).toMatch(/^translateX\(100px\) translateY\(50px\)/)
+
+        await y
+        await x
+        expect(created(element)).toEqual([waapi])
+        await rotate
+        expect(element.style.transform).toBe(
+            "translateX(100px) translateY(50px) rotate(45deg)"
+        )
+    })
+
+    it("rebuilds rather than retimes once a value with a different duration has ended", async () => {
+        const element = document.createElement("div")
+
+        const [x] = animateElement(
+            element,
+            { x: 100 },
+            { duration: 0.3, ease: "linear" }
+        )
+        const [rotate] = animateElement(
+            element,
+            { rotate: 45 },
+            { duration: 2, ease: "linear" }
+        )
+        await x
+        rotate.time = 0.1
+        await nextFrame()
+
+        /**
+         * x has finished, so seeking rotate back doesn't move it.
+         */
+        const [waapi] = running(element)
+        expect(xAt(waapi, waapi.currentTime!)).toBeCloseTo(100, 0)
+    })
+
+    it("doesn't compose values with different timing across a gap where nothing moves", async () => {
+        const element = document.createElement("div")
+
+        animateElement(element, { x: 100 }, { duration: 0.3, ease: "linear" })
+        animateElement(
+            element,
+            { y: 50 },
+            { duration: 0.3, delay: 1, ease: "linear" }
+        )
+        await nextFrame()
+
+        /**
+         * Only until x ends, so no layer is held while nothing moves.
+         */
+        const [{ options }] = running(element)
+        expect(options.duration).toBeLessThanOrEqual(300)
+    })
+
+    it("samples spans of values with different durations whose easing can't be split", async () => {
+        const element = document.createElement("div")
+
+        animateElement(element, { x: 100 }, { duration: 0.5, ease: "easeOut" })
+        animateElement(element, { y: 50 }, { duration: 0.3, ease: "linear" })
+        await nextFrame()
+
+        const [{ keyframes, options }] = running(element)
+        expect(keyframes.transform.length).toBeGreaterThan(4)
+        expect(options.duration).toBeGreaterThan(450)
+        expect(options.duration).toBeLessThan(500.001)
     })
 
     it("pauses, seeks and plays the WAAPI animation without rebuilding it", async () => {
@@ -897,6 +1322,131 @@ describe("independent transform acceleration", () => {
         await nextFrame()
 
         elements.forEach((element) => expect(running(element)).toHaveLength(1))
+    })
+
+    /**
+     * Animate elements in one call, as animate() does for a list of them.
+     */
+    const animateCall = (
+        elements: HTMLElement[],
+        keyframes: any,
+        transition: any = {}
+    ) => {
+        const ref: MultiValueRef = {}
+        elements.forEach((element, i) =>
+            animateElement(
+                element,
+                keyframes,
+                { ...transition, delay: transition.delay?.(i) },
+                undefined,
+                ref
+            )
+        )
+        ref.animation!.start()
+    }
+
+    it("composes the keyframes of a call's elements once when they match", async () => {
+        /**
+         * Composing writes each keyframe's transform functions. Other
+         * tests' animations can rebuild meanwhile, so only this target's
+         * are counted.
+         */
+        const count = async (n: number) => {
+            const elements = Array.from({ length: n }, () =>
+                document.createElement("div")
+            )
+            const spy = jest.spyOn(buildTransform, "transformFunction")
+            animateCall(
+                elements,
+                { x: [0, 123], rotate: [0, 45] },
+                { duration: 1, ease: "linear" }
+            )
+            await nextFrame()
+            const calls = spy.mock.calls.filter(([, v]) => v === 123).length
+            spy.mockRestore()
+            elements.forEach((element) =>
+                expect(running(element)[0].keyframes.transform).toEqual([
+                    "translateX(0px) rotate(0deg) ",
+                    "translateX(123px) rotate(45deg) ",
+                ])
+            )
+            return calls
+        }
+
+        expect(await count(1)).toBe(1)
+        expect(await count(5)).toBe(1)
+    })
+
+    it("doesn't share keyframes between elements that compose different ones", async () => {
+        const [a, b, c] = Array.from({ length: 3 }, () =>
+            document.createElement("div")
+        )
+        styleEffect(b, { rotate: motionValue(45) })
+        animateElement(c, { x: 50 }, { duration: 0 })
+        await nextFrame()
+
+        animateCall([a, b, c], { x: 100 }, { duration: 1, ease: "linear" })
+        await nextFrame()
+
+        expect(running(a)[0].keyframes.transform).toEqual([
+            "translateX(0px) ",
+            "translateX(100px) ",
+        ])
+        expect(running(b)[0].keyframes.transform).toEqual([
+            "translateX(0px) rotate(45deg) ",
+            "translateX(100px) rotate(45deg) ",
+        ])
+        expect(running(c)[0].keyframes.transform).toEqual([
+            "translateX(50px) ",
+            "translateX(100px) ",
+        ])
+    })
+
+    it("doesn't share keyframes between staggered elements", async () => {
+        const elements = Array.from({ length: 3 }, () =>
+            document.createElement("div")
+        )
+        animateCall(
+            elements,
+            { x: [0, 100] },
+            { duration: 1, ease: "linear", delay: (i: number) => i * 0.05 }
+        )
+        await nextFrame()
+
+        const starts = elements.map((element) => running(element)[0].startTime!)
+        expect(starts[1] - starts[0]).toBeCloseTo(50, 0)
+        expect(starts[2] - starts[1]).toBeCloseTo(50, 0)
+    })
+
+    it("makes a tween's generator only once it's sampled on the main thread", async () => {
+        const element = document.createElement("div")
+
+        const [animation] = animateElement(
+            element,
+            { x: [0, 100] },
+            { duration: 1, ease: "linear" }
+        )
+        await nextFrame()
+        expect(running(element)).toHaveLength(1)
+        expect((animation as unknown as ValueTrack).generator).toBeUndefined()
+
+        /**
+         * Another value that can't be accelerated moves both to the main
+         * thread, which samples x from its generator.
+         */
+        animateElement(
+            element,
+            { y: [0, 100] },
+            { type: "inertia", velocity: 500 }
+        )
+        await nextFrame()
+        expect(running(element)).toHaveLength(0)
+        await wait(50)
+        await nextFrame()
+        expect((animation as unknown as ValueTrack).generator).toBeDefined()
+        const x = readX(element.style.transform)
+        expect(x).toBeGreaterThan(0)
+        expect(x).toBeLessThan(100)
     })
 
     it("seeks a paused animation every frame without moving to the main thread", async () => {
@@ -1587,10 +2137,16 @@ describe("independent transform acceleration", () => {
 
             expect(running(b)).toHaveLength(1)
             expect(running(c)).toHaveLength(0)
-            // b still starts on time.
-            expect(
-                Math.abs(running(b)[0].startTime! - (window + 70))
-            ).toBeLessThan(20)
+            /**
+             * b still starts on time, unless a busy machine ran the
+             * window's build after b's start. Then it was also after a's
+             * start, so a starts when it was built, and so does b.
+             */
+            const { startTime } = running(b)[0]
+            expect(startTime!).toBeGreaterThan(window + 70 - 20)
+            expect(startTime!).toBeLessThan(
+                Math.max(window + 70, running(a)[0].startTime!) + 20
+            )
 
             animations.forEach((animation) => animation.stop())
         })
@@ -1922,6 +2478,36 @@ describe("independent transform acceleration", () => {
             animation.forEach((a) => a.stop())
         })
 
+        it("doesn't split a span of one value at another's keyframe", async () => {
+            const element = document.createElement("div")
+            const scrollTimeline = {}
+            const timeline = {
+                timeline: scrollTimeline,
+                observe: jest.fn(() => () => {}),
+            }
+
+            const animation = animateElement(
+                element,
+                { x: [0, 100, 0], y: [0, 50] },
+                { ease: "linear", duration: 1 }
+            )
+            animation.forEach((a) => a.attachTimeline(timeline as any))
+            await nextFrame()
+
+            /**
+             * Its value at the split would be read from the scroll
+             * position, not the timeline's offset, so it follows the
+             * timeline from JS instead.
+             */
+            const native = created(element).filter(
+                (a) =>
+                    a.timeline === scrollTimeline && !a.cancel.mock.calls.length
+            )
+            expect(native).toHaveLength(0)
+            expect(timeline.observe).toHaveBeenCalled()
+            animation.forEach((a) => a.stop())
+        })
+
         it("follows the timeline from JS if other values don't follow it", async () => {
             const element = document.createElement("div")
             const timeline = { timeline: {}, observe: jest.fn(() => () => {}) }
@@ -2222,7 +2808,11 @@ describe("independent transform acceleration", () => {
             const movers = elements(3)
 
             for (const element of movers) {
-                animateBox(element, { x: [0, 100] }, { duration: 1, ease: "linear" })
+                animateBox(
+                    element,
+                    { x: [0, 100] },
+                    { duration: 1, ease: "linear" }
+                )
             }
             await untilRunning(movers[0], 500)
             for (const element of painters) {
@@ -2263,7 +2853,11 @@ describe("independent transform acceleration", () => {
                 )
             }
             for (const element of movers) {
-                animateBox(element, { x: [0, 100] }, { duration: 1, ease: "linear" })
+                animateBox(
+                    element,
+                    { x: [0, 100] },
+                    { duration: 1, ease: "linear" }
+                )
             }
             await nextFrame()
             await nextFrame()
@@ -2288,7 +2882,11 @@ describe("independent transform acceleration", () => {
                 )
             }
             for (const element of movers) {
-                animateBox(element, { x: [0, 100] }, { duration: 1, ease: "linear" })
+                animateBox(
+                    element,
+                    { x: [0, 100] },
+                    { duration: 1, ease: "linear" }
+                )
             }
             await untilRunning(movers[0], 500)
             await wait(50)
@@ -3066,13 +3664,13 @@ describe("independent transform acceleration", () => {
                  * rate, blocked main thread or not.
                  */
                 expect(await overLimit(true)).toEqual([0, 0])
-            })
+            }, 30000)
 
             it("move to the compositor on a touch device past its compositor's limit when blocked for longer than a frame", async () => {
                 expect(
                     await overLimit(true, groups.layerLimits.max + 1)
                 ).toEqual([1, 1])
-            })
+            }, 30000)
 
             it("stay on the compositor on a computer with few enough elements", async () => {
                 isBlocking = false
@@ -3141,9 +3739,15 @@ describe("independent transform acceleration", () => {
             })
 
             it("run on the main thread on a computer past the compositor limit", async () => {
+                /**
+                 * Nothing blocks, so the timer is held: a machine busy
+                 * with other suites runs it late, which reads as other
+                 * scripts.
+                 */
                 isBlocking = false
+                freeThread()
                 expect(await overLimit(false)).toEqual([0, 0])
-            })
+            }, 30000)
 
             it("return to the main thread once it has time again", async () => {
                 const boxes = elements(repaintLimit)
@@ -3255,5 +3859,91 @@ describe("independent transform acceleration", () => {
 
             expect(created(element)).toHaveLength(0)
         })
+    })
+})
+describe("review: shared WAAPI animation of transform and opacity", () => {
+    it("doesn't share one WAAPI animation between values whose keyframe counts give uneven offsets", async () => {
+        const element = document.createElement("div")
+        animateElement(
+            element,
+            {
+                transform: [
+                    "translateX(0px)",
+                    "translateX(90px)",
+                    "translateX(0px)",
+                ],
+                opacity: [0, 1, 0.5, 1],
+            },
+            { duration: 1, ease: "linear" }
+        )
+        await nextFrame()
+
+        /**
+         * Chrome spaces the merged keyframes of {transform: 3, opacity: 4}
+         * evenly (0, .25, .5, .75, 1), so opacity plays at the wrong offsets.
+         */
+        const shared = created(element).filter(
+            (a: any) => a.keyframes?.transform && a.keyframes?.opacity
+        )
+        expect(shared).toHaveLength(0)
+    })
+
+    it("keeps an explicit easing on a native scroll timeline when sharing with a defaulted one", async () => {
+        supportsFlags.scrollTimeline = true
+        try {
+            const element = document.createElement("div")
+            const scrollTimeline = {}
+            const timeline = { timeline: scrollTimeline, observe: jest.fn(() => () => {}) }
+            const animation = animateElement(
+                element,
+                {
+                    transform: ["translateX(0px)", "translateX(90px)"],
+                    opacity: [0, 1],
+                },
+                { duration: 1, opacity: { duration: 1, ease: "easeOut" } } as any
+            )
+            await nextFrame()
+            animation.forEach((a) => a.attachTimeline(timeline as any))
+            const withOpacity = created(element).filter(
+                (a: any) => a.keyframes?.opacity
+            )
+            expect(withOpacity).toHaveLength(1)
+            /**
+             * transform's default ease is flattened to linear, which
+             * also flattens opacity's explicit easeOut.
+             */
+            expect((withOpacity[0] as any).effect.updateTiming).not.toHaveBeenCalledWith({ easing: "linear" })
+        } finally {
+            supportsFlags.scrollTimeline = undefined
+        }
+    })
+
+    it("doesn't complete a value that another value's onComplete interrupted", async () => {
+        const element = document.createElement("div")
+        const onOpacityComplete = jest.fn()
+        animateElement(
+            element,
+            {
+                transform: ["translateX(0px)", "translateX(90px)"],
+                opacity: [0, 1],
+            },
+            {
+                transform: {
+                    duration: 0.1,
+                    ease: "linear",
+                    onComplete: () =>
+                        animateElement(element, { opacity: 0.2 }, { duration: 1 }),
+                },
+                opacity: {
+                    duration: 0.1,
+                    ease: "linear",
+                    onComplete: onOpacityComplete,
+                },
+            } as any
+        )
+        await nextFrame()
+        await wait(200)
+        await nextFrame()
+        expect(onOpacityComplete).not.toHaveBeenCalled()
     })
 })

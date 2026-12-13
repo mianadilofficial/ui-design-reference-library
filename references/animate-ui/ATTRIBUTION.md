@@ -4,7 +4,7 @@
 - **Author:** Elliot Sutton
 - **Original URL:** https://github.com/imskyleen/animate-ui
 - **License:** MIT + Commons Clause — see `LICENSE.md` in this folder (Copyright (c) 2025 Elliot Sutton). Note: the Commons Clause restricts *selling* the software; reference/study use is fine.
-- **Mirrored snapshot:** commit `a8782891b34d92d9fdfbbecfb5f3ae735d84644b` (2026-12-06), shallow clone (`--depth 1`)
+- **Mirrored snapshot:** commit `6659948381592860f8ae780e4cc009b0df6424f2` (2026-12-13), shallow clone (`--depth 1`)
 - **What it is:** React component library of hand-crafted animated components (buttons, tabs, cards, tooltips, backgrounds) built on Motion/Tailwind.
 - **Why it's here:** Animation and micro-interaction references agents can study when building polished React interfaces.
 
