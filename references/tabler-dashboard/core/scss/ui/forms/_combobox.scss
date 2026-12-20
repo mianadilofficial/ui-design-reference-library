@@ -30,17 +30,13 @@
   --combobox-content-height: var(--dropdown-item-icon-size);
 }
 
+// Tags, avatars, flags and badges fill the control's height, so the space before them
+// matches the space above. `--control-padding-y` follows the `.form-select-*` size.
 .combobox-has-tags,
 .combobox-has-indicator {
-  padding-block: calc(#{$input-padding-y} - max(0px, (var(--combobox-content-height) - 1lh) / 2));
-
-  &.form-select-sm {
-    padding-block: calc(#{$input-padding-y-sm} - max(0px, (var(--combobox-content-height) - 1lh) / 2));
-  }
-
-  &.form-select-lg {
-    padding-block: calc(#{$input-padding-y-lg} - max(0px, (var(--combobox-content-height) - 1lh) / 2));
-  }
+  --combobox-inset: calc(var(--control-padding-y) - max(0px, (var(--combobox-content-height) - 1lh) / 2));
+  padding-block: var(--combobox-inset);
+  padding-inline-start: var(--combobox-inset);
 }
 
 .combobox-toggle .dropdown-item-indicator > img,
@@ -93,7 +89,7 @@
 
     @if $enable-validation-icons {
       --form-select-bg-icon: #{escape-svg(map.get($data, 'icon'))};
-      --form-feedback-icon-size: #{$input-btn-icon-size};
+      --form-feedback-icon-size: #{list.nth($form-select-feedback-icon-size, 1)};
       padding-inline-end: calc(var(--control-select-indicator-padding) + #{list.nth($form-select-feedback-icon-size, 1)} + var(--control-padding-x));
       background-position:
         var(--control-select-bg-position),
@@ -184,13 +180,13 @@
 
 .dropdown-item-description {
   font-size: $font-size-sm;
-  color: var(--tertiary);
+  color: var(--secondary-color);
 }
 
 .dropdown-item-hint {
   flex-shrink: 0;
   margin-inline-start: auto;
-  color: var(--secondary);
+  color: var(--secondary-color);
 }
 
 .dropdown-item-hint + .dropdown-item-check {

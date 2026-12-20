@@ -2,8 +2,8 @@
   "_note": "Source-of-truth for the weekly auto-sync workflow. Do not edit by hand — sync-references.yml updates it.",
   "animate-ui": {
     "branch": "main",
-    "commit": "6659948381592860f8ae780e4cc009b0df6424f2",
-    "date": "2026-12-13",
+    "commit": "bb02a8258a0d50908c940b9d2cf17ef89ce3400b",
+    "date": "2026-12-20",
     "repo": "imskyleen/animate-ui"
   },
   "arc-library": {
@@ -14,8 +14,8 @@
   },
   "audiocn-ui": {
     "branch": "main",
-    "commit": "5cabbb915b25c9a7d545ccf7582a385a0def4404",
-    "date": "2026-12-13",
+    "commit": "92aabca7b23bb3f44edb276080dbbf9e9874e948",
+    "date": "2026-12-20",
     "repo": "audiocn/ui"
   },
   "diagram-design": {
@@ -26,8 +26,8 @@
   },
   "emilkowalski-skills": {
     "branch": "main",
-    "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
-    "date": "2026-12-13",
+    "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+    "date": "2026-12-20",
     "repo": "emilkowalski/skills"
   },
   "generativecharts": {
@@ -50,14 +50,14 @@
   },
   "lenis": {
     "branch": "main",
-    "commit": "5d74a656fb5519089dd6346edc8e5595e94f91d1",
-    "date": "2026-12-13",
+    "commit": "07c76857b96311052ed8649cb7d76e13f61238e8",
+    "date": "2026-12-20",
     "repo": "darkroomengineering/lenis"
   },
   "taste-skill": {
     "branch": "main",
-    "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
-    "date": "2026-11-29",
+    "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+    "date": "2026-12-20",
     "repo": "Leonxlnx/taste-skill"
   },
   "ui-ux-pro-max-skill": {
@@ -81,8 +81,8 @@
   "magicui": {
     "repo": "dillionverma/magicui",
     "branch": "main",
-    "commit": "56da040f33c58a697d7c39bff9ea1d5eb50646d3",
-    "date": "2026-12-13"
+    "commit": "53fb253d746927af033138e4e8b64a2f1b52151c",
+    "date": "2026-12-20"
   },
   "realworld": {
     "repo": "gothinkster/realworld",
@@ -105,8 +105,8 @@
   "full-stack-fastapi-template": {
     "repo": "fastapi/full-stack-fastapi-template",
     "branch": "master",
-    "commit": "a79cf1cd4c4b3884b24a9361844726736ae423fb",
-    "date": "2026-12-06"
+    "commit": "19245037d83a87900fa78a23940a315cc98c8cc4",
+    "date": "2026-12-20"
   },
   "node-api-boilerplate": {
     "repo": "talyssonoc/node-api-boilerplate",
@@ -141,8 +141,8 @@
   "heroui": {
     "repo": "heroui-inc/heroui",
     "branch": "v3",
-    "commit": "6c75c9c64d93325548f2c2affa98aa404bceba37",
-    "date": "2026-12-13"
+    "commit": "d2fc26449ee511a2aa83912621902193a0d64e17",
+    "date": "2026-12-20"
   },
   "go-clean-arch": {
     "repo": "bxcodec/go-clean-arch",
@@ -164,20 +164,20 @@
   },
   "motion": {
     "branch": "main",
-    "commit": "e8b778f696cc243e930c4030bce1367a9849ed44",
-    "date": "2026-12-13",
+    "commit": "95c12c662dafdc03a923567d930a132b33e585f4",
+    "date": "2026-12-20",
     "repo": "motiondivision/motion"
   },
   "react-bits": {
     "branch": "main",
-    "commit": "c58b18c20c0ef0e22a22b01fec3ae2ff59f5d5e3",
-    "date": "2026-12-13",
+    "commit": "14b5503e0fe85fa507300b71ca108facbaeb1932",
+    "date": "2026-12-20",
     "repo": "DavidHDev/react-bits"
   },
   "mantine": {
     "branch": "master",
-    "commit": "3639dd5d42c884b403c141c34ac2e1418b7da37f",
-    "date": "2026-12-13",
+    "commit": "329678955eb93f1ef686a62d70afb6cfed502113",
+    "date": "2026-12-20",
     "repo": "mantinedev/mantine"
   },
   "angular-ngrx-starter": {
@@ -189,8 +189,8 @@
   "animejs": {
     "repo": "juliangarnier/anime",
     "branch": "master",
-    "commit": "bfe397900d3a6309f39c82213e82b86d54a9b0bb",
-    "date": "2026-12-13"
+    "commit": "271ec6787976305647d63cb4d406a8b3ca4fe447",
+    "date": "2026-12-20"
   },
   "django-styleguide": {
     "repo": "HackSoftware/Django-Styleguide",
@@ -207,8 +207,8 @@
   "nuxt-ui": {
     "repo": "nuxt/ui",
     "branch": "v4",
-    "commit": "e60f9a066a297b16790b2682d44feb94decb4dcf",
-    "date": "2026-12-13"
+    "commit": "a1c8e477e42228419691203932182b3d0055ccef",
+    "date": "2026-12-20"
   },
   "portfolio-brittany": {
     "repo": "bchiang7/v4",
@@ -225,8 +225,8 @@
   "tabler-dashboard": {
     "repo": "tabler/tabler",
     "branch": "dev",
-    "commit": "beab5215a10f56117ab27c0f1f1063e290495742",
-    "date": "2026-12-13"
+    "commit": "8a53ffe4d4b3f7500fff9e5e5923b762bad8e1b6",
+    "date": "2026-12-20"
   },
   "spec-kit": {
     "repo": "github/spec-kit",

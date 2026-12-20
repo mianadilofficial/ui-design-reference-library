@@ -35,7 +35,7 @@
     padding: 0 calc(var(--nav-link-padding-x) - 2px);
     margin: 0;
     font-size: var(--nav-font-size);
-    color: var(--secondary);
+    color: var(--secondary-color);
     text-align: center;
     text-decoration: none;
     white-space: nowrap;
@@ -67,8 +67,27 @@
     border-color: var(--border-color);
   }
 
+  // Hidden visually, not with `display: none`: the radio has to stay
+  // focusable so the control works from the keyboard. One clipped pixel at
+  // its place in the flow, so it cannot stretch the control or add scrolling
+  // wherever the nearest positioned ancestor is.
   .nav-link-input {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    clip-path: inset(50%);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .nav-link-input:disabled + .nav-link {
+    color: var(--nav-link-disabled-color);
+    pointer-events: none;
+  }
+
+  .nav-link-input:focus-visible + .nav-link {
+    @include focus-ring(true);
   }
 
   .nav-link-icon {

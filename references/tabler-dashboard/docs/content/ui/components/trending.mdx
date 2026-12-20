@@ -1,5 +1,6 @@
 ---
 title: Trending
+icon: trending-up
 summary: A trend indicator shows how a value changed. It joins the number with an arrow and a color, so users can read the direction at a glance.
 description: Show how a value changed with a trend indicator. Combine a number, arrow icon, and color so users can read direction at a glance.
 related: [/ui/plugins/chart, /ui/components/badge]
@@ -23,7 +24,7 @@ import Icon from '@ui/Icon.astro';
 
 A trend indicator is a small inline element. It shows a number and an arrow next to it. Use it next to a metric, in a stats card, or in a table row.
 
-There is no dedicated class for it. Build it from utilities: `d-inline-flex` and `align-items-center` to keep the number and the icon in one line, `lh-1` to keep the line short, and a text color that matches the direction.
+There's no dedicated class for it. Build it from utilities: `d-inline-flex` and `align-items-center` to keep the number and the icon in one line, `lh-1` to keep the line short, and a text color that matches the direction.
 
 <Example centered>
 <span class="text-green d-inline-flex align-items-center lh-1"> 25% <Icon name="arrow-up" size="sm" class="ms-0" /> </span>
@@ -47,6 +48,15 @@ Use three states to describe the change. Pick the color and the icon together, s
 <span class="text-green d-inline-flex align-items-center lh-1"> 25% <Icon name="arrow-up" size="sm" class="ms-0" /> </span>
 <span class="text-secondary d-inline-flex align-items-center lh-1"> 0% <Icon name="minus" size="sm" class="ms-0" /> </span>
 <span class="text-red d-inline-flex align-items-center lh-1"> -12% <Icon name="arrow-down" size="sm" class="ms-0" /> </span>
+</Example>
+
+### Falling is good
+
+For a metric where less is better, such as errors, churn or response time, the color follows the meaning and the arrow follows the direction. A fall is green with an `arrow-down` icon, a rise is red with an `arrow-up` icon. The `Trending` component does this with the `inverted` prop.
+
+<Example centered>
+<span class="text-green d-inline-flex align-items-center lh-1"> -85% <Icon name="arrow-down" size="sm" class="ms-0" /> </span>
+<span class="text-red d-inline-flex align-items-center lh-1"> 11% <Icon name="arrow-up" size="sm" class="ms-0" /> </span>
 </Example>
 
 ### Unit
@@ -148,6 +158,6 @@ Use it in a table cell to compare rows quickly.
 
 ## Accessibility
 
-- Keep the sign in the text, for example `-12%`. Users who do not see color still get the direction.
+- Keep the sign in the text, for example `-12%`. Users who don't see color still get the direction.
 - The icon is hidden from screen readers, so it must not be the only carrier of meaning.
-- Add a word like `Change` in the table header or near the value, so it is clear what the number means.
+- Add a word like `Change` in the table header or near the value, so it's clear what the number means.

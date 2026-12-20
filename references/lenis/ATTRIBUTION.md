@@ -4,7 +4,7 @@
 - **Author:** darkroom.engineering
 - **Original URL:** https://github.com/darkroomengineering/lenis
 - **License:** MIT License — see `LICENSE` in this folder (Copyright (c) 2024 darkroom.engineering)
-- **Mirrored snapshot:** commit `5d74a656fb5519089dd6346edc8e5595e94f91d1` (2026-12-13), shallow clone (`--depth 1`)
+- **Mirrored snapshot:** commit `07c76857b96311052ed8649cb7d76e13f61238e8` (2026-12-20), shallow clone (`--depth 1`)
 - **What it is:** Buttery-smooth scroll library for the web — the standard choice for premium-feeling page scroll, parallax and scroll-driven animation.
 - **Why it's here:** Motion reference for scroll experience — agents building high-end landing pages can study its patterns for scroll-driven storytelling.
 

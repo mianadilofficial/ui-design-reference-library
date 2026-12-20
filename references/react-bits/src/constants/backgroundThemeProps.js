@@ -1,3 +1,5 @@
+import { DARK_DEMO_BG } from './demoColors.js';
+
 export const BACKGROUND_LIGHT_PROPS = {
   'aero-shards': { lightMode: true, shardColor: '#7c5cbf', accentColor: '#a855f7' },
   'acid-squares': { lightMode: true, color: '#ffffff', accentColor: '#ec4899', secondaryColor: '#4f46e5' },
@@ -51,6 +53,7 @@ export const BACKGROUND_LIGHT_PROPS = {
   'molten-metal': { lightMode: true, colors: ['#8b5cf6', '#c026d3'], coreColor: '#7e22ce' },
   'neon-glyphs': { lightMode: true },
   orb: { backgroundColor: '#ffffff', hue: 275 },
+  'particle-rays': { lightMode: true, color: '#e9362b', particleColor: '#b82812' },
   particles: { lightMode: true },
   'pixel-blast': { lightMode: true, color: '#6D28D9', accentColor: '#6D28D9' },
   'pixel-snow': { lightMode: true, color: '#7f9cc4' },
@@ -79,9 +82,9 @@ export const BACKGROUND_LIGHT_PROPS = {
 };
 
 export const STUDIO_DARK_PROPS = {
-  'micro-slats': { backgroundColor: '#120f17' },
-  'pattern-waves': { backgroundColor: '#120f17' },
-  'shape-waves': { backgroundColor: '#120f17' }
+  'micro-slats': { backgroundColor: DARK_DEMO_BG },
+  'pattern-waves': { backgroundColor: DARK_DEMO_BG },
+  'shape-waves': { backgroundColor: DARK_DEMO_BG }
 };
 
 export const STUDIO_LIGHT_PROPS = {

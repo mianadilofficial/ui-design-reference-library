@@ -1,8 +1,12 @@
+import { frameworkOf } from "@/lib/docs/framework";
+
 export type SocialPreviewName =
   | "home"
   | "mixer"
+  | "mixing-desk"
   | "meters"
   | "knobs"
+  | "labs"
   | "lcd"
   | "lcd-meter"
   | "waveform"
@@ -44,7 +48,41 @@ export interface SocialCardDefinition {
   caption: string;
   alt: string;
   preview: SocialPreviewName;
+  /** Replaces the header's stack label, for pages that are not components. */
+  label?: string;
+  /** Replaces the footer's tagline, for example with a music credit. */
+  footer?: string;
+  /** "wide" stacks the copy above a full-width stage. */
+  layout?: "wide";
 }
+
+// Labs pages show a real WebGL frame of the desk, captured from a production
+// build (components/social/mixing-desk.webp), not a live React preview.
+const labsCards: SocialCardDefinition[] = [
+  {
+    alt: "audiocn Labs: close-up of the 3D mixing desk, with the Kanal (Fable) display, VU meters, intensity knob and transport above lit channel meters.",
+    caption:
+      "Experimental audio tools. First up: a 3D mixing desk that plays a real song.",
+    category: "Experimental / WebGL",
+    footer: "MUSIC: WALZER — KANAL (FABLE)",
+    id: "labs",
+    label: "AUDIOCN LABS",
+    pathname: "/labs",
+    preview: "labs",
+    title: "audiocn Labs",
+  },
+  {
+    alt: "The audiocn 3D mixing desk mid-mix: ten channel strips with faders at different levels, lit green meters, a master section and a display reading Kanal (Fable).",
+    caption: "Mix Walzer’s Kanal (Fable) live in your browser.",
+    category: "audiocn Labs / WebGL",
+    id: "labs-mixing-desk",
+    label: "LABS · EXPERIMENTAL",
+    layout: "wide",
+    pathname: "/labs/mixing-desk",
+    preview: "mixing-desk",
+    title: "3D mixing desk",
+  },
+];
 
 // The development capture endpoint derives the catalog from Fumadocs pages.
 const featuredCards: SocialCardDefinition[] = [
@@ -140,6 +178,7 @@ export const componentPreviews: Record<string, SocialPreviewName | undefined> =
 
 const blockPreviews: Record<string, SocialPreviewName | undefined> = {
   "mic-setup": "mic-setup",
+  "mix-set": "mixer",
   "music-player": "music-player",
   "quick-audio-popover": "quick-popover",
   soundboard: "soundboard",
@@ -190,6 +229,7 @@ const previewDescriptions: Record<SocialPreviewName, string> = {
   faders: "three console faders at different gain settings",
   home: "a mixer, rotary knobs and a waveform",
   knobs: "gain, pan and frequency knobs with labelled values",
+  labs: "the 3D mixing desk's master section and lit channel meters",
   lcd: "an amber dot-matrix screen with model and effort settings",
   "lcd-meter":
     "an amber dot-matrix screen with a stereo level meter in block segments",
@@ -198,6 +238,8 @@ const previewDescriptions: Record<SocialPreviewName, string> = {
   "mic-setup":
     "microphone setup with a device selector, preview, gain and level check",
   mixer: "a five-channel mixer with meters, faders and mute and solo controls",
+  "mixing-desk":
+    "a 3D mixing desk with ten channel strips, lit meters and a master section",
   "music-player":
     "a complete playlist player with waveform seeking and transport controls",
   pads: "sound pads with hotkeys and playback progress",
@@ -252,7 +294,14 @@ const categoryForPage = (pathname: string) => {
   return "Documentation / React";
 };
 
-export const getSocialCards = (pages: SocialPage[]): SocialCardDefinition[] => {
+/**
+ * One card per page, except the GPUI docs (`/docs/gpui/...`): they show the
+ * same components as their React twins and reuse those images.
+ */
+export const getSocialCards = (
+  allPages: SocialPage[]
+): SocialCardDefinition[] => {
+  const pages = allPages.filter((page) => frameworkOf(page.url) === "react");
   const home = featuredCards.find((card) => card.pathname === "/");
   if (!home) {
     throw new Error("The social catalog must define a homepage card.");
@@ -268,6 +317,7 @@ export const getSocialCards = (pages: SocialPage[]): SocialCardDefinition[] => {
       preview: "home",
       title: "Built together.",
     },
+    ...labsCards,
     ...pages.map((page) => {
       const featured = featuredCards.find((card) => card.pathname === page.url);
       if (featured) {
