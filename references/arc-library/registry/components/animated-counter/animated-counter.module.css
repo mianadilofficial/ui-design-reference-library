@@ -4,8 +4,10 @@
 .value { display: inline-flex; align-items: flex-start; white-space: nowrap; user-select: none; }
 /* The wheel's window reaches a little past the line box and feathers out, so a turning digit fades at the edge instead of being cut. */
 .column { --feather: .16em; position: relative; display: inline-block; overflow: hidden; margin-block: calc(var(--feather) * -1); padding-block: var(--feather); mask-image: linear-gradient(to bottom, transparent, #000 calc(var(--feather) * 1.5), #000 calc(100% - var(--feather) * 1.5), transparent); }
-.sizer { visibility: hidden; }
-.glyph { position: absolute; inset: var(--feather) 0; text-align: center; }
+.reel { display: block; position: relative; height: 100%; mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); }
+.inlineColumn { position: relative; display: inline-block; white-space: pre; mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); }
+.sizer { opacity: 0; }
+.glyph { position: absolute; inset: var(--feather, 0) 0; text-align: center; will-change: transform, opacity; }
 .labelText { display: inline-block; }
 .labelSwap { position: relative; display: block; }
 .symbol { display: inline-block; overflow-x: clip; }

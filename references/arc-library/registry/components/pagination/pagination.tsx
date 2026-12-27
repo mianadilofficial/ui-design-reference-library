@@ -1,17 +1,13 @@
 "use client";
+
+import { Button } from "@/registry/components/button/button";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft as NavArrowLeft, ChevronRight as NavArrowRight } from "lucide-react";
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, type Variants } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./pagination.module.css";
 export interface PaginationProps { page: number; pageCount: number; onPageChange: (page: number) => void; label?: string }
-/** When the five page window shifts, numbers travel like a belt: each one moves by the same number of slots. */
-const slot = 1000 / 9; // One button plus the gap (36px + 4px), as a percentage of the button width.
-const slide: Variants = {
-  enter: (shift: number) => ({ opacity: 0, x: `${slot * shift}%` }),
-  center: { opacity: 1, x: "0%" },
-  exit: (shift: number) => ({ opacity: 0, x: `${-slot * shift}%`, transition: { x: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } } }),
-};
 export function Pagination({ page, pageCount, onPageChange, label = "Pagination" }: PaginationProps) {
   const reduced = useReducedMotion() ?? false;
   const navRef = useRef<HTMLElement>(null);
@@ -19,11 +15,20 @@ export function Pagination({ page, pageCount, onPageChange, label = "Pagination"
   const markY = useMotionValue(0);
   const safePageCount = Math.max(0, Math.floor(pageCount));
   const currentPage = safePageCount > 0 ? Math.min(Math.max(1, Math.floor(page)), safePageCount) : 0;
-  const start = safePageCount > 0 ? Math.max(1, Math.min(safePageCount - 4, currentPage - 2)) : 1;
-  const [previousStart, setPreviousStart] = useState(start);
-  const [shift, setShift] = useState(0);
-  if (previousStart !== start) { setShift(start - previousStart); setPreviousStart(start); }
-  const visible = Array.from({ length: Math.min(safePageCount, 5) }, (_, index) => start + index);
+  // Keep the arrows and the current page together on narrow screens.
+  const [compact, setCompact] = useState(false);
+  useLayoutEffect(() => {
+    const parent = navRef.current?.parentElement;
+    if (!parent) return;
+    const measure = () => setCompact(parent.clientWidth < 332 && window.matchMedia("(pointer: coarse), (max-width: 640px)").matches);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [safePageCount]);
+  const windowSize = compact ? 3 : 5;
+  const start = Math.max(1, Math.min(safePageCount - windowSize + 1, currentPage - Math.floor(windowSize / 2)));
+  const visible = Array.from({ length: Math.min(safePageCount, windowSize) }, (_, index) => start + index);
 
   // One mark travels to the current page's final slot. Until it has measured once (and during server render),
   // the current button draws its own border so nothing flashes before hydration.
@@ -33,7 +38,7 @@ export function Pagination({ page, pageCount, onPageChange, label = "Pagination"
     if (!nav || !current) return;
     const place = (instant: boolean) => {
       const x = current.offsetLeft, y = current.offsetTop;
-      if (instant || reduced) { markX.jump(x); markY.jump(y); return; }
+      if (instant || reduced || current.matches(":focus-visible")) { markX.jump(x); markY.jump(y); return; }
       animate(markX, x, motionTokens.spring.morph);
       animate(markY, y, motionTokens.spring.morph);
     };
@@ -43,15 +48,12 @@ export function Pagination({ page, pageCount, onPageChange, label = "Pagination"
     const observer = new ResizeObserver(() => { const next = `${nav.offsetWidth}x${nav.offsetHeight}`; if (next !== size) { size = next; place(true); } });
     observer.observe(nav);
     return () => observer.disconnect();
-  }, [currentPage, start, safePageCount, reduced, markX, markY]);
+  }, [currentPage, start, compact, safePageCount, reduced, markX, markY]);
 
   if (!safePageCount) return <nav className={styles.nav} aria-label={label} />;
-  return <nav ref={navRef} className={styles.nav} aria-label={label}><button type="button" className={styles.step} onClick={() => onPageChange(currentPage - 1)} disabled={currentPage <= 1} aria-label="Previous page"><NavArrowLeft width={16} height={16} aria-hidden="true" /></button>
+  return <nav ref={navRef} className={styles.nav} aria-label={label}><Button variant="ghost" size="sm" type="button" className={styles.step} onClick={() => onPageChange(currentPage - 1)} disabled={currentPage <= 1} aria-label="Previous page"><Icon icon={ArrowLeft01Icon} /></Button>
     <motion.span aria-hidden="true" className={styles.mark} style={{ x: markX, y: markY }} />
-    <AnimatePresence mode="popLayout" initial={false} custom={shift}>
-      {visible.map(number => <motion.button type="button" key={number} onClick={() => onPageChange(number)} aria-label={`Page ${number}`} aria-current={currentPage === number ? "page" : undefined}
-        layout={reduced ? false : "position"} layoutDependency={start} custom={shift} variants={slide} initial={reduced ? false : "enter"} animate="center" exit={reduced ? undefined : "exit"}
-        transition={reduced ? { duration: 0 } : { x: motionTokens.spring.smooth, layout: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] } }}>{number}</motion.button>)}
-    </AnimatePresence>
-    <button type="button" className={styles.step} onClick={() => onPageChange(currentPage + 1)} disabled={currentPage >= safePageCount} aria-label="Next page"><NavArrowRight width={16} height={16} aria-hidden="true" /></button></nav>;
+    {visible.map(number => <Button variant="ghost" size="sm" type="button" key={number}
+      onClick={() => onPageChange(number)} aria-label={"Page " + number} aria-current={currentPage === number ? "page" : undefined}>{number}</Button>)}
+    <Button variant="ghost" size="sm" type="button" className={styles.step} onClick={() => onPageChange(currentPage + 1)} disabled={currentPage >= safePageCount} aria-label="Next page"><Icon icon={ArrowRight01Icon} /></Button></nav>;
 }

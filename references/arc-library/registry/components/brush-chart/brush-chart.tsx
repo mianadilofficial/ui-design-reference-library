@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./brush-chart.module.css";
 
 export interface BrushChartDatum {
@@ -59,7 +59,8 @@ const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: 
 const settle = physical(spring.smooth);
 const glide = physical(spring.snappy, .01);
 const follow = { stiffness: glide.stiffness, damping: glide.damping, restDelta: .01 };
-const draw = physical({ visualDuration: .9, bounce: 0 });
+// motion: the series drawing in is a chart reveal, so it keeps a longer settle than interface motion.
+const draw = physical(spring.smooth);
 const TOP = 28, GAP = 14, GRIP = 14;
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const grouped = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -124,13 +125,14 @@ function linePath(points: Point[], from: number, to: number, x: (t: number) => n
   const parts: string[] = [];
   if (slice.length <= width * 2) { for (const point of slice) parts.push(`${x(point.t).toFixed(1)},${y(point.value).toFixed(1)}`); }
   else {
-    let column = -1, low: Point | null = null, high: Point | null = null;
+    // A sample just before the range can project to column -1.
+    let column: number | undefined, low: Point | null = null, high: Point | null = null;
     const flush = () => { if (!low || !high) return; const pair = low.t < high.t ? [low, high] : [high, low]; for (const point of pair) parts.push(`${x(point.t).toFixed(1)},${y(point.value).toFixed(1)}`); };
     for (const point of slice) {
       const at = Math.floor(x(point.t));
-      if (at !== column) { flush(); column = at; low = high = point; continue; }
-      if (point.value < low!.value) low = point;
-      if (point.value > high!.value) high = point;
+      if (!low || !high || at !== column) { flush(); column = at; low = high = point; continue; }
+      if (point.value < low.value) low = point;
+      if (point.value > high.value) high = point;
     }
     flush();
   }
@@ -317,7 +319,8 @@ export function BrushChart({ data, label, unit = "", formatValue = value => grou
   const onStripDown = (event: PointerEvent<HTMLDivElement>) => {
     if (empty || event.button > 0) return;
     const rect = strip.current!.getBoundingClientRect(), px = event.clientX - rect.left;
-    const mode: Drag["mode"] = Math.abs(px - wx0) <= GRIP && px <= (wx0 + wx1) / 2 ? "start" : Math.abs(px - wx1) <= GRIP ? "end" : px > wx0 && px < wx1 ? "pan" : "new";
+    const grip = event.pointerType === "touch" ? 22 : GRIP;
+    const mode: Drag["mode"] = Math.abs(px - wx0) <= grip && px <= (wx0 + wx1) / 2 ? "start" : Math.abs(px - wx1) <= grip ? "end" : px > wx0 && px < wx1 ? "pan" : "new";
     drag.current = { mode, pointerX: event.clientX, from: viewRef.current, anchor: toTime(event.clientX), moved: false };
     event.currentTarget.setPointerCapture?.(event.pointerId);
     flight.current?.stop();

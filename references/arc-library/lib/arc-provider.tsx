@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Lets an app swap the link and image elements Arc components render (kuratlielia/arc-library#13).
+ * Lets an app swap the link and image elements Arc components render (kuratlielia/uiarc#13).
  *
  * Without a provider, Arc renders a plain `<a>` and `<img>`, so components work in any React app (Vite, Remix, Astro,
  * plain React). Wrap the app once to use your framework's or your own components instead:
@@ -37,6 +37,8 @@ export interface ArcImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>,
   /** Loads the image eagerly with high priority, like next/image's `priority`. */
   priority?: boolean;
   loading?: "eager" | "lazy";
+  /** Loads the file as it is, like next/image's `unoptimized`. Set for Arc's hosted sample photos, so next/image needs no remotePatterns for them. */
+  unoptimized?: boolean;
   ref?: Ref<HTMLImageElement>;
 }
 
@@ -51,7 +53,7 @@ export function ArcAnchor(props: ArcLinkProps) {
 const fillStyle = { position: "absolute", inset: 0, width: "100%", height: "100%" } as const;
 
 /** The default image: a plain, lazily decoded `<img>` that understands `fill` and `priority`. */
-export function ArcImg({ alt, fill, priority, loading, style, ...props }: ArcImageProps) {
+export function ArcImg({ alt, fill, priority, loading, style, unoptimized: _unoptimized, ...props }: ArcImageProps) {
   // eslint-disable-next-line @next/next/no-img-element -- the framework-free default; pass next/image through ArcProvider instead.
   return <img alt={alt} decoding="async" {...props} loading={loading ?? (priority ? "eager" : "lazy")} fetchPriority={priority ? "high" : props.fetchPriority} style={fill ? { ...fillStyle, ...style } : style} />;
 }
@@ -88,7 +90,10 @@ export function ArcLink(props: ArcLinkProps) {
   return createElement(useArcLink(), props);
 }
 
+/** Where the sample photos in Arc's demos and default props are hosted. */
+const sampleOrigin = "https://uiarc.dev/";
+
 /** What Arc components render for an image: the provider's image component, or a plain img. */
 export function ArcImage(props: ArcImageProps) {
-  return createElement(useArcImage(), props);
+  return createElement(useArcImage(), props.src.startsWith(sampleOrigin) ? { unoptimized: true, ...props } : props);
 }

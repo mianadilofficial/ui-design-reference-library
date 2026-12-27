@@ -11,11 +11,8 @@
 }
 :global(:root[data-theme="dark"]) .root { --picker-fill: var(--surface-raised); --checker: repeating-conic-gradient(oklch(42% 0 0) 0 25%, oklch(30% 0 0) 0 50%) 0 0 / 10px 10px; }
 
-.trigger, .head { display: flex; height: 44px; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; }
-.trigger {
-  border: 1px solid var(--border); border-radius: 22px; background: var(--picker-fill); box-shadow: var(--shadow-resting); color: inherit; font: inherit; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; transition: border-color var(--duration-fast) var(--ease-standard);
-}
+.trigger, .head { display: flex; height: 44px; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; }
+.root .trigger.trigger { padding-inline: 6px 16px; border-radius: var(--radius-pill); }
 .triggerText { display: grid; min-width: 0; text-align: start; line-height: 1.15; }
 .name { color: var(--text-secondary); font-size: var(--text-xs); }
 .hex { font-size: var(--text-sm); font-variant-numeric: tabular-nums; font-weight: 500; }
@@ -29,14 +26,10 @@
 :global(:root[data-theme="dark"]) .float { filter: drop-shadow(0 20px 44px oklch(0% 0 0 / .5)); }
 .float[data-open] { pointer-events: auto; }
 .panel { width: var(--picker-width); padding-bottom: 14px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--picker-fill); will-change: clip-path; }
-.head { gap: 10px; padding-right: 6px; }
+/* The head repeats the trigger's chip and label at the same spot, so opening grows the panel around them without a shift. */
+.head { gap: 8px; padding-inline: 7px 6px; }
 .head .triggerText { flex: 1; }
 .headActions { display: flex; gap: 2px; }
-.iconButton {
-  display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
-}
-.iconButton:active { transform: scale(.94); }
 /* One column locked to the panel: a wider grade label ("AA large") must never widen the area and sliders mid drag. */
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 8px 14px 0; }
 
@@ -68,6 +61,10 @@
   display: flex; min-width: 56px; align-items: center; justify-content: center; padding: 0 10px; border: 0; border-right: 1px solid var(--border); background: transparent;
   color: var(--foreground); font: inherit; font-size: var(--text-xs); font-weight: 500; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard);
 }
+.formatLabel { position: relative; display: grid; justify-items: center; }
+.formatLabel > * { grid-area: 1 / 1; }
+.formatSizer { visibility: hidden; }
+.swap { display: inline-block; white-space: pre; }
 .inputWrap { position: relative; display: flex; min-width: 0; flex: 1; }
 .input, .morph { padding: 0 10px; font: inherit; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--foreground); caret-color: var(--foreground); }
@@ -81,21 +78,14 @@
 .ratio { font-variant-numeric: tabular-nums; font-weight: 500; min-width: 4.4ch; }
 .against { flex: 1; min-width: 0; overflow: hidden; color: var(--text-secondary); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
 .grade { position: relative; display: inline-grid; height: 22px; align-items: center; padding: 0 8px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; transition: background-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard); }
-.grade[data-grade="pass"] { background: color-mix(in oklab, var(--success) 14%, transparent); color: var(--success); }
-.grade[data-grade="large"] { background: color-mix(in oklab, var(--warning) 16%, transparent); color: var(--warning); }
-.grade[data-grade="fail"] { background: color-mix(in oklab, var(--danger) 12%, transparent); color: var(--danger); }
 
 .swatches { display: flex; align-items: center; gap: 6px; min-height: 32px; }
-.add {
-  display: grid; width: 30px; height: 30px; flex: none; place-items: center; padding: 0; border: 1px dashed var(--border-strong); border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
-}
-.add:active { transform: scale(.92); }
+.swatches .add { width: 32px; padding: 0; flex: none; }
 .swatchList { display: flex; min-width: 0; flex: 1; gap: 6px; }
 .swatchSlot { position: relative; flex: none; touch-action: pan-y; }
 .swatch { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .swatchChip { width: 26px; height: 26px; transition: scale var(--duration-spring) var(--ease-spring); }
-.swatch[data-current] { box-shadow: inset 0 0 0 2px var(--foreground); }
+.swatch[data-current] { box-shadow: inset 0 0 0 2px var(--accent); }
 .swatch[data-current] .swatchChip { scale: .78; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -109,3 +99,27 @@
 @media (max-width: 360px) { .against { display: none; } }
 @media (prefers-contrast: more) { .trigger, .panel, .field { border-color: var(--border-strong); } }
 @media (prefers-reduced-motion: reduce) { .areaThumb, .sliderThumb, .swatchChip, .iconButton, .add { transition: none; } }
+
+:root .field :is(.input, .morph) { font-size: var(--text-field); }
+:root .swatchList { overflow-x: auto; scrollbar-width: none; }
+@media (pointer: coarse) {
+  :root .body { gap: 18px; }
+  :root .headActions .iconButton, :root .swatches .add, :root .swatch { width: 44px; height: 44px; }
+  :root .field { height: 46px; }
+  :root .swatchList, :root .swatches { gap: 0; }
+  :root .swatch[data-current] { box-shadow: none; }
+  :root .swatch[data-current] .swatchChip { scale: 1; outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+@media (pointer: coarse) {
+  :root .slider { margin-block: 6px; }
+  :root .slider::after { content: ""; position: absolute; inset: -15px -11px; }
+  :root .sliderThumb { z-index: 1; }
+  :root .swatches { flex-wrap: nowrap; }
+}
+@media (max-width: 340px) {
+  :root .root { --picker-width: calc(100vw - 46px); }
+  :root .body { padding-inline: 4px; }
+  :root .body > :not(.swatches) { margin-inline: 10px; }
+  :root .body > .slider { margin-inline: 21px; }
+}

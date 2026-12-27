@@ -4,8 +4,9 @@ import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayo
 import type { ClipboardEvent as ReactClipboardEvent, FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { Transition, Variants } from "motion/react";
-import { Check, ChevronDown } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Tick02Icon as Check, ArrowDown01Icon as ChevronDown } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./money-input.module.css";
 
 export interface MoneyInputDetails {
@@ -31,7 +32,7 @@ export interface MoneyInputProps {
   currencies?: string[];
   /** Lowest amount in minor units. Checked when the field loses focus. */
   min?: number;
-  /** Highest amount in minor units. Typing past it is refused with a nudge. */
+  /** Highest amount in minor units. Typing past it is refused with a limit hint. */
   max?: number;
   /** Quick add chips in major units. Pass an empty array to hide them. */
   quickAdd?: number[];
@@ -62,9 +63,7 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = (2 * Math.PI) / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const GLIDE = physical(.28, 0);
-/** A sideways kick when a limit refuses the change: the amount strains toward the press and springs home. */
-const KICK = physical(.42, 0);
+const GLIDE = physical(spring.morph.visualDuration, 0);
 const MAX_INTEGER_DIGITS = 12;
 
 const subscribe = () => () => {};
@@ -259,11 +258,9 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
 
   /* ---------------------------------------------- Limits and feedback ---------------------------------------------- */
 
-  const bumpX = useMotionValue(0);
   const flashTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
   function refuse(toward: 1 | -1, limit: number) {
-    if (!reduced) animate(bumpX, 0, { ...KICK, velocity: toward * 160 });
     setLimitFlash(count => count + 1);
     window.clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => setLimitFlash(0), 1400);
@@ -422,10 +419,12 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   }, [closeMenu, menuOpen]);
 
   const hy = useMotionValue(0), hh = useMotionValue(0), ho = useMotionValue(0);
+  /** Keyboard moves and type-ahead land the highlight instantly; only the pointer glides it. */
+  const keyNav = useRef(false);
   useLayoutEffect(() => {
     const node = menuOpen ? optionRefs.current.get(activeCode) : undefined;
     if (!node) { ho.jump(0); return; }
-    if (ho.get() < .05 || reduced) { hy.jump(node.offsetTop); hh.jump(node.offsetHeight); } else { animate(hy, node.offsetTop, GLIDE); animate(hh, node.offsetHeight, GLIDE); }
+    if (ho.get() < .05 || reduced || keyNav.current) { hy.jump(node.offsetTop); hh.jump(node.offsetHeight); } else { animate(hy, node.offsetTop, GLIDE); animate(hh, node.offsetHeight, GLIDE); }
     ho.jump(1);
     node.scrollIntoView?.({ block: "nearest" });
   }, [activeCode, hh, ho, hy, menuOpen, reduced]);
@@ -446,6 +445,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
 
   const typeahead = useRef({ buffer: "", at: 0 });
   function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    keyNav.current = true;
     const at = options.findIndex(option => option.code === activeCode);
     const go = (index: number) => { event.preventDefault(); setActiveCode(options[Math.max(0, Math.min(options.length - 1, index))]!.code); };
     switch (event.key) {
@@ -484,7 +484,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
     <div className={styles.control} data-invalid={invalid || undefined} data-focused={focused || undefined}>
       <div ref={wrapRef} className={styles.amountWrap} onMouseDown={event => { if (event.target !== inputRef.current) event.preventDefault(); }}
         onClick={event => { if (!disabled && event.target !== inputRef.current) { const input = inputRef.current; input?.focus(); input?.setSelectionRange(input.value.length, input.value.length); } }}>
-        <motion.div ref={groupRef} className={styles.group} style={{ scale, x: bumpX }}>
+        <motion.div ref={groupRef} className={styles.group} style={{ scale }}>
           {info.position === "prefix" && <SymbolSlot symbol={info.symbol} reduced={reduced} />}
           <span className={styles.number}>
             <span className={styles.mirror} aria-hidden="true" data-empty={!draft || undefined}><Glyphs parts={parts} direction={direction} instant={instant} reduced={reduced} /></span>
@@ -505,7 +505,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
           aria-label={`Currency, ${info.name}`} data-open={menuOpen || undefined} onClick={() => (menuOpen ? closeMenu(true) : openMenu())}
           onKeyDown={event => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); openMenu(); } }}>
           <span className={styles.code}>{code}</span>
-          <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: menuOpen ? 180 : 0 }} transition={reduced ? { duration: 0 } : GLIDE}><ChevronDown size={16} strokeWidth={1.75} /></motion.span>
+          <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: menuOpen ? 180 : 0 }} transition={reduced ? { duration: 0 } : GLIDE}><Icon icon={ChevronDown} size={16} /></motion.span>
         </button>
         <AnimatePresence>
           {menuOpen && <motion.div key="menu" className={styles.menu}
@@ -516,12 +516,12 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
               <motion.span className={styles.highlight} style={{ y: hy, height: hh, opacity: ho }} aria-hidden="true" />
               {options.map(option => <div key={option.code} id={`${uid}-cur-${option.code}`} role="option" aria-selected={option.code === code} className={styles.option}
                 data-active={option.code === activeCode || undefined} ref={node => { if (node) optionRefs.current.set(option.code, node); else optionRefs.current.delete(option.code); }}
-                onPointerMove={event => { if (event.pointerType === "mouse" && option.code !== activeCode) setActiveCode(option.code); }}
+                onPointerMove={event => { keyNav.current = false; if (event.pointerType === "mouse" && option.code !== activeCode) setActiveCode(option.code); }}
                 onPointerDown={event => event.preventDefault()} onClick={() => chooseCurrency(option)}>
                 <span className={styles.optionSymbol} aria-hidden="true">{option.symbol}</span>
                 <span className={styles.optionCode}>{option.code}</span>
                 <span className={styles.optionName}>{option.name}</span>
-                <span className={styles.check} data-on={option.code === code || undefined} aria-hidden="true"><Check size={16} strokeWidth={1.75} /></span>
+                <span className={styles.check} data-on={option.code === code || undefined} aria-hidden="true"><Icon icon={Check} size={16} /></span>
               </div>)}
             </div>
           </motion.div>}

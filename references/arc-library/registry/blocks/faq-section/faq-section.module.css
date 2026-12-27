@@ -19,16 +19,13 @@
 .hint { overflow: hidden; margin: 0; padding: 0 var(--space-10) var(--space-4) var(--space-1); color: var(--text-muted); font-size: var(--text-sm); line-height: var(--leading-body); }
 .mark { border-radius: 4px; padding: 0 1px; background: var(--accent-subtle); color: inherit; }
 
-.contact { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-4); border: 1px solid var(--border); border-radius: 20px; padding: var(--space-4) var(--space-5); background: var(--surface); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
-.contact:active { transform: scale(.99); }
-.contactText { display: grid; gap: 2px; min-width: 0; }
+.contact { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); border: 1px solid var(--border); border-radius: calc(var(--radius-control) - 2px + var(--space-3)); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); background: var(--surface); }
+/* Concentric with the small button inside: outer radius = button radius + inset. */
+:root .contact { border-radius: calc(var(--radius-control) - 1px + var(--space-3)); }
+.contactText { display: grid; gap: 2px; min-width: 0; margin: 0; }
 .contactText > span:first-child { font-size: var(--text-sm); font-weight: 500; }
 .contactText > span:last-child:not(:first-child) { color: var(--text-muted); font-size: var(--text-sm); }
-.contactArrow { flex: none; color: var(--text-muted); transition: transform var(--duration-fast) var(--ease-standard); }
-@media (hover: hover) and (pointer: fine) {
-  .contact:hover { background: var(--surface-muted); }
-  .contact:hover .contactArrow { color: var(--foreground); transform: translateX(2px); }
-}
+.contactButton { flex: none; }
 
 /* Two column: a topic rail beside the questions for that topic. */
 .columnsGrid { display: grid; max-width: 1120px; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: var(--space-16); margin: 0 auto; padding: var(--space-20) var(--space-8); }
@@ -47,8 +44,6 @@
 .resultCount { margin: 0; color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) 0; text-align: center; }
 .empty p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
-.clear { height: var(--control-height-sm); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 0 var(--space-4); background: var(--surface); color: var(--foreground); font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: transform var(--duration-fast) var(--ease-standard); }
-.clear:active { transform: scale(.97); }
 
 @container faq (min-width: 720px) { .title { font-size: var(--text-4xl); } }
 @container faq (max-width: 760px) {
@@ -67,6 +62,21 @@
 .frame { width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--background); }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon, .contact, .contactArrow, .category, .clear { transition: none; }
-  .contact:active, .clear:active { transform: none; }
+  .icon, .category { transition: none; }
+}
+
+.topic { flex: none; color: var(--text-secondary); }
+.question { flex: 1; }
+:root .stack { padding-block: var(--space-10); }
+:root .title { font: 500 var(--v2-text-title)/1.3 var(--font-body); letter-spacing: -.02em; }
+:root .trigger { min-height: 52px; gap: var(--space-3); font-size: var(--v2-text-label); }
+:root .item[data-open] :is(.topic, .icon),
+:root .category[aria-pressed="true"] { color: var(--link-accent); }
+:root .categoryHighlight { background: var(--accent-soft); }
+:root .description,
+:root .answer { font-size: var(--v2-text-body); }
+:root .answer { padding-left: 32px; }
+@container faq (max-width: 400px) {
+  .contact { flex-direction: column; align-items: stretch; padding: var(--space-4) var(--space-3) var(--space-3); }
+  .contactButton { width: 100%; }
 }

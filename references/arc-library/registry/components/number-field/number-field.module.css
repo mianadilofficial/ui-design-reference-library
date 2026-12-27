@@ -1,7 +1,8 @@
 /* No row gap: grid tracks clamp a negative margin at zero, so a closed message row would still pay the gap. Each row carries its own space instead. */
-.field { --nf-height: var(--control-height-md); --nf-step: 34px; --nf-inset: 3px; --nf-text: var(--text-base); --nf-width: var(--number-field-width, 196px); --nf-limit: color-mix(in oklab, var(--warning) 72%, var(--foreground)); display: grid; min-width: 0; }
-.field[data-size="sm"] { --nf-height: var(--control-height-sm); --nf-step: 28px; --nf-inset: 3px; --nf-text: var(--text-sm); --nf-width: var(--number-field-width, 164px); }
-.field[data-size="lg"] { --nf-height: var(--control-height-lg); --nf-step: 40px; --nf-inset: 4px; --nf-text: var(--text-lg); --nf-width: var(--number-field-width, 228px); }
+/* Steps follow the control height so they keep an even inset under the compact density; the value never drops below --text-field, so iOS never zooms on focus. */
+.field { --nf-height: var(--control-height-md); --nf-step: calc(var(--nf-height) - 10px); --nf-inset: 3px; --nf-text: max(var(--text-base), var(--text-field)); --nf-width: var(--number-field-width, 196px); --nf-limit: color-mix(in oklab, var(--warning) 72%, var(--foreground)); display: grid; min-width: 0; }
+.field[data-size="sm"] { --nf-height: var(--control-height-sm); --nf-step: calc(var(--nf-height) - 8px); --nf-inset: 3px; --nf-text: max(var(--text-sm), var(--text-field)); --nf-width: var(--number-field-width, 164px); }
+.field[data-size="lg"] { --nf-height: var(--control-height-lg); --nf-step: calc(var(--nf-height) - 10px); --nf-inset: 4px; --nf-text: var(--text-lg); --nf-width: var(--number-field-width, 228px); }
 :root[data-theme="dark"] .field { --nf-limit: color-mix(in oklab, var(--warning) 88%, var(--foreground)); }
 /* The label row matches the control's width, so the limit note sits over the stepper it answers. */
 .head { display: flex; width: min(100%, var(--nf-width)); align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
@@ -25,10 +26,10 @@
 .icon svg { transition: transform var(--duration-spring) var(--ease-spring); }
 @media (hover: hover) and (pointer: fine) { .step:hover:not(:disabled, [aria-disabled="true"]) { background: var(--surface-muted); color: var(--foreground); } }
 /* Quick press, spring release: the fill deepens and the glyph sinks. A held button stays pressed for as long as it repeats. */
-.step:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) { background: color-mix(in oklab, var(--foreground) 10%, var(--surface)); color: var(--foreground); transition: background-color 60ms linear, color 60ms linear; }
-.step:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) svg { transform: scale(.82); transition: transform 90ms var(--ease-standard); }
-.step:focus-visible { outline: none; background: var(--surface-muted); color: var(--foreground); }
-/* At a limit the button dims and refuses, but stays in the tab order; pressing it strains the value toward the limit and it shakes once. */
+.step:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) { background: color-mix(in oklab, var(--foreground) 10%, var(--surface)); color: var(--foreground); transition: background-color var(--duration-instant) var(--ease-standard), color var(--duration-instant) var(--ease-standard); }
+.step:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) svg { transform: scale(.97); transition: transform var(--duration-instant) var(--ease-standard); }
+.step:focus-visible { background: var(--surface-muted); color: var(--foreground); }
+/* At a limit the button dims and refuses, but stays in the tab order; the limit hint remains available. */
 .step[aria-disabled="true"] { opacity: .32; cursor: not-allowed; }
 .step:disabled { opacity: .35; cursor: not-allowed; }
 .control[data-strain="max"] .step[aria-disabled="true"]:last-child, .control[data-strain="min"] .step[aria-disabled="true"]:first-child { opacity: .6; color: var(--nf-limit); transition: opacity 60ms linear, color 60ms linear; }
@@ -51,8 +52,6 @@
 /* Each digit is a wheel whose window reaches a little past the line box and feathers out, so a turning digit fades at the edge instead of being cut.
    The window clips vertically only: a column opening its width shows its whole digit fading in, never a sliver. */
 .column { --feather: .2em; position: relative; display: inline-block; overflow-x: visible; overflow-y: clip; margin-block: calc(var(--feather) * -1); padding-block: var(--feather); mask-image: linear-gradient(to bottom, transparent, #000 calc(var(--feather) * 1.5), #000 calc(100% - var(--feather) * 1.5), transparent); mask-repeat: repeat-x; mask-clip: no-clip; }
-.sizer { visibility: hidden; }
-.glyph { position: absolute; inset: var(--feather) 0; text-align: center; }
 .symbol { display: inline-block; overflow-x: clip; white-space: pre; }
 /* The row's space is padding inside the clipped slot, so the height animates from a true zero. */
 .messageSlot { display: block; overflow: hidden; }
@@ -69,3 +68,21 @@
   .step:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) svg, .icon svg { transform: none; transition: none; }
   .control[data-strain] .value { color: var(--nf-limit); transition: none; }
 }
+
+:root .control:not([data-warn]):focus-within { border-color: var(--accent); }
+:root .control .step { padding: 0; min-height: var(--nf-step); border-radius: max(8px, calc(var(--radius-control) - var(--nf-inset) - 1px)); }
+@media (pointer: coarse), (max-width: 640px) {
+  :root .field[data-size] { --nf-step: 44px; --nf-height: 52px; --nf-width: var(--number-field-width, 216px); }
+  :root .valueWrap { min-height: 44px; }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  :root .input { top: 50%; translate: 0 -50%; min-width: 44px; min-height: 44px; }
+}
+
+/* v2 lets the number lead: a size up from body text, with the unit a step quieter and sitting on the number's baseline. */
+:root .field { --nf-text: var(--text-2xl); }
+:root .field[data-size="sm"] { --nf-text: var(--text-lg); }
+:root .field[data-size="lg"] { --nf-text: var(--text-3xl); }
+:root .value { align-items: baseline; line-height: 1.2; }
+:root .affix { font-size: max(var(--text-field), .75em); }

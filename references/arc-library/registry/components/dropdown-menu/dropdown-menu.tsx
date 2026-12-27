@@ -1,11 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, FocusEvent, ReactNode } from "react";
+import type { FocusEvent, ReactNode } from "react";
 import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronDown } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./dropdown-menu.module.css";
 
 export interface DropdownItem { label: string; onSelect?: () => void; disabled?: boolean; icon?: ReactNode; destructive?: boolean; separatorBefore?: boolean; }
@@ -13,7 +15,7 @@ export interface DropdownMenuProps { label: string; items: DropdownItem[]; icon?
 
 type Highlight = { top: number; height: number; danger: boolean; glide: boolean };
 
-/** A new trigger label rises in while the old one leaves, and the trigger width springs to the measured text instead of snapping. */
+/** A new trigger label fades in while the old one leaves, and the trigger width springs to the measured text instead of snapping. */
 function TriggerLabel({ text }: { text: string }) {
   const reduced = useReducedMotion();
   const measure = useRef<HTMLSpanElement>(null);
@@ -36,10 +38,13 @@ function TriggerLabel({ text }: { text: string }) {
   return <motion.span className={styles.label} initial={false} animate={{ width: size.width }} transition={size.animate && !reduced ? motionTokens.spring.morph : { duration: 0 }}>
     <span ref={measure} className={styles.labelMeasure} aria-hidden="true">{text}</span>
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span key={text} className={styles.labelText} initial={reduced ? false : { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } }} transition={{ duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{text}</motion.span>
+      <motion.span key={text} className={styles.labelText} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : motionTokens.duration.fast }}>{text}</motion.span>
     </AnimatePresence>
   </motion.span>;
 }
+
+/* motion: the hover highlight keeps up with the pointer. A short ease-out tween, not a spring, so fast scrubbing never trails behind. */
+const HIGHLIGHT_GLIDE = { type: "tween", duration: .09, ease: [.2, .8, .2, 1] } as const;
 
 export function DropdownMenu({ label, items, icon }: DropdownMenuProps) {
   const reduced = useReducedMotion();
@@ -61,11 +66,11 @@ export function DropdownMenu({ label, items, icon }: DropdownMenuProps) {
     setHighlight(current => ({ ...next, glide: glide && current !== null }));
   }
   return <DropdownPrimitive.Root onOpenChange={open => { if (open) { window.clearTimeout(clearTimer.current); setHighlight(null); } }}>
-    <DropdownPrimitive.Trigger className={styles.trigger} type="button">{icon && <span className={styles.triggerIcon} aria-hidden="true">{icon}</span>}<TriggerLabel text={label}/><ChevronDown className={styles.chevron} size={15} strokeWidth={1.8} aria-hidden="true"/></DropdownPrimitive.Trigger>
+    <DropdownPrimitive.Trigger asChild><Button variant="secondary" size="sm" className={styles.trigger} type="button">{icon && <span className={styles.triggerIcon} aria-hidden="true">{icon}</span>}<TriggerLabel text={label}/><Icon icon={ArrowDown01Icon} className={styles.chevron} /></Button></DropdownPrimitive.Trigger>
     <DropdownPrimitive.Portal><DropdownPrimitive.Content className={styles.menu} sideOffset={6} align="end" collisionPadding={12} loop onFocus={onMenuFocus} onPointerMoveCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
       {/* One highlight glides between items for the pointer and jumps instantly for the keyboard. */}
-      <motion.span className={styles.highlight} data-tone={highlight?.danger ? "danger" : undefined} aria-hidden="true" initial={false} animate={highlight ? { y: highlight.top, height: highlight.height, opacity: 1 } : { opacity: 0 }} transition={{ default: highlight?.glide && !reduced ? motionTokens.spring.snappy : { duration: 0 }, opacity: { duration: reduced ? 0 : .08 } }}/>
-      {items.map((item, index) => <Fragment key={item.label}>{item.separatorBefore && <DropdownPrimitive.Separator className={styles.separator}/>}<DropdownPrimitive.Item className={[styles.item, item.destructive ? styles.destructive : ""].filter(Boolean).join(" ")} data-tone={item.destructive ? "danger" : undefined} style={{ "--i": index } as CSSProperties} disabled={item.disabled} onSelect={item.onSelect}>{item.icon && <span className={styles.icon} aria-hidden="true">{item.icon}</span>}{item.label}</DropdownPrimitive.Item></Fragment>)}
+      <motion.span className={styles.highlight} data-tone={highlight?.danger ? "danger" : undefined} aria-hidden="true" initial={false} animate={highlight ? { y: highlight.top, height: highlight.height, opacity: 1 } : { opacity: 0 }} transition={{ default: highlight?.glide && !reduced ? HIGHLIGHT_GLIDE : { duration: 0 }, opacity: { duration: reduced ? 0 : motionTokens.duration.instant } }}/>
+      {items.map(item => <Fragment key={item.label}>{item.separatorBefore && <DropdownPrimitive.Separator className={styles.separator}/>}<DropdownPrimitive.Item className={[styles.item, item.destructive ? styles.destructive : ""].filter(Boolean).join(" ")} data-tone={item.destructive ? "danger" : undefined} disabled={item.disabled} onSelect={item.onSelect}>{item.icon && <span className={styles.icon} aria-hidden="true">{item.icon}</span>}{item.label}</DropdownPrimitive.Item></Fragment>)}
     </DropdownPrimitive.Content></DropdownPrimitive.Portal>
   </DropdownPrimitive.Root>;
 }

@@ -4,15 +4,16 @@ import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from 
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, LayoutGroup, motion, useAnimate, useIsPresent, useReducedMotion } from "motion/react";
 import type { Variants } from "motion/react";
-import { Check, Clock, Mail, MessageCircle, Phone, Users } from "lucide-react";
+import { Tick02Icon, Clock01Icon, Mail01Icon, BubbleChatIcon, CallIcon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { Avatar } from "@/registry/components/avatar/avatar";
 import { Button } from "@/registry/components/button/button";
 import { CopyButton } from "@/registry/components/copy-button/copy-button";
 import { Input } from "@/registry/components/input/input";
 import SegmentedControl from "@/registry/components/segmented-control/segmented-control";
 import { Textarea } from "@/registry/components/textarea/textarea";
-import { motionTokens } from "@/lib/motion-tokens";
-import { person } from "@/lib/media";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
+import { v2Avatar } from "@/registry/lib/v2-avatars";
 import styles from "./contact-section.module.css";
 
 export type ContactSectionVariant = "form" | "channels" | "offices";
@@ -70,9 +71,9 @@ const MAX_MESSAGE = 500;
 
 /** Faces slide along one axis in the direction of travel and settle out of a soft blur. */
 const faceVariants: Variants = {
-  hidden: ({ direction, axis }: { direction: number; axis: "x" | "y" }) => ({ opacity: 0, x: axis === "x" ? direction * 18 : 0, y: axis === "y" ? direction * 18 : 0, filter: `blur(${motionTokens.blur.soft}px)` }),
+  hidden: ({ direction, axis }: { direction: number; axis: "x" | "y" }) => ({ opacity: 0, x: axis === "x" ? direction * 18 : 0, y: axis === "y" ? direction * 18 : 0, filter: `blur(${motionTokens.blur.subtle}px)` }),
   shown: { opacity: 1, x: 0, y: 0, filter: "blur(0px)", transition: { x: motionTokens.spring.smooth, y: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: enter, delay: .04 }, filter: { duration: motionTokens.duration.standard, ease: enter, delay: .04 } } },
-  gone: ({ direction, axis }: { direction: number; axis: "x" | "y" }) => ({ opacity: 0, x: axis === "x" ? direction * -12 : 0, y: axis === "y" ? direction * -12 : 0, filter: `blur(${motionTokens.blur.soft}px)`, transition: { duration: motionTokens.duration.fast, ease: standard } }),
+  gone: ({ direction, axis }: { direction: number; axis: "x" | "y" }) => ({ opacity: 0, x: axis === "x" ? direction * -12 : 0, y: axis === "y" ? direction * -12 : 0, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: standard } }),
 };
 const fadeVariants: Variants = { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: motionTokens.duration.fast } }, gone: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
 
@@ -118,8 +119,8 @@ function MorphPanel({ faceKey, direction = 1, axis = "y", reduced, className, ch
   </div>;
 }
 
-/** Topic chips as a radio group: a highlight glides to the choice and arrow keys move it. */
-function TopicPicker({ topics, value, onChange, reduced }: { topics: string[]; value: string; onChange: (topic: string) => void; reduced: boolean }) {
+/** Topic chips as a radio group: the chosen chip fills in place (nothing glides between chips) and arrow keys move the choice. */
+function TopicPicker({ topics, value, onChange }: { topics: string[]; value: string; onChange: (topic: string) => void }) {
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   function onKeyDown(event: KeyboardEvent) {
@@ -135,7 +136,7 @@ function TopicPicker({ topics, value, onChange, reduced }: { topics: string[]; v
     <LayoutGroup id={id}>
       <div className={styles.topics} role="radiogroup" aria-labelledby={`${id}-label`} onKeyDown={onKeyDown}>
         {topics.map((topic, index) => <button key={topic} ref={node => { refs.current[index] = node; }} type="button" role="radio" aria-checked={topic === value} tabIndex={topic === value ? 0 : -1} className={styles.topic} onClick={() => onChange(topic)}>
-          {topic === value && <motion.span layoutId="topic" className={styles.topicHighlight} transition={reduced ? { duration: 0 } : motionTokens.spring.morph} aria-hidden="true" />}
+          <span className={styles.topicHighlight} aria-hidden="true" />
           <span>{topic}</span>
         </button>)}
       </div>
@@ -211,35 +212,30 @@ function ContactForm({ topics, onSubmit, reduced }: { topics: string[]; onSubmit
   return <MorphPanel faceKey={phase === "sent" ? "sent" : "form"} direction={phase === "sent" ? 1 : -1} reduced={reduced} className={styles.formCard}>
     {phase === "sent"
       ? <div className={styles.success} aria-live="polite">
-          <span className={styles.successMark} aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : .42, ease: enter, delay: .16 }} />
-            </svg>
-          </span>
+          <Icon icon={Tick02Icon} size={20} className={styles.successMark} />
           <h3 ref={successRef} tabIndex={-1} className={styles.successTitle}>Thanks, {sentTo.name}</h3>
-          <p className={styles.successText}>Your message is with our {topic.toLowerCase()} team. We&rsquo;ll reply to {sentTo.email} within one business day.</p>
+          <p className={styles.successText}>{onSubmit ? `We’ll reply to ${sentTo.email} within one business day.` : "Demo complete. No email was sent."}</p>
           <Button variant="secondary" onClick={reset}>Send another message</Button>
         </div>
       : <form className={styles.formBody} onSubmit={submit} noValidate aria-label="Contact form">
           <div className={styles.row}>
             <Input ref={nameRef} label="Name" name="name" autoComplete="name" placeholder="Emma Collins" value={values.name} onChange={update("name")} error={errors.name} readOnly={phase === "sending"} />
-            <Input ref={emailRef} label="Work email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="emma@northwind.example" value={values.email} onChange={update("email")} error={errors.email} readOnly={phase === "sending"} />
+            <Input ref={emailRef} label="Work email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="emma@example.com" value={values.email} onChange={update("email")} error={errors.email} readOnly={phase === "sending"} />
           </div>
-          <TopicPicker topics={topics} value={topic} onChange={setTopic} reduced={reduced} />
+          <TopicPicker topics={topics} value={topic} onChange={setTopic} />
           <Textarea ref={messageRef} label="Message" name="message" rows={4} maxLength={MAX_MESSAGE} placeholder="What are you building?" value={values.message} onChange={update("message")} error={errors.message} description={`${left} characters left`} readOnly={phase === "sending"} />
           <AnimatePresence initial={false}>
             {failure && <motion.p key="failure" role="alert" className={styles.failure} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast, ease: standard } }}>{failure}</motion.p>}
           </AnimatePresence>
           <div className={styles.submitRow}>
-            <p className={styles.fine}>We reply within one business day.</p>
+            {!onSubmit && <p className={styles.fine}>Demo only. No email is sent.</p>}
             <Button type="submit" variant="primary" loading={phase === "sending"}>Send message</Button>
           </div>
         </form>}
   </MorphPanel>;
 }
 
-const hannah = person("hannah-walsh");
-const ICON = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
+const hannah = { name: "Hannah Walsh", src: v2Avatar("hannah-walsh") };
 
 /** A demo action that confirms in place: the label morphs, and the result stays visible below it. */
 function ConfirmAction({ idle, busy, done, note }: { idle: string; busy?: boolean; done: string; note?: ReactNode }) {
@@ -252,7 +248,7 @@ function ConfirmAction({ idle, busy, done, note }: { idle: string; busy?: boolea
       if (state !== "idle") { setState("idle"); return; }
       if (busy) { setState("busy"); timer.current = window.setTimeout(() => setState("done"), 800); } else setState("done");
     }}>
-      {state === "done" ? <><Check size={15} strokeWidth={2.25} aria-hidden="true" />{done}</> : idle}
+      {state === "done" ? <><Icon icon={Tick02Icon} size={14} />{done}</> : idle}
     </Button>
     <div aria-live="polite">
       <AnimatePresence initial={false}>
@@ -264,35 +260,35 @@ function ConfirmAction({ idle, busy, done, note }: { idle: string; busy?: boolea
 
 export const contactExampleChannels: ContactChannel[] = [
   {
-    value: "chat", label: "Chat with support", meta: "Replies in about 4 minutes", icon: <MessageCircle {...ICON} />,
+    value: "chat", label: "Chat with support", meta: "Replies in about 4 minutes", icon: <Icon icon={BubbleChatIcon} size={18} />,
     detail: <>
       <h3>Chat with support</h3>
-      <p>Hannah and Jordan are online now. Chat is best for quick questions about installing, theming, or a component that misbehaves.</p>
-      <ConfirmAction idle="Start a chat" busy done="Chat started" note={<span className={styles.agent}><Avatar name={hannah.name} src={hannah.src} size="sm" status="online" /><span><strong>{hannah.name}</strong> joined the chat. Say hello.</span></span>} />
+      <p>Ask Hannah or Jordan about setup, themes or components.</p>
+      <ConfirmAction idle="Start a chat" busy done="Chat started" note={<span className={styles.agent}><Avatar name={hannah.name} src={hannah.src} size="sm" /><span><strong>{hannah.name}</strong> joined the chat. Say hello.</span></span>} />
     </>,
   },
   {
-    value: "email", label: "Email support", meta: "Replies within a business day", icon: <Mail {...ICON} />,
+    value: "email", label: "Email support", meta: "Replies within a business day", icon: <Icon icon={Mail01Icon} size={18} />,
     detail: <>
       <h3>Email support</h3>
-      <p>Send screenshots, links, or a reproduction. Every message gets a reply from a person within one business day.</p>
+      <p>Include screenshots, links or steps to reproduce the issue.</p>
       <div className={styles.copyRow}><span>support@example.com</span><CopyButton value="support@example.com" label="Copy email" /></div>
     </>,
   },
   {
-    value: "sales", label: "Talk to sales", meta: "Weekdays, 9am to 6pm PT", icon: <Phone {...ICON} />,
+    value: "sales", label: "Talk to sales", meta: "Weekdays, 9am to 6pm PT", icon: <Icon icon={CallIcon} size={18} />,
     detail: <>
       <h3>Talk to sales</h3>
-      <p>Licensing for a larger team, invoicing, or a security review. Tyler will walk you through it on a 20 minute call.</p>
+      <p>Discuss team licensing, invoicing or a security review with Tyler.</p>
       <div className={styles.copyRow}><span className={styles.tabular}>+1 (415) 555-0132</span><CopyButton value="+14155550132" label="Copy number" /></div>
       <ConfirmAction idle="Request a call" busy done="Call requested" note="Tyler will email you a few times that work this week." />
     </>,
   },
   {
-    value: "community", label: "Ask the community", meta: "4,200 members", icon: <Users {...ICON} />,
+    value: "community", label: "Ask the community", meta: "4,200 members", icon: <Icon icon={UserGroupIcon} size={18} />,
     detail: <>
       <h3>Ask the community</h3>
-      <p>Designers and engineers who ship with Arc answer questions about components, theming, and motion, usually within the hour.</p>
+      <p>Get advice from designers and engineers who use Arc.</p>
       <ConfirmAction idle="Open the forum" done="Forum opened" note="The forum opens in a new tab on the live site." />
     </>,
   },
@@ -335,10 +331,9 @@ function Offices({ offices }: { offices: ContactOffice[] }) {
       return <li key={office.city} className={styles.office}>
         <div className={styles.officeHead}>
           <h3>{office.city}</h3>
-          <span className={styles.officeTime}><Clock size={14} strokeWidth={1.75} aria-hidden="true" /><span className={styles.tabular}>{time}</span></span>
+          <span className={styles.officeTime}><Icon icon={Clock01Icon} size={14} /><span className={styles.tabular}>{time}</span></span>
         </div>
-        <span className={styles.officeStatus} data-open={open === null ? undefined : open ? "" : undefined} data-closed={open === false ? "" : undefined}>
-          <span className={styles.statusDot} aria-hidden="true" />{open === null ? "Checking hours" : open ? `Open until ${hourLabel((office.hours ?? [9, 18])[1])}` : "Closed now"}
+        <span className="v2-badge" data-tone={open ? "green" : "neutral"}>{open === null ? "Checking hours" : open ? `Open until ${hourLabel((office.hours ?? [9, 18])[1])}` : "Closed now"}
         </span>
         <address className={styles.address}>{office.address.map(line => <span key={line}>{line}</span>)}</address>
         <div className={styles.officeActions}>
@@ -411,9 +406,9 @@ export const ContactSection = forwardRef<HTMLElement, ContactSectionProps>(funct
   const activeChannel = channelProp ?? innerChannel;
   const setChannel = (next: string) => { if (channelProp === undefined) setInnerChannel(next); onChannelChange?.(next); };
   const copy = {
-    form: { title: "Talk to our team", description: "Questions about licensing, a bug you can't pin down, or a component you wish existed. A person reads every message." },
-    channels: { title: "Get help your way", description: "Pick whatever suits the question. Every channel reaches the same small team." },
-    offices: { title: "Visit us", description: "We work across three time zones, so someone is usually awake. Drop by for coffee, just let us know first." },
+    form: { title: "Talk to our team", description: "Ask about licensing, report a bug or suggest a component." },
+    channels: { title: "Get help your way", description: "Choose how to reach us." },
+    offices: { title: "Visit us", description: "Let us know when you’d like to visit." },
   }[variant];
 
   return <section ref={ref} className={[styles.contact, className].filter(Boolean).join(" ")} data-variant={variant} aria-labelledby={`${id}-title`}>
@@ -422,8 +417,8 @@ export const ContactSection = forwardRef<HTMLElement, ContactSectionProps>(funct
         <h2 id={`${id}-title`} className={styles.title}>{title ?? copy.title}</h2>
         <p className={styles.description}>{description ?? copy.description}</p>
         {variant === "form" && <ul className={styles.facts}>
-          <li><Clock size={16} strokeWidth={1.75} aria-hidden="true" />Replies within one business day</li>
-          <li><Mail size={16} strokeWidth={1.75} aria-hidden="true" /><span>hello@example.com</span><CopyButton value="hello@example.com" label="Copy email" iconOnly variant="plain" /></li>
+          <li><Icon icon={Clock01Icon} />Replies within one business day</li>
+          <li><Icon icon={Mail01Icon} /><span>hello@example.com</span><CopyButton value="hello@example.com" label="Copy email" iconOnly variant="plain" /></li>
         </ul>}
       </div>
       {variant === "form" && <ContactForm topics={topics} onSubmit={onSubmit} reduced={reduced} />}

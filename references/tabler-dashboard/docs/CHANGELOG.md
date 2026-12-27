@@ -1,5 +1,22 @@
 # @tabler/docs
 
+## 1.8.6
+
+### Patch Changes
+
+- 7f07ecf: Updated the description in the Related cards on docs pages to `0.875rem`.
+- 38c294c: Added an empty state example for horizontally scrolling tables.
+- b3acbe4: Fixed `OtpInput` filling a wrong code when a pasted SMS holds other digits or letters.
+
+## 1.8.5
+
+### Patch Changes
+
+- ddc3eec: Added an MCP Server Card to the docs and listed the Tabler MCP server in `ai-catalog.json`.
+- 257a6f1: Fixed the datepicker accepting typed dates outside `data-bs-date-min` and `data-bs-date-max`.
+- da67505: Fixed the "Copy to LLM" button keeping its "Copied" label after two clicks and copying error pages.
+- 257a6f1: Fixed the number input rounding values with `step="any"`, fractional bounds and very small steps.
+
 ## 1.8.4
 
 ### Patch Changes

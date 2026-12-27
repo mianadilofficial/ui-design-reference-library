@@ -1,7 +1,9 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Tick02Icon, ArrowDown01Icon, Search01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import {
   forwardRef,
   useEffect,
@@ -12,7 +14,7 @@ import {
   useState,
 } from "react";
 import type { InputHTMLAttributes, KeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from "react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./combobox.module.css";
 
 export interface ComboboxOption {
@@ -20,6 +22,7 @@ export interface ComboboxOption {
   label: string;
   disabled?: boolean;
   keywords?: string[];
+  icon?: ReactNode;
 }
 
 export interface ComboboxProps
@@ -84,17 +87,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   useImperativeHandle(forwardedRef, () => inputRef.current as HTMLInputElement);
 
-  // A chosen label settles into the field: it rises in from below with a soft blur. Clearing fades the
-  // placeholder in instead of snapping from the old label.
   const settledValue = useRef(selectedValue);
   useEffect(() => {
     if (settledValue.current === selectedValue) return;
     settledValue.current = selectedValue;
     const input = inputRef.current;
     if (!input || reduceMotion || (selectedValue && open)) return;
-    const controls = selectedValue
-      ? animate(input, { opacity: [0, 1], y: ["0.35em", "0em"], filter: [`blur(${motionTokens.blur.soft}px)`, "blur(0px)"] }, { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] })
-      : animate(input, { opacity: [0, 1] }, { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] });
+    const controls = animate(input, { opacity: [0.65, 1] }, { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] });
     return () => controls.complete();
   }, [selectedValue, reduceMotion, open]);
 
@@ -197,7 +196,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     <div ref={rootRef} className={styles.field}>
       <label htmlFor={controlId}>{label}</label>
       <div className={[styles.control, open ? styles.open : "", disabled ? styles.disabled : "", className ?? ""].filter(Boolean).join(" ")}>
-        <Search className={styles.searchIcon} size={16} strokeWidth={1.75} aria-hidden="true" />
+        {(!query && selectedOption?.icon) || <Icon icon={Search01Icon} size={16} className={styles.searchIcon} />}
         <input
           {...inputProps}
           ref={inputRef}
@@ -225,24 +224,13 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           }}
           onKeyDown={handleKeyDown}
         />
-        <AnimatePresence initial={false}>
-          {selectedOption && !disabled && (
-            <motion.button
-              type="button"
-              className={styles.clear}
-              aria-label="Clear selection"
-              onMouseDown={event => event.preventDefault()}
-              onClick={clear}
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6, filter: `blur(${motionTokens.blur.subtle}px)` }}
-              animate={{ opacity: 1, scale: 1, filter: "blur(0px)", transition: reduceMotion ? { duration: motionTokens.duration.instant } : { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast } } }}
-              exit={{ opacity: 0, ...(reduceMotion ? {} : { scale: 0.6, filter: `blur(${motionTokens.blur.subtle}px)` }), transition: { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } }}
-              whileTap={{ scale: reduceMotion ? 1 : 0.96, transition: { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } }}
-            >
-              <X size={16} strokeWidth={1.75} aria-hidden="true" />
-            </motion.button>
-          )}
-        </AnimatePresence>
-        <ChevronDown className={styles.chevron} size={16} strokeWidth={1.75} aria-hidden="true" />
+        {selectedOption && !disabled && (
+          <Button iconOnly variant="ghost" size="sm" type="button" className={styles.clear} aria-label="Clear selection"
+            onMouseDown={event => event.preventDefault()} onClick={clear}>
+            <Icon icon={Cancel01Icon} />
+          </Button>
+        )}
+        <Icon icon={ArrowDown01Icon} size={16} className={styles.chevron} />
       </div>
       {description && <span id={hintId} className={styles.hint}>{description}</span>}
       <AnimatePresence initial={false}>
@@ -271,10 +259,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
                   onMouseEnter={() => !option.disabled && setActiveIndex(index)}
                   onClick={() => choose(option)}
                 >
-                  <span>{option.label}</span>
-                  {option.value === selectedValue && <Check className={styles.check} size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  <span className={styles.optionContent}>{option.icon}{option.label}</span>
+                  {option.value === selectedValue && <Icon icon={Tick02Icon} size={16} className={styles.check} />}
                 </div>
-              )) : <motion.div className={styles.empty} role="status" initial={reduceMotion ? false : { opacity: 0, y: 4, filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{emptyMessage}</motion.div>}
+              )) : <motion.div className={styles.empty} role="status" initial={reduceMotion ? false : { opacity: 0, y: 4, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{emptyMessage}</motion.div>}
             </div>
             </AutoHeight>
           </motion.div>

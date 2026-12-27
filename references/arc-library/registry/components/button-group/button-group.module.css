@@ -15,7 +15,7 @@
 .highlight::before { position: absolute; inset: var(--bg-inset); border-radius: calc(var(--bg-radius) - var(--bg-inset) - 1px); background: var(--bg-highlight); content: ""; transition: background-color var(--duration-fast) var(--ease-standard); }
 .highlight[data-pressed]::before { background: var(--bg-highlight-pressed); transition-duration: var(--duration-instant); }
 
-.segment { position: relative; z-index: 1; display: inline-flex; flex: none; min-width: calc(var(--bg-h) - 2px); height: calc(var(--bg-h) - 2px); align-items: center; justify-content: center; margin: 0; padding: 0 var(--bg-pad-x); border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); font-weight: 500; letter-spacing: var(--tracking-body); line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.segment { --focus-outline-offset: -3px; position: relative; z-index: 1; display: inline-flex; flex: none; min-width: calc(var(--bg-h) - 2px); height: calc(var(--bg-h) - 2px); align-items: center; justify-content: center; margin: 0; padding: 0 var(--bg-pad-x); border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); font-weight: 500; letter-spacing: var(--tracking-body); line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
 .vertical .segment { width: 100%; justify-content: flex-start; }
 .vertical .iconOnly, .vertical .trigger { justify-content: center; padding: 0; }
 .iconOnly { width: calc(var(--bg-h) - 2px); padding: 0; }
@@ -35,8 +35,8 @@
 
 /* The press answers inside the segment: content dips and springs back, the group and its neighbours stay still. */
 .content { position: relative; display: inline-flex; align-items: center; transition: transform var(--duration-spring) var(--ease-spring), opacity var(--duration-fast) var(--ease-standard); }
-.segment:active:not([aria-disabled="true"]) .content { transform: scale(.97); transition-duration: var(--duration-instant); transition-timing-function: var(--ease-standard); }
-.iconOnly:active:not([aria-disabled="true"]) .content { transform: scale(.9); }
+.segment:active:not([aria-disabled="true"]) .content { transform: scale(var(--press-scale, .97)); transition-duration: var(--duration-instant); transition-timing-function: var(--ease-standard); }
+.iconOnly:active:not([aria-disabled="true"]) .content { transform: scale(var(--press-scale-icon, .96)); }
 /* The chevron anchors the menu, so it answers with the deeper highlight only. */
 .trigger:active .content { transform: none; }
 .chevron { width: 16px; height: 16px; stroke-width: 1.75; transition: transform var(--duration-spring) var(--ease-spring); }
@@ -46,7 +46,7 @@
    A label nobody reserved springs the slot to its width instead; content is clipped only while that happens. */
 .slot { position: relative; display: inline-flex; min-width: 0; align-items: center; justify-content: center; }
 .slot[data-morphing] { clip-path: inset(-50% calc(var(--space-3) * -1)); }
-.slotContent { display: inline-grid; flex: none; align-items: center; justify-items: center; }
+.slotContent { position: relative; display: inline-grid; flex: none; align-items: center; justify-items: center; }
 .slotContent > * { grid-area: 1 / 1; }
 .phase { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .sizer { visibility: hidden; pointer-events: none; }
@@ -66,11 +66,10 @@
 .menu[data-side="right"] { --menu-x: -5px; --menu-y: 0px; }
 @starting-style {
   .menu[data-state="open"] { opacity: 0; transform: translate(var(--menu-x), var(--menu-y)) scale(.97); }
-  .menu[data-state="open"] .item { opacity: 0; transform: translate(calc(var(--menu-x) * .4), calc(var(--menu-y) * .4)); }
 }
 /* Radix unmounts when the exit animation ends, so a no-op keyframe times the exit while the transition does the visual work. */
-.menu[data-state="closed"] { opacity: 0; transform: translate(calc(var(--menu-x) * .5), calc(var(--menu-y) * .5)) scale(.985); transition: opacity 130ms var(--ease-standard), transform 130ms var(--ease-standard); animation: menu-exit 130ms linear both; pointer-events: none; }
-.item { display: flex; min-height: 36px; align-items: center; gap: 10px; padding: 0 11px; border-radius: calc(var(--radius-panel) - 6px); color: inherit; font-size: var(--text-sm); text-decoration: none; cursor: pointer; outline: none; transition: opacity var(--duration-standard) var(--ease-enter) calc(min(var(--i, 0), 4) * 35ms), transform var(--duration-standard) var(--ease-enter) calc(min(var(--i, 0), 4) * 35ms); }
+.menu[data-state="closed"] { opacity: 0; transform: translate(calc(var(--menu-x) * .5), calc(var(--menu-y) * .5)) scale(.985); transition: opacity var(--duration-instant) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); animation: menu-exit var(--duration-instant) linear both; pointer-events: none; }
+.item { display: flex; min-height: 36px; align-items: center; gap: 10px; padding: 0 11px; border-radius: calc(var(--radius-panel) - 6px); color: inherit; font-size: var(--text-sm); text-decoration: none; cursor: pointer; outline: none; }
 .item[data-highlighted] { background: var(--surface-muted); }
 .item[data-disabled] { cursor: default; opacity: .45; }
 .itemIcon { display: inline-flex; flex: none; color: var(--text-secondary); }
@@ -85,3 +84,17 @@
   .segment:active .content, .iconOnly:active .content { transform: none; }
   .menu, .menu[data-state="closed"] { transform: none; transition: opacity var(--duration-instant) linear; }
 }
+
+:root .solid {
+  --bg-divider: color-mix(in oklab, white 22%, var(--accent));
+  --bg-highlight: var(--accent-strong);
+  --bg-highlight-pressed: var(--accent-strong);
+  --bg-muted-ink: var(--accent-foreground);
+  color: var(--accent-foreground); background: var(--accent); border-color: var(--accent);
+}
+@media (pointer: coarse) {
+  :root .group { --bg-h: 46px; }
+  :root .item { min-height: 44px; }
+}
+
+@media (pointer: coarse) { :root .trigger { min-width: 44px; } }

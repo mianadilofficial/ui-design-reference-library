@@ -11,8 +11,7 @@
 .hit:focus-visible { outline: none; }
 .half { z-index: 1; inset-inline-end: 50%; border-start-end-radius: 0; border-end-end-radius: 0; }
 .hit:disabled { cursor: default; }
-/* The lift answers press and softening; the pop inside carries the commit impulse, so the two transforms never fight. */
-.lift, .pop { display: grid; width: var(--glyph); height: var(--glyph); pointer-events: none; }
+.lift { display: grid; width: var(--glyph); height: var(--glyph); pointer-events: none; }
 .base, .kept, .fill { display: grid; grid-area: 1 / 1; }
 .base svg, .kept svg, .fill svg { width: var(--glyph); height: var(--glyph); }
 .base svg { fill: transparent; stroke: var(--border-strong); transition: fill var(--duration-standard) var(--ease-standard), stroke var(--duration-standard) var(--ease-standard); }
@@ -27,7 +26,14 @@
 .sizer { visibility: hidden; }
 .description { color: var(--text-muted); font-size: var(--text-xs); line-height: var(--leading-body); letter-spacing: var(--tracking-body); font-variant-numeric: tabular-nums; }
 .roll { position: relative; display: block; }
-.word { display: inline-block; white-space: pre; }
+.word { display: inline-block; white-space: pre-wrap; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .field[data-disabled] .stars, .field[data-disabled] .value { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .base svg, .value { transition: none; } }
+
+:root .fill { color: var(--link-accent); }
+:root .kept { color: color-mix(in oklab, var(--link-accent) 30%, transparent); }
+@media (pointer: coarse) { :root .field .stars { --cell: 44px; } }
+
+:root .base { color: var(--text-muted); }
+:root .stars[data-rated] .base { color: var(--border-strong); }

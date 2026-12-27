@@ -4,10 +4,11 @@ import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayo
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion } from "motion/react";
 import type { Transition, Variants } from "motion/react";
-import { Cookie, X } from "lucide-react";
+import { CookieIcon, Cancel01Icon, LockIcon, Settings01Icon, ChartIcon, Megaphone01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import Button from "@/registry/components/button/button";
 import { Switch } from "@/registry/components/switch/switch";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./cookie-consent.module.css";
 
 /** One group of cookies a visitor can allow or refuse. */
@@ -87,20 +88,20 @@ export interface CookieConsentProps {
 }
 
 export const defaultCookieCategories: CookieCategory[] = [
-  { id: "necessary", label: "Strictly necessary", description: "Sign-in, security, and your cart. The site can't work without these.", required: true },
-  { id: "preferences", label: "Preferences", description: "Remember your language, region, and display settings." },
-  { id: "analytics", label: "Analytics", description: "Count visits and see which pages help, only in aggregate." },
-  { id: "marketing", label: "Marketing", description: "Measure campaigns and show relevant ads on other sites." },
+  { id: "necessary", label: "Strictly necessary", description: "Sign-in, security and your cart.", required: true },
+  { id: "preferences", label: "Preferences", description: "Remember language and display settings." },
+  { id: "analytics", label: "Analytics", description: "Count visits in aggregate." },
+  { id: "marketing", label: "Marketing", description: "Measure campaigns and personalize ads." },
 ];
 
 const defaultLabels: CookieConsentLabels = {
-  message: "We use essential cookies to run this site. With your OK, we'd also use optional ones to remember settings and learn what helps.",
+  message: "Optional cookies remember settings, measure visits and personalize ads.",
   customize: "Customize",
   acceptAll: "Accept all",
   rejectAll: "Reject all",
   save: "Save choices",
   preferencesTitle: "Cookie preferences",
-  preferencesDescription: "Choose which optional cookies we can use. You can change this any time.",
+  preferencesDescription: "Change your choices anytime.",
   reopen: "Cookie preferences",
   alwaysOn: "Always on",
   close: "Close preferences",
@@ -136,7 +137,8 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const GROW = physical(.46, 0), SHRINK = physical(.38, 0);
+const { spring } = motionTokens;
+const GROW = physical(spring.morph.visualDuration, 0), SHRINK = physical(spring.snappy.visualDuration, 0), SETTLE = physical(spring.smooth.visualDuration, 0);
 const BAR_MAX = 660, PANEL_MAX = 420, CHIP = 44, STACK_BELOW = 560;
 
 const subscribe = () => () => {};
@@ -144,10 +146,10 @@ function useHydrated() { return useSyncExternalStore(subscribe, () => true, () =
 
 const faceVariants: Variants = {
   hidden: { opacity: 0, y: 10, filter: `blur(${motionTokens.blur.soft}px)` },
-  shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { y: physical(.42, 0), opacity: { duration: .22, ease: enter, delay: .04 }, filter: { duration: .26, ease: enter, delay: .04 } } },
-  gone: { opacity: 0, y: 4, filter: `blur(${motionTokens.blur.soft}px)`, transition: { duration: .12, ease: standard } },
+  shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { y: SETTLE, opacity: { duration: motionTokens.duration.standard, ease: enter }, filter: { duration: motionTokens.duration.standard, ease: enter } } },
+  gone: { opacity: 0, y: 4, filter: `blur(${motionTokens.blur.soft}px)`, transition: { duration: motionTokens.duration.instant, ease: standard } },
 };
-const fadeVariants: Variants = { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: .16 } }, gone: { opacity: 0, transition: { duration: .1 } } };
+const fadeVariants: Variants = { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: motionTokens.duration.fast } }, gone: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
 
 /** A face reports its natural height while it is current, then goes inert as it leaves. It is pinned to the side the surface is placed on, so a
  *  centered bar and panel cross-fade in place instead of the incoming face sliding in from the surface's left edge. */
@@ -297,7 +299,7 @@ export const CookieConsent = forwardRef<CookieConsentHandle, CookieConsentProps>
 
   const policyLink = policy ? policy.href
     ? <a className={styles.policy} href={policy.href} onClick={policy.onClick}>{policy.label}</a>
-    : <button type="button" className={styles.policy} onClick={policy.onClick}>{policy.label}</button> : null;
+    : <Button size="sm" variant="ghost" type="button" className={styles.policy} onClick={policy.onClick}>{policy.label}</Button> : null;
   const optional = categories.filter(category => !category.required);
   const allowedCount = optional.filter(category => draft[category.id]).length;
 
@@ -305,8 +307,8 @@ export const CookieConsent = forwardRef<CookieConsentHandle, CookieConsentProps>
     <AnimatePresence>
       {mode ? <motion.div key="surface" className={styles.surface} style={{ x, width, height, borderRadius: radius }}
         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: .98 }}
-        animate={{ opacity: 1, y: 0, scale: 1, transition: reduced ? { duration: .16 } : { y: physical(.5, 0), scale: physical(.5, 0), opacity: { duration: .24, ease: enter } } }}
-        exit={reduced ? { opacity: 0, transition: { duration: .12 } } : { opacity: 0, y: 12, scale: .96, transition: { duration: .18, ease: standard } }}>
+        animate={{ opacity: 1, y: 0, scale: 1, transition: reduced ? { duration: motionTokens.duration.fast } : { y: SETTLE, scale: SETTLE, opacity: { duration: motionTokens.duration.standard, ease: enter } } }}
+        exit={reduced ? { opacity: 0, transition: { duration: motionTokens.duration.instant } } : { opacity: 0, y: 12, scale: .96, transition: { duration: motionTokens.duration.exit, ease: standard } }}>
         <AnimatePresence initial={false}>
           {mode === "bar" ? <Face key="bar" id="bar" width={widths.bar} side={align} reduced={reduced} onSize={onSize} focusOnMount={focusTarget === "bar"}
             className={styles.bar} role="dialog" aria-modal={false} aria-label={labels.preferencesTitle} aria-describedby={messageId}>
@@ -324,19 +326,20 @@ export const CookieConsent = forwardRef<CookieConsentHandle, CookieConsentProps>
             className={styles.panel} role="dialog" aria-modal={false} aria-labelledby={titleId} aria-describedby={descriptionId} onKeyDown={onPanelKeyDown}>
             <div className={styles.panelHead}>
               <h2 id={titleId} className={styles.title} tabIndex={-1} data-autofocus>{labels.preferencesTitle}</h2>
-              <button type="button" className={styles.iconButton} aria-label={labels.close} onClick={() => closePanel(true)}><X size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+              <Button size="sm" variant="ghost" type="button" className={styles.iconButton} aria-label={labels.close} onClick={() => closePanel(true)}><Icon icon={Cancel01Icon} size={16} /></Button>
             </div>
             <p id={descriptionId} className={styles.description}>{labels.preferencesDescription}{policyLink ? <> {policyLink}</> : null}</p>
             <ul className={styles.list}>
               {categories.map(category => {
                 const switchId = `${uid}-${category.id}`, hintId = `${switchId}-hint`;
                 return <li key={category.id} className={styles.row}>
+                  <Icon icon={category.required ? LockIcon : category.id === "analytics" ? ChartIcon : category.id === "marketing" ? Megaphone01Icon : Settings01Icon} className={styles.categoryIcon} />
                   <div className={styles.rowText}>
                     <label htmlFor={category.required ? undefined : switchId} className={styles.rowLabel}>{category.label}</label>
                     {category.description ? <p id={hintId} className={styles.rowHint}>{category.description}</p> : null}
                   </div>
                   {category.required
-                    ? <span className={styles.always}>{labels.alwaysOn}</span>
+                    ? <span className="v2-badge" data-tone="neutral">{labels.alwaysOn}</span>
                     : <Switch id={switchId} aria-describedby={category.description ? hintId : undefined} checked={!!draft[category.id]}
                       onCheckedChange={checked => setDraft(current => ({ ...current, [category.id]: checked }))} />}
                 </li>;
@@ -351,9 +354,9 @@ export const CookieConsent = forwardRef<CookieConsentHandle, CookieConsentProps>
           </Face> : null}
 
           {mode === "chip" ? <Face key="chip" id="chip" width={CHIP} side={chipSide} reduced={reduced} onSize={onSize} focusOnMount={focusTarget === "chip"} className={styles.chipFace}>
-            <button type="button" className={styles.chip} aria-label={labels.reopen} aria-haspopup="dialog" data-autofocus onClick={() => openPanel(true)}>
-              <Cookie size={20} strokeWidth={1.75} aria-hidden="true" />
-            </button>
+            <Button size="sm" variant="ghost" type="button" className={styles.chip} aria-label={labels.reopen} aria-haspopup="dialog" data-autofocus onClick={() => openPanel(true)}>
+              <Icon icon={CookieIcon} size={20} />
+            </Button>
           </Face> : null}
         </AnimatePresence>
       </motion.div> : null}

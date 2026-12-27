@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./streamgraph.module.css";
 
 export interface StreamgraphSeries {
@@ -62,7 +62,8 @@ type Frame = { lower: number[][]; upper: number[][]; toY: (value: number) => num
 const { spring } = motionTokens;
 const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: number }, restDelta = .0005) => { const root = (2 * Math.PI) / (visualDuration * 1.2); return { type: "spring" as const, stiffness: root * root, damping: 2 * (1 - bounce) * root, restDelta, restSpeed: restDelta * 2 }; };
 const settle = physical(spring.smooth);
-const swell = physical({ visualDuration: .9, bounce: 0 });
+// motion: the streams swelling into new values is chart motion, larger than interface timing
+const swell = physical(motionTokens.spring.morph);
 const glide = physical(spring.snappy, .01);
 const follow = { stiffness: glide.stiffness, damping: glide.damping, restDelta: .01 };
 

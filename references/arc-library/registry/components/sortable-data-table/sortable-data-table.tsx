@@ -1,10 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, RefObject } from "react";
-import { ArrowUp } from "lucide-react";
+import { Icon } from "@/registry/lib/icons";
+import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, type Transition, type Variants } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./sortable-data-table.module.css";
 
 export type SortDirection = "asc" | "desc";
@@ -45,7 +48,7 @@ const comparable = (value: unknown) => value instanceof Date ? value.getTime() :
 const blur = (px: number) => `blur(${px}px)`;
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
 const leave: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
-const instant: Transition = { duration: motionTokens.duration.instant };
+const instant: Transition = { duration: 0 };
 /** Changing text rises in from the side it is moving toward and lifts away on the other. */
 const rise: Variants = {
   enter: (direction: number) => ({ opacity: 0, y: `${.3 * direction}em`, filter: blur(motionTokens.blur.soft) }),
@@ -101,8 +104,8 @@ function SortGlyph({ active, descending, reduced }: { active: boolean; descendin
   }, [active, descending, reduced, rotate]);
   const transition: Transition = reduced ? instant : active ? { opacity: enter, filter: enter, scale: motionTokens.spring.snappy } : { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] };
   return <span className={styles.sortIcon} aria-hidden="true">
-    <ArrowUp className={styles.sortHint} size={16} strokeWidth={1.75} />
-    <motion.span className={styles.sortArrow} style={{ rotate }} initial={false} animate={active ? { opacity: 1, scale: 1, filter: blur(0) } : { opacity: 0, scale: .6, filter: blur(motionTokens.blur.subtle) }} transition={transition}><ArrowUp size={16} strokeWidth={1.75} /></motion.span>
+    <Icon icon={ArrowUp02Icon} className={styles.sortHint} />
+    <motion.span className={styles.sortArrow} style={{ rotate }} initial={false} animate={active ? { opacity: 1, scale: 1, filter: blur(0) } : { opacity: 0, scale: .6, filter: blur(motionTokens.blur.subtle) }} transition={transition}><Icon icon={ArrowUp02Icon} /></motion.span>
   </span>;
 }
 
@@ -303,7 +306,7 @@ export function SortableDataTable<T extends Record<string, unknown>>({ rows, col
         <Swap className={styles.number} value={String(shownCount)} direction={countDirection} reduced={reduced} />
         <Swap value={noun} direction={selectedCount ? 1 : -1} reduced={reduced} />
       </span>
-      <AnimatePresence initial={false}>{selectedCount ? <motion.button key="clear" type="button" className={styles.clear} data-clear="" onClick={clearSelection} initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .96, filter: blur(motionTokens.blur.soft) }} animate={{ opacity: 1, scale: 1, filter: blur(0) }} exit={reduced ? { opacity: 0, transition: instant } : { opacity: 0, scale: .98, filter: blur(motionTokens.blur.subtle), transition: leave }} transition={reduced ? instant : enter} whileTap={reduced ? undefined : { scale: .97, transition: { duration: motionTokens.duration.instant } }}>Clear selection</motion.button> : null}</AnimatePresence>
+      {selectedCount ? <Button type="button" size="sm" variant="ghost" data-clear="" onClick={clearSelection}>Clear selection</Button> : null}
     </div> : null}
     <p className={styles.srOnly} role="status">{announcement}</p>
   </div>;

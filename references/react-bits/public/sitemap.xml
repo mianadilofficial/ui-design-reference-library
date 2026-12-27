@@ -22,6 +22,10 @@
     <loc>https://reactbits.dev/c/micro</loc>
   </url>
   <url>
+    <loc>https://reactbits.dev/text-animations/neon-text</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
     <loc>https://reactbits.dev/text-animations/tech-text</loc>
     <lastmod>2026-11-10</lastmod>
   </url>
@@ -410,7 +414,7 @@
   </url>
   <url>
     <loc>https://reactbits.dev/components/glass-surface</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-22</lastmod>
   </url>
   <url>
     <loc>https://reactbits.dev/components/dome-gallery</loc>
@@ -984,6 +988,9 @@
   </url>
   <url>
     <loc>https://reactbits.dev/get-started/mcp</loc>
+  </url>
+  <url>
+    <loc>https://reactbits.dev/get-started/skill</loc>
   </url>
   <url>
     <loc>https://reactbits.dev/get-started/changelog</loc>

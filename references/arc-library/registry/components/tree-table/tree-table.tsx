@@ -1,12 +1,14 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Transition } from "motion/react";
-import { ArrowUp, ChevronRight, ChevronsDownUp, ChevronsUpDown, LoaderCircle, RotateCw } from "lucide-react";
+import { ArrowUp02Icon, ArrowRight01Icon, ArrowShrink02Icon, ArrowExpand02Icon, Loading03Icon, RotateCwIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { Checkbox } from "@/registry/components/checkbox/checkbox";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./tree-table.module.css";
 
 export interface TreeTableRow<T> {
@@ -78,7 +80,7 @@ type Line =
   | { kind: "row"; key: string; row: TreeTableRow<unknown>; depth: number; parentId: string | null; ancestors: string[]; position: number; size: number; expandable: boolean; expanded: boolean }
   | { kind: "loading" | "error"; key: string; parentId: string; depth: number; ancestors: string[]; position: number; size: number };
 
-const ROW = 44, INDENT = 20, CHEVRON = 24;
+const ROW = 44, CHEVRON = 24;
 const { spring, duration, ease } = motionTokens;
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -351,17 +353,18 @@ export function TreeTable<T>({
   const activeBranch = active ? (byId.get(active)?.expanded ? active : byId.get(active)?.parentId) : null;
   const sortKey = sort ? `${sort.columnId}:${sort.direction}` : "none";
   const height: Transition = reduced ? { duration: 0 } : spring.smooth;
-  const fade = (delay: number): Transition => reduced ? { duration: duration.instant } : { ...height, opacity: { duration: duration.standard, ease: [...ease.enter], delay } };
+  const fade: Transition = reduced ? { duration: 0 } : { ...height, opacity: { duration: duration.standard, ease: [...ease.enter] } };
   const exit = reduced ? { opacity: 0, transition: { duration: duration.instant } } : { height: 0, opacity: 0, transition: { height, opacity: { duration: duration.fast, ease: [...ease.standard] } } };
   // A loading row whose children just arrived leaves at once; its first child already fills the slot.
   const pendingVariants = (parentId: string) => ({
     leave: (taken?: Set<string>) => taken?.has(parentId) ? { height: 0, opacity: 0, transition: { duration: 0 } } : exit,
   });
-  const style = { "--tt-columns": template, "--tt-row": `${ROW}px`, "--tt-indent": `${INDENT}px`, "--tt-chevron": `${CHEVRON}px`, "--tt-max": maxHeight === undefined ? "none" : typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight } as CSSProperties;
+  const indent = width !== null && width < 360 ? 12 : 20;
+  const style = { "--tt-columns": template, "--tt-row": `${ROW}px`, "--tt-indent": `${indent}px`, "--tt-chevron": `${CHEVRON}px`, "--tt-max": maxHeight === undefined ? "none" : typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight } as CSSProperties;
   const [treeColumn, ...restColumns] = shown;
 
   const guides = (ancestors: string[], depth: number) => ancestors.slice(0, depth - 1).map((id, level) =>
-    <span key={id} className={styles.guide} data-active={id === activeBranch || undefined} style={{ left: level * INDENT + CHEVRON / 2 }} aria-hidden="true" />);
+    <span key={id} className={styles.guide} data-active={id === activeBranch || undefined} style={{ left: level * indent + CHEVRON / 2 }} aria-hidden="true" />);
 
   return <div ref={node => { rootRef.current = node; if (typeof ref === "function") ref(node); else if (ref) ref.current = node; }}
     className={cx(styles.root, className)} style={style}>
@@ -379,7 +382,7 @@ export function TreeTable<T>({
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span key={everyOpen ? "in" : "out"} className={styles.glyph} initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .7, rotate: everyOpen ? -90 : 90 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
                     exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .7, rotate: everyOpen ? 90 : -90 }} transition={reduced ? { duration: duration.instant } : spring.snappy}>
-                    {everyOpen ? <ChevronsDownUp size={16} strokeWidth={1.75} aria-hidden="true" /> : <ChevronsUpDown size={16} strokeWidth={1.75} aria-hidden="true" />}
+                    {everyOpen ? <Icon icon={ArrowShrink02Icon} size={16} /> : <Icon icon={ArrowExpand02Icon} size={16} />}
                   </motion.span>
                 </AnimatePresence>
               </button>}
@@ -387,7 +390,7 @@ export function TreeTable<T>({
                 <span className={styles.headerLabel}>{column.header}</span>
                 <motion.span className={styles.sortIcon} initial={false} aria-hidden="true"
                   animate={{ opacity: sorted ? 1 : 0, rotate: sorted === "descending" ? 180 : 0, y: sorted || reduced ? 0 : 2 }}
-                  transition={reduced ? { duration: 0 } : spring.snappy}><ArrowUp size={14} strokeWidth={1.75} /></motion.span>
+                  transition={reduced ? { duration: 0 } : spring.snappy}><Icon icon={ArrowUp02Icon} size={14} /></motion.span>
               </button> : <span className={styles.headerLabel}>{column.header}</span>}
             </div>;
           })}
@@ -399,22 +402,18 @@ export function TreeTable<T>({
           {lines.map(line => {
             const takesOver = line.kind === "row" && line.position === 1 && !!line.parentId && handoff.has(line.parentId);
             const enter = reduced ? { opacity: 0 } : { height: takesOver ? ROW : 0, opacity: 0 };
-            const delay = reduced ? 0 : Math.min(line.position - 1, 8) * .018;
             if (line.kind !== "row") {
               const parent = byId.get(line.parentId);
               return <motion.div key={line.key} role="row" aria-level={line.depth} className={styles.row} data-pending={line.kind}
-                initial={enter} animate={{ height: ROW, opacity: 1 }} variants={pendingVariants(line.parentId)} exit="leave" transition={fade(0)}>
+                initial={enter} animate={{ height: ROW, opacity: 1 }} variants={pendingVariants(line.parentId)} exit="leave" transition={fade}>
                 {selectable && <div role="gridcell" className={styles.checkCell} />}
-                <div role="gridcell" className={styles.treeCell} style={{ paddingLeft: (line.depth - 1) * INDENT }}>
+                <div role="gridcell" className={styles.treeCell} aria-colspan={restColumns.length + 1} style={{ gridColumnEnd: `span ${restColumns.length + 1}`, paddingLeft: (line.depth - 1) * indent }}>
                   {guides(line.ancestors, line.depth)}
-                  {line.kind === "loading" ? <span className={styles.pending}><LoaderCircle className={styles.spin} size={16} strokeWidth={1.75} aria-hidden="true" />Loading</span>
+                  {line.kind === "loading" ? <span className={styles.pending}><Icon icon={Loading03Icon} className={styles.spin} size={16} />Loading</span>
                     : <span className={styles.pending} data-tone="danger">Couldn&rsquo;t load
-                      <button type="button" className={styles.retry} onClick={() => parent && fetchChildren(parent.row as TreeTableRow<T>)}><RotateCw size={14} strokeWidth={1.75} aria-hidden="true" />Retry</button>
+                      <Button type="button" variant="ghost" size="sm" className={styles.retry} onClick={() => parent && fetchChildren(parent.row as TreeTableRow<T>)}><Icon icon={RotateCwIcon} size={14} />Retry</Button>
                     </span>}
                 </div>
-                {restColumns.map(column => <div key={column.id} role="gridcell" className={styles.cell} data-align={column.align}>
-                  {line.kind === "loading" && <span className={styles.skeleton} aria-hidden="true" />}
-                </div>)}
               </motion.div>;
             }
             const row = line.row as TreeTableRow<T>;
@@ -425,7 +424,7 @@ export function TreeTable<T>({
               role="row" aria-level={line.depth} aria-posinset={line.position} aria-setsize={line.size} aria-expanded={line.expandable ? line.expanded : undefined}
               aria-selected={selectable ? checked === true : undefined} aria-busy={loading || undefined}
               tabIndex={tabId === line.key ? 0 : -1} className={styles.row} data-selected={checked === true || undefined} data-expandable={line.expandable || undefined}
-              initial={enter} animate={{ height: ROW, opacity: 1 }} exit={exit} transition={fade(delay)}
+              initial={enter} animate={{ height: ROW, opacity: 1 }} exit={exit} transition={fade}
               layout="position" layoutDependency={sortKey}
               onFocus={event => { if (event.target === event.currentTarget) setFocusId(line.key); }}
               onPointerEnter={() => setHoverId(line.key)} onPointerLeave={() => setHoverId(id => id === line.key ? null : id)}
@@ -434,13 +433,13 @@ export function TreeTable<T>({
               {selectable && <div role="gridcell" className={styles.checkCell} onClick={event => event.stopPropagation()}>
                 <Checkbox aria-label={rowLabel ? `Select ${rowLabel(row.data)}` : `Select row ${line.position} of ${line.size}`} tabIndex={-1} checked={checked} onCheckedChange={() => toggleSelect(line.key)} />
               </div>}
-              {treeColumn && <div role="gridcell" className={styles.treeCell} style={{ paddingLeft: (line.depth - 1) * INDENT }} data-align={treeColumn.align}>
+              {treeColumn && <div role="gridcell" className={styles.treeCell} style={{ paddingLeft: (line.depth - 1) * indent }} data-align={treeColumn.align}>
                 {guides(line.ancestors, line.depth)}
                 {line.expandable ? <button type="button" tabIndex={-1} aria-hidden="true" className={styles.chevron}
                   onClick={event => { event.stopPropagation(); setFocusId(line.key); setOpen(row, !line.expanded); }}>
-                  {loading ? <LoaderCircle className={styles.spin} size={16} strokeWidth={1.75} />
+                  {loading ? <Icon icon={Loading03Icon} className={styles.spin} size={16} />
                     : <motion.span className={styles.glyph} initial={false} animate={{ rotate: line.expanded ? 90 : 0 }} transition={reduced ? { duration: 0 } : spring.snappy}>
-                      <ChevronRight size={16} strokeWidth={1.75} />
+                      <Icon icon={ArrowRight01Icon} size={16} />
                     </motion.span>}
                 </button> : <span className={styles.leaf} aria-hidden="true" />}
                 <span className={styles.treeContent}>{treeColumn.cell(row.data, context)}</span>

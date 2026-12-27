@@ -28,6 +28,8 @@ npx shadcn@latest add @magicui/ripple-button
 
 <Steps>
 
+<InstallDependencies />
+
 <Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="ripple-button" />
@@ -70,14 +72,21 @@ import { RippleButton } from "@/components/ui/ripple-button"
 <RippleButton>Ripple Button</RippleButton>
 ```
 
+To paint the button with your own GLSL, use [Ripple Button Shader](/docs/components/ripple-button-shader).
+
+## Examples
+
+Tap anywhere on a button to start a ripple there. Press Enter or Space to start it in the center.
+
+### Arcade
+
+Collect a coin with each press. A diamond ripple spreads behind the score.
+
+<ComponentPreview name="ripple-button-arcade" compact />
+
 ## Props
 
-| Prop          | Type              | Default     | Description                            |
-| ------------- | ----------------- | ----------- | -------------------------------------- |
-| `children`    | `React.ReactNode` | `-`         | The content of the button.             |
-| `className`   | `string`          | `-`         | Additional class names for the button. |
-| `rippleColor` | `string`          | `"#ffffff"` | The color of the rippling waves.       |
-| `duration`    | `string`          | `"600ms"`   | The time span of one ripple.           |
+<PropsTable />
 
 ## Credits
 

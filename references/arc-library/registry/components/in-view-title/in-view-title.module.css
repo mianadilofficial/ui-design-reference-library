@@ -8,6 +8,6 @@
    Padding with matching negative margins keeps descenders and overhangs inside the masked box without changing layout. */
 .wipe { padding: .1em .12em .22em; margin: -.1em -.12em -.22em; mask-image: linear-gradient(90deg, #000 44%, transparent 56%); mask-size: 230% 100%; mask-repeat: no-repeat; mask-position: var(--wipe, 0%) 0; }
 /* Server rendered titles start hidden. If scripts have not taken over after 2.4s, show them anyway; the class is removed on hydration. */
-.pending .part { animation: settle .4s var(--ease-enter) 2.4s forwards; }
+.pending .part { animation: settle var(--duration-standard) var(--ease-enter) 2.4s forwards; }
 @keyframes settle { to { opacity: 1; transform: none; filter: none; --wipe: 0%; mask-image: none; } }
 @media (prefers-reduced-motion: reduce) { .part { opacity: 1 !important; transform: none !important; filter: none !important; mask-image: none !important; } .pending .part { animation: none; } }

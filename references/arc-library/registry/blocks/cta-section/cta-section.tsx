@@ -3,10 +3,11 @@
 import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion } from "motion/react";
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight02Icon, Tick02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { Button } from "@/registry/components/button/button";
 import SegmentedControl from "@/registry/components/segmented-control/segmented-control";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import { ctaCopy, ctaFaces, ctaSetup, type CtaAction } from "./cta-section-data";
 import styles from "./cta-section.module.css";
 
@@ -43,7 +44,7 @@ function Action({ action, variant, size = "lg", arrow }: { action: CtaAction; va
   const [confirmed, setConfirmed] = useState(false);
   if (action.href) {
     return <a className={styles.linkAction} data-variant={variant} data-size={size} href={action.href}>
-      {action.label}{arrow && <ArrowRight className={styles.arrow} size={16} strokeWidth={2} aria-hidden="true" />}
+      {action.label}{arrow && <Icon icon={ArrowRight02Icon} className={styles.arrow} />}
     </a>;
   }
   const simulated = !action.onClick;
@@ -55,8 +56,8 @@ function Action({ action, variant, size = "lg", arrow }: { action: CtaAction; va
     onClick={() => { if (action.onClick) action.onClick(); else setConfirmed(value => !value); }}
   >
     {confirmed
-      ? <><Check size={16} strokeWidth={2.25} aria-hidden="true" />{action.confirmedLabel ?? action.label}</>
-      : <>{action.label}{arrow && <ArrowRight className={styles.arrow} size={16} strokeWidth={2} aria-hidden="true" />}</>}
+      ? <><Icon icon={Tick02Icon} />{action.confirmedLabel ?? action.label}</>
+      : <>{action.label}{arrow && <Icon icon={ArrowRight02Icon} className={styles.arrow} />}</>}
   </Button>;
 }
 
@@ -70,13 +71,13 @@ function SetupVisual({ reduced }: { reduced: boolean }) {
 
   useEffect(() => {
     if (!inView || reduced) return;
-    const timers = ctaSetup.steps.map((_, index) => window.setTimeout(() => setStep(index + 1), 520 + index * 620));
+    const timers = ctaSetup.steps.map((_, index) => window.setTimeout(() => setStep(index + 1), (index + 1) * motionTokens.duration.considered * 1000));
     return () => timers.forEach(window.clearTimeout);
   }, [inView, reduced]);
 
   return <div ref={ref} className={styles.setup} aria-hidden="true" data-done={shown === total ? "" : undefined}>
     <div className={styles.setupHead}>
-      <span className={styles.workspaceMark}>{ctaSetup.workspace.charAt(0)}</span>
+      <span className={styles.workspaceMark}><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true"><path d="M2 19 10 4h5L7 19zm8 0 6.5-12L23 19h-5l-1.5-3-1.5 3z" /></svg></span>
       <span className={styles.setupTitle}>{ctaSetup.workspace}</span>
       <span className={styles.setupStatus}>
         <span data-shown={shown < total ? "" : undefined}>Setting up</span>
@@ -88,11 +89,11 @@ function SetupVisual({ reduced }: { reduced: boolean }) {
       {ctaSetup.steps.map((label, index) => {
         const done = index < shown;
         return <li key={label} className={styles.step} data-done={done ? "" : undefined} data-active={index === shown ? "" : undefined}>
-          <span className={styles.stepMark}><Check size={12} strokeWidth={2.75} /></span>
+          <span className={styles.stepMark}><Icon icon={Tick02Icon} size={14} /></span>
           <span className={styles.stepLabel}>{label}</span>
           {index === total - 1 && <span className={styles.stepFaces}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {ctaSetup.faces.map((src, face) => <img key={src} src={src} alt="" width={22} height={22} style={{ transitionDelay: `${face * 60}ms` }} />)}
+            {ctaSetup.faces.map(src => <img key={src} src={src} alt="" width={24} height={24} />)}
           </span>}
         </li>;
       })}
@@ -104,7 +105,7 @@ function Faces({ faces }: { faces: string[] }) {
   if (!faces.length) return null;
   return <span className={styles.faces} aria-hidden="true">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {faces.slice(0, 4).map(src => <img key={src} src={src} alt="" width={26} height={26} />)}
+    {faces.slice(0, 4).map(src => <img key={src} src={src} alt="" width={24} height={24} />)}
   </span>;
 }
 
@@ -150,9 +151,9 @@ export const CtaSection = forwardRef<HTMLElement, CtaSectionProps>(function CtaS
             </p>
             <div className={styles.bannerActions}>
               <Action action={primary} variant="primary" size="sm" arrow />
-              {onDismiss !== undefined && <button type="button" className={styles.dismiss} aria-label="Dismiss" onClick={() => setOpen(false)}>
-                <X size={16} strokeWidth={1.75} aria-hidden="true" />
-              </button>}
+              {onDismiss !== undefined && <Button variant="ghost" size="sm" type="button" className={styles.dismiss} aria-label="Dismiss" onClick={() => setOpen(false)}>
+                <Icon icon={Cancel01Icon} />
+              </Button>}
             </div>
           </div></div>
         </motion.div>}
@@ -168,7 +169,7 @@ export const CtaSection = forwardRef<HTMLElement, CtaSectionProps>(function CtaS
           <h2 id={`${id}-title`} className={styles.title}>{heading}</h2>
           <p className={styles.description}>{text}</p>
           {list.length > 0 && <ul className={styles.points}>
-            {list.map(point => <li key={point}><Check size={16} strokeWidth={2} aria-hidden="true" />{point}</li>)}
+            {list.map(point => <li key={point}><Icon icon={Tick02Icon} />{point}</li>)}
           </ul>}
           <div className={styles.actions}>
             <Action action={primary} variant="primary" arrow />

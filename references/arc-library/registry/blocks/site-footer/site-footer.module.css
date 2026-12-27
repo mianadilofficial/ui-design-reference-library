@@ -40,9 +40,6 @@
 .inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
 .copyright { color: var(--text-muted); font-size: var(--text-sm); }
 .status { display: inline-flex; align-items: center; gap: var(--space-2); border: 0; padding: 2px 0; background: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); text-decoration: none; cursor: pointer; }
-.statusDot { --tone: var(--success); width: 7px; height: 7px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone) 18%, transparent); }
-.status[data-tone="warning"] .statusDot { --tone: var(--warning); }
-.status[data-tone="danger"] .statusDot { --tone: var(--danger); }
 @media (hover: hover) and (pointer: fine) { .status:hover { color: var(--foreground); } }
 
 /* Minimal: two quiet rows. */
@@ -73,3 +70,7 @@
 @media (prefers-reduced-motion: reduce) {
   .link, .external, .newsletterRow { transition: none; }
 }
+
+:root .footer .link, :root .footer .brand, :root .footer .status { min-height: 24px; padding: 0; font-size: var(--v2-text-body); border-radius: 8px; }
+:root .footer .link:hover { color: var(--link-accent); }
+:root .footer .newsletterButton { min-width: 120px; border-radius: max(8px, calc(var(--radius-control) - 3px)); }

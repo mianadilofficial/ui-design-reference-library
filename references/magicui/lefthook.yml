@@ -1,33 +1,47 @@
+# Hooks fix and stage what you commit. CI runs the same checks on the whole repo.
 pre-commit:
-  parallel: true
-  commands:
-    build:registry:
-      glob: "**/registry/**/*.{ts,tsx}"
-      # Same regeneration-only command as the root build:registry script and
-      # CI's registry-drift job. Stage generated artifacts by explicit path —
-      # never `git add --all`. CI's registry-drift job checks these same paths.
+  # Check for unstaged inputs before lint and format edit them. Generate last
+  # so the registry copies the formatted source.
+  piped: true
+  jobs:
+    - name: registry-inputs
+      glob: &registry-inputs
+        - "apps/www/registry/*.{ts,tsx}"
+        - "apps/www/content/docs/components/*.mdx"
+        - "apps/www/config/site.ts"
+        - "apps/www/lib/prop-reference.ts"
+        - "apps/www/scripts/*{registry,props}*"
+      run: >
+        git diff --quiet -- apps/www/registry ":!apps/www/registry/__index__.tsx"
+        apps/www/content/docs/components apps/www/config/site.ts
+        apps/www/lib/prop-reference.ts "apps/www/scripts/*registry*" "apps/www/scripts/*props*" ||
+        { echo "Stage or stash your other registry and docs edits, then commit again."; exit 1; }
+
+    - name: lint
+      glob: "*.{js,ts,cjs,mjs,cts,mts,jsx,tsx}"
+      run: node_modules/.bin/oxlint --fix --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+    - name: format
+      glob: "*.{js,ts,cjs,mjs,cts,mts,jsx,tsx,json,jsonc,css,md,mdx,yml,yaml}"
+      run: node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+    - name: registry
+      glob: *registry-inputs
       run: >
         pnpm --filter=www build:registry &&
         git add registry.json apps/www/registry.json apps/www/registry/__index__.tsx
-        apps/www/public/registry.json apps/www/public/r
+        apps/www/registry/registry-examples.ts
+        apps/www/public/registry.json apps/www/public/r apps/www/public/component-props.json
         apps/www/public/llms.txt apps/www/public/llms-full.txt
-    lint:fix:
-      root: "apps/www/"
-      glob: "*.{js,ts,cjs,mjs,jsx,tsx}"
-      run: pnpm exec eslint --fix --no-warn-ignored {staged_files}
-      stage_fixed: true
-    format:fix:
-      root: "apps/www/"
-      glob: "*.{js,ts,cjs,mjs,jsx,tsx,json,jsonc,mdx}"
-      run: pnpm exec prettier --log-level silent --write --cache {staged_files}
-      stage_fixed: true
 
 pre-push:
-  commands:
-    typecheck:
+  jobs:
+    - name: typecheck
       run: pnpm typecheck
 
 commit-msg:
-  commands:
-    "lint commit message":
-      run: npx --no -- commitlint --edit "$1"
+  jobs:
+    - name: commitlint
+      run: node_modules/.bin/commitlint --edit {1}

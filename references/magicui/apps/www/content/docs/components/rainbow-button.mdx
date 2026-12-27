@@ -28,6 +28,8 @@ npx shadcn@latest add @magicui/rainbow-button
 
 <Steps>
 
+<InstallDependencies />
+
 <Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="rainbow-button" />
@@ -75,9 +77,35 @@ Add the following animations to your global CSS file.
 
 ## Examples
 
+If you copy an example, change the `RainbowButton` import to `@/components/ui/rainbow-button` or the path where you installed it.
+
 ### Outline Variant
 
 <ComponentPreview name="rainbow-button-demo-2" />
+
+### Intelligence
+
+<ComponentPreview name="rainbow-button-intelligence" compact />
+
+### Dispersion
+
+<ComponentPreview name="rainbow-button-dispersion" compact />
+
+### Oil slick
+
+<ComponentPreview name="rainbow-button-oil-slick" compact />
+
+### Fluted glass
+
+<ComponentPreview name="rainbow-button-fluted" compact />
+
+### Grain mesh
+
+<ComponentPreview name="rainbow-button-mesh" compact />
+
+### Projection
+
+<ComponentPreview name="rainbow-button-projection" compact />
 
 ## Usage
 
@@ -91,9 +119,4 @@ import { RainbowButton } from "@/components/ui/rainbow-button"
 
 ## Props
 
-| Prop        | Type                                  | Default     | Description                                         |
-| ----------- | ------------------------------------- | ----------- | --------------------------------------------------- |
-| `children`  | `React.ReactNode`                     | `-`         | The content to be displayed inside the button.      |
-| `className` | `string`                              | `-`         | Additional CSS classes to be applied to the button. |
-| `variant`   | `"default" \| "outline"`              | `"default"` | The variant of the button.                          |
-| `size`      | `"default" \| "sm" \| "lg" \| "icon"` | `"default"` | The size of the button.                             |
+<PropsTable />

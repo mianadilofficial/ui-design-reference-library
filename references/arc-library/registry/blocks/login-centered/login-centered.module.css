@@ -15,8 +15,6 @@
 .switch { display: inline-flex; min-width: 0; align-items: center; gap: var(--space-1); margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); white-space: nowrap; }
 .switchPrompt { position: relative; display: inline-grid; justify-items: end; }
 .switchPrompt > span, .switchButton > span { grid-area: 1 / 1; }
-.switchButton { position: relative; display: inline-grid; min-height: var(--control-height-sm); align-items: center; justify-items: center; border: 0; border-radius: var(--radius-pill); padding: 0 var(--space-3); background: none; color: var(--foreground); font: inherit; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard); }
-.switchButton:active { background: var(--surface-muted); }
 
 .stage { display: grid; min-width: 0; place-items: center; padding: var(--space-6) var(--space-4); }
 .card { width: min(100%, 420px); min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-surface); background: var(--surface); box-shadow: var(--shadow-resting); }
@@ -42,10 +40,6 @@
 .sso { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .sso .ssoButton { min-width: 0; padding-inline: var(--space-2); }
 
-.textButton { position: relative; display: inline-flex; min-height: var(--control-height-sm); align-items: center; justify-self: center; gap: var(--space-2); margin: var(--space-4) 0 calc(var(--space-2) * -1); border: 0; border-radius: var(--radius-pill); padding: 0 var(--space-3); background: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); font-weight: 500; line-height: var(--leading-body); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
-.textButton:active:not([aria-disabled="true"]) { color: var(--foreground); background: var(--surface-muted); }
-.textButton[aria-disabled="true"] { color: var(--text-muted); font-weight: 400; cursor: default; }
-.inlineButton { border: 0; border-radius: 4px; padding: 0; background: none; color: var(--foreground); font: inherit; font-weight: 500; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; cursor: pointer; transition: text-decoration-color var(--duration-fast) var(--ease-standard); }
 .resendLabel { display: inline-flex; align-items: baseline; gap: .3em; white-space: nowrap; }
 .time { display: inline-flex; font-variant-numeric: tabular-nums; }
 .timeColumn { position: relative; display: inline-flex; justify-content: center; }
@@ -66,9 +60,6 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (hover: hover) and (pointer: fine) {
-  .switchButton:hover { background: var(--surface-muted); }
-  .textButton:not([aria-disabled="true"]):hover { color: var(--foreground); background: var(--surface-muted); }
-  .inlineButton:hover { text-decoration-color: currentColor; }
   .legal a:hover { color: var(--foreground); background: var(--surface-muted); }
 }
 
@@ -83,11 +74,27 @@
   .step { padding-inline: var(--space-5); }
   .heading h2 { font-size: var(--text-2xl); }
   .sso .ssoButton { gap: 6px; padding-inline: var(--space-1); font-size: var(--text-xs); }
-  .switchButton { padding-inline: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .switchButton, .textButton, .inlineButton, .legal a { transition: none; }
   .ring, .axis { transform: none; }
 }
 /* The product mark takes the accent: the one spot of color before a person signs in. */
 .mark svg { color: var(--accent); }
+
+.textButton { justify-self: center; }
+
+:root .heading h2 { font-size: var(--v2-text-title); line-height: 1.3; }
+:root .heading p { font-size: var(--v2-text-body); }
+:root .ssoButton { min-width: 0; }
+
+.step, .form { grid-template-columns: minmax(0, 1fr); }
+.form > div { min-width: 0; }
+@media (max-width: 360px) {
+  .sso .ssoButton { padding-inline: var(--space-1); }
+}
+
+.codeField { grid-template-columns: minmax(0, 1fr); }
+
+@media (pointer: coarse) {
+  :root :is(.wide, .ssoButton) { min-height: 44px; }
+}

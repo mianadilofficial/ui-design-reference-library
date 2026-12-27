@@ -10,6 +10,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const DEFAULT_IMAGE = '/og.jpg';
 
+// Keep the prerendered headline paintable without a blocking stylesheet request, and
+// let it load ahead of the scripts that hydrate it. Other pages still share the cacheable
+// Vite assets, including on repeated runs.
+const prioritizeHomePaint = html =>
+  html
+    .replace(/<link rel="stylesheet" crossorigin href="(\/assets\/[\w-]+\.css)">/g, (_, href) => {
+      const css = fs.readFileSync(path.join(DIST, href), 'utf8');
+      return `<style data-rb-entry="${href}">${css}</style>`;
+    })
+    .replace(/<(script type="module"|link rel="modulepreload") crossorigin /g, '<$1 crossorigin fetchpriority="low" ');
+
 const setTag = (html, attribute, key, value) => {
   const pattern = new RegExp(`(<meta\\s+${attribute}="${key}"\\s+content=")[^"]*(")`);
   if (!pattern.test(html)) throw new Error(`dist/index.html has no <meta ${attribute}="${key}">`);
@@ -61,7 +72,10 @@ const renderPage = (template, page, style) => {
 const main = () => {
   const indexFile = path.join(DIST, 'index.html');
   if (!fs.existsSync(indexFile)) throw new Error('Run vite build before generating static pages.');
-  const template = fs.readFileSync(indexFile, 'utf8');
+  const template = fs
+    .readFileSync(indexFile, 'utf8')
+    .replace(/<style data-rb-entry="([^"]+)">[\s\S]*?<\/style>/g, '<link rel="stylesheet" crossorigin href="$1">')
+    .replace(/ crossorigin fetchpriority="low" /g, ' crossorigin ');
   const style = fs.readFileSync(path.join(ROOT, 'src/css/prerender.css'), 'utf8');
   const pages = getSeoRoutes();
   const routes = [
@@ -85,7 +99,8 @@ const main = () => {
     seen.add(page.path);
     const file = path.join(DIST, getRouteFile(page.path));
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, renderPage(template, page, style));
+    const html = renderPage(template, page, style);
+    fs.writeFileSync(file, page.kind === 'home' ? prioritizeHomePaint(html) : html);
   }
   const redirects = fs.readFileSync(path.join(ROOT, 'public/_redirects'), 'utf8').trim();
   const aliases = getSeoRedirects(pages)

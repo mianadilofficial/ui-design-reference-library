@@ -25,3 +25,6 @@
 .root[data-disabled] { opacity: .5; }
 .root[data-disabled] .control, .root[data-disabled] .thumb { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .guide { transition: none; } .guide { transform: none; } }
+
+:root .readout { color: var(--link-accent); font-weight: 500; }
+:root .guide { background: var(--accent); }

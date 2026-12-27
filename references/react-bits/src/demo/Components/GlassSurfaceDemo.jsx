@@ -1,22 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box } from '@chakra-ui/react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  FavouriteIcon,
-  Home01Icon,
-  NextIcon,
-  PauseIcon,
-  PreviousIcon,
-  Search01Icon,
-  UserIcon
-} from '@hugeicons/core-free-icons';
 
 import { CodeTab, PreviewTab, TabsLayout } from '../../components/common/TabsLayout';
 import Customize from '../../components/common/Preview/Customize';
 import CodeExample from '../../components/code/CodeExample';
 import PropTable from '../../components/common/Preview/PropTable';
-import PreviewSelect from '../../components/common/Preview/PreviewSelect';
+import PreviewColorPickerCustom from '../../components/common/Preview/PreviewColorPickerCustom';
 import PreviewSlider from '../../components/common/Preview/PreviewSlider';
+import PreviewSwitch from '../../components/common/Preview/PreviewSwitch';
 
 import useComponentProps from '../../hooks/useComponentProps';
 import useReducedMotion from '../../hooks/useReducedMotion';
@@ -24,575 +15,429 @@ import { ComponentPropsProvider } from '../../components/context/ComponentPropsC
 import { useColorModeValue } from '../../components/setup/color-mode';
 
 import { glassSurface } from '../../constants/code/Components/glassSurfaceCode';
-import GlassSurface from '../../content/Components/GlassSurface/GlassSurface';
-import logo from '../../assets/logos/react-bits-logo-small.svg';
 
-const DRIFT = [24, 16];
+import ActionSheet from './glass-surface/ActionSheet';
+import Alert from './glass-surface/Alert';
+import Buttons from './glass-surface/Buttons';
+import Controls from './glass-surface/Controls';
+import DatePicker from './glass-surface/DatePicker';
+import Display from './glass-surface/Display';
+import EditMenu from './glass-surface/EditMenu';
+import Menu from './glass-surface/Menu';
+import Picker from './glass-surface/Picker';
+import Player from './glass-surface/Player';
+import Presets from './glass-surface/Presets';
+import Range from './glass-surface/Range';
+import SegmentBar from './glass-surface/SegmentBar';
+import Select from './glass-surface/Select';
+import Sheet from './glass-surface/Sheet';
+import TabBar from './glass-surface/TabBar';
+import Toggle from './glass-surface/Toggle';
+import Toolbar from './glass-surface/Toolbar';
+import './glass-surface/scenes.css';
 
 const LOOK = {
-  borderWidth: 0.07,
-  brightness: 50,
-  opacity: 0.93,
-  blur: 11,
-  displace: 0.5,
-  backgroundOpacity: 0.1,
+  borderRadius: 40,
+  tint: 'auto',
+  tintOpacity: 0.7,
+  frost: 10,
+  refraction: 1,
+  depth: 20,
+  zoom: 1,
+  dispersion: 0,
+  shine: 1,
+  lightAngle: 0,
+  shadow: 0.5,
   saturation: 1,
-  distortionScale: -180,
-  redOffset: 0,
-  greenOffset: 10,
-  blueOffset: 20
-};
-
-const DEFAULT_PROPS = {
-  preset: 'tabs',
-  width: 320,
-  height: 76,
-  borderRadius: 38,
-  ...LOOK,
-  refraction: true,
-  renderer: 'auto'
+  brightness: 1,
+  elasticity: 1,
+  merge: 0,
+  followPointer: false
 };
 
 const PRESETS = {
-  tabs: { ...LOOK, width: 320, height: 76, borderRadius: 38 },
-  lens: { ...LOOK, width: 200, height: 200, borderRadius: 100, borderWidth: 0.12, distortionScale: -240 },
-  player: { ...LOOK, width: 260, height: 96, borderRadius: 30 },
-  prism: {
-    ...LOOK,
-    width: 320,
-    height: 76,
-    borderRadius: 38,
-    distortionScale: -220,
-    redOffset: 0,
-    greenOffset: 28,
-    blueOffset: 56
-  },
-  frost: { ...LOOK, width: 320, height: 76, borderRadius: 38, displace: 3, backgroundOpacity: 0.28 },
-  logo: { ...LOOK, width: 280, height: 280, borderRadius: 38 }
+  tabs: { ...LOOK, merge: 3 },
+  buttons: { ...LOOK, borderRadius: 25 },
+  toolbar: { ...LOOK, merge: 10 },
+  segments: LOOK,
+  switch: LOOK,
+  slider: LOOK,
+  menu: { ...LOOK, merge: 20 },
+  controls: { ...LOOK, tint: '#ffffff', tintOpacity: 0.04, frost: 16, saturation: 1.45, brightness: 1.1 },
+  display: { ...LOOK, borderRadius: 34 },
+  player: { ...LOOK, borderRadius: 24, tintOpacity: 0, frost: 14, depth: 11, shine: 0.6 },
+  picker: { ...LOOK, borderRadius: 44 },
+  select: { ...LOOK, merge: 20 },
+  alert: { ...LOOK, borderRadius: 34 },
+  action: { ...LOOK, borderRadius: 34 },
+  sheet: { ...LOOK, borderRadius: 38 },
+  edit: LOOK,
+  date: { ...LOOK, borderRadius: 28 }
 };
 
-const RENDERER_OPTIONS = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'svg', label: 'SVG' },
-  { value: 'mirror', label: 'Mirror' },
-  { value: 'webgl', label: 'WebGL' },
-  { value: 'frosted', label: 'Frosted' }
-];
+const DEFAULT_PROPS = { preset: 'tabs', ...PRESETS.tabs, showFps: true };
+
+const SCENES = {
+  tabs: TabBar,
+  buttons: Buttons,
+  toolbar: Toolbar,
+  segments: SegmentBar,
+  switch: Toggle,
+  slider: Range,
+  menu: Menu,
+  controls: Controls,
+  display: Display,
+  player: Player,
+  picker: Picker,
+  select: Select,
+  alert: Alert,
+  action: ActionSheet,
+  sheet: Sheet,
+  edit: EditMenu,
+  date: DatePicker
+};
 
 const PRESET_OPTIONS = [
   { value: 'tabs', label: 'Tab Bar' },
-  { value: 'lens', label: 'Lens' },
-  { value: 'player', label: 'Player' },
-  { value: 'prism', label: 'Prism' },
-  { value: 'frost', label: 'Frost' },
-  { value: 'logo', label: 'Logo' }
+  { value: 'toolbar', label: 'Toolbar' },
+  { value: 'buttons', label: 'Buttons' },
+  { value: 'segments', label: 'Segmented Control' },
+  { value: 'switch', label: 'Switch' },
+  { value: 'slider', label: 'Slider' },
+  { value: 'select', label: 'Select' },
+  { value: 'menu', label: 'Menu' },
+  { value: 'edit', label: 'Edit Menu' },
+  { value: 'alert', label: 'Alert' },
+  { value: 'action', label: 'Action Sheet' },
+  { value: 'sheet', label: 'Sheet' },
+  { value: 'date', label: 'Date Picker' },
+  { value: 'picker', label: 'Time Picker' },
+  { value: 'controls', label: 'Control Center' },
+  { value: 'display', label: 'Display' },
+  { value: 'player', label: 'Player' }
 ];
 
-const CONTENT = {
-  tabs: [Home01Icon, Search01Icon, FavouriteIcon, UserIcon],
-  prism: [Home01Icon, Search01Icon, FavouriteIcon, UserIcon],
-  frost: [Home01Icon, Search01Icon, FavouriteIcon, UserIcon],
-  player: [PreviousIcon, PauseIcon, NextIcon],
-  lens: [],
-  logo: []
-};
+const SLIDERS = [
+  { name: 'tintOpacity', title: 'Tint Opacity', min: 0, max: 1, step: 0.01 },
+  { name: 'frost', title: 'Frost', min: 0, max: 30, step: 0.5 },
+  { name: 'refraction', title: 'Refraction', min: 0, max: 2, step: 0.05 },
+  { name: 'depth', title: 'Depth', min: 4, max: 60, step: 1, valueUnit: 'px' },
+  { name: 'zoom', title: 'Zoom', min: 0.8, max: 2, step: 0.05 },
+  { name: 'dispersion', title: 'Dispersion', min: 0, max: 1, step: 0.05, hidden: ['controls', 'player'] },
+  { name: 'shine', title: 'Shine', min: 0, max: 4, step: 0.05 },
+  { name: 'lightAngle', title: 'Light Angle', min: 0, max: 180, step: 1, valueUnit: '°' },
+  { name: 'shadow', title: 'Shadow', min: 0, max: 1, step: 0.05 },
+  { name: 'saturation', title: 'Saturation', min: 0, max: 2, step: 0.05 },
+  { name: 'elasticity', title: 'Elasticity', min: 0, max: 2, step: 0.05, hidden: ['picker', 'sheet'] },
+  {
+    name: 'brightness',
+    title: 'Brightness',
+    min: 0.4,
+    max: 1.6,
+    step: 0.05,
+    scenes: ['display', 'select', 'buttons', 'toolbar', 'menu', 'alert', 'action', 'date']
+  },
+  {
+    name: 'borderRadius',
+    title: 'Border Radius',
+    min: 0,
+    max: 50,
+    step: 1,
+    valueUnit: 'px',
+    scenes: ['display', 'player', 'picker', 'buttons', 'alert', 'action', 'sheet', 'date']
+  },
+  {
+    name: 'merge',
+    title: 'Merge',
+    min: 0,
+    max: 40,
+    step: 1,
+    valueUnit: 'px',
+    scenes: ['tabs', 'controls', 'select', 'buttons', 'toolbar', 'menu']
+  }
+];
 
 const propData = [
-  { name: 'children', type: 'ReactNode', default: '-', description: 'Content shown on the glass.' },
+  {
+    name: 'children',
+    type: 'ReactNode',
+    default: '-',
+    description:
+      'Content shown on the glass. In a GlassLens, a copy of the items in their selected look, which only shows inside the lens.'
+  },
   {
     name: 'width',
     type: 'number | string',
     default: '200',
-    description: "Width in px, or any CSS value like '100%'."
+    description:
+      "Width in px, or any CSS value like '100%'. On a GlassLens it is a number, and tabs and segments take the size of their items."
   },
   {
     name: 'height',
     type: 'number | string',
     default: '80',
-    description: "Height in px, or any CSS value like '100vh'."
+    description: "Height in px, or any CSS value like 'auto'. A number on a GlassLens."
   },
-  { name: 'borderRadius', type: 'number', default: '20', description: 'Corner radius in px. Not used with a shape.' },
+  { name: 'borderRadius', type: 'number', default: '28', description: 'Corner radius in px. Not used with a shape.' },
   {
     name: 'shape',
     type: 'string',
     default: '-',
     description:
-      'URL of an SVG or transparent PNG that gives the glass its outline, fitted inside the width and height. Files from another origin need CORS headers.'
+      'URL of an SVG or transparent PNG that gives the glass its outline, fitted inside the width and height. Files from another origin need CORS headers. Not available inside a GlassGroup.'
   },
   {
     name: 'refraction',
+    type: 'number',
+    default: '1',
+    description: 'How strongly the curved edge bends what is behind it. 1 is the natural amount, 0 turns it off.'
+  },
+  {
+    name: 'depth',
+    type: 'number',
+    default: '20',
+    description:
+      'How wide the curved edge can get, in px. Small pieces get a thinner edge. Inside a GlassGroup, set it on the group.'
+  },
+  {
+    name: 'zoom',
+    type: 'number',
+    default: '1',
+    description: 'Magnifies what is seen through the glass. Values below 1 show more of it.'
+  },
+  {
+    name: 'dispersion',
+    type: 'number',
+    default: '0',
+    description:
+      'Splits the bent light into colored fringes, from 0 to 1. Strong frost hides them. Inside a GlassGroup, set it on the group.'
+  },
+  {
+    name: 'frost',
+    type: 'number',
+    default: '10',
+    description:
+      'How strongly the glass blurs what is behind it. 0 is clear and 10 is the natural amount, which blurs large tinted pieces and leaves small or clear ones sharp. Above 10 everything blurs more.'
+  },
+  {
+    name: 'tint',
+    type: 'string',
+    default: "'auto'",
+    description:
+      "Color mixed into the glass. 'auto' picks light or dark glass to suit what is behind it. With adaptive off it follows the text color around the glass instead. On a GlassLens, the color of the lens at rest."
+  },
+  {
+    name: 'tintOpacity',
+    type: 'number',
+    default: '0.7',
+    description:
+      'Strength of the tint, from 0 to 1. Around 0.1 looks like clear glass, 0.7 keeps text readable over anything.'
+  },
+  {
+    name: 'saturation',
+    type: 'number',
+    default: '1',
+    description: 'Color strength of what is seen through the glass. 1 is the natural amount.'
+  },
+  { name: 'brightness', type: 'number', default: '1', description: 'Brightness of what is seen through the glass.' },
+  {
+    name: 'shine',
+    type: 'number',
+    default: '1',
+    description: 'Brightness of the light along the rim and just inside it. Above 1 only the glow inside keeps growing.'
+  },
+  {
+    name: 'lightAngle',
+    type: 'number',
+    default: '0',
+    description:
+      'Direction of the light in degrees clockwise from the top. The opposite edge lights up too, so 0 and 180 look the same.'
+  },
+  {
+    name: 'shadow',
+    type: 'number',
+    default: '0.5',
+    description:
+      'Strength of the shadow under the glass, from 0 to 1. At 0.5 small and clear pieces have almost none, higher values give every piece one.'
+  },
+  {
+    name: 'elasticity',
+    type: 'number',
+    default: '1',
+    description:
+      'How much the glass stretches when it is pressed, pulled or moved. 1 is the natural amount, 0 turns it off.'
+  },
+  {
+    name: 'interactive',
     type: 'boolean',
     default: 'true',
     description:
-      'Bends what is behind the glass at its edges. Set it to false to use the frosted glass look everywhere.'
+      'Lets the glass light up and stretch while it is pressed. The content gets --glass-press, from 0 to 1, to react to it.'
   },
   {
-    name: 'renderer',
-    type: "'auto' | 'svg' | 'mirror' | 'webgl'",
-    default: "'auto'",
-    description:
-      'How the glass bends light. Auto uses SVG backdrop filters in Chromium. Safari and Firefox cannot run those, so there the glass bends a live copy of whatever is behind it, and uses WebGL when the backdrop is a video or canvas. Mirror forces the live copy in every browser. WebGL forces the WebGL glass whenever the backdrop is an image, video or canvas.'
+    name: 'followPointer',
+    type: 'boolean',
+    default: 'false',
+    description: 'Turns the light on the rim toward a nearby cursor.'
   },
+  {
+    name: 'adaptive',
+    type: 'boolean',
+    default: 'true',
+    description: 'Switches the content between dark and light text to suit what is behind the glass.'
+  },
+  {
+    name: 'intro',
+    type: 'boolean',
+    default: 'true',
+    description:
+      'Eases the glass and its content in on mount. Turn it off to show the content before the glass is ready.'
+  },
+  { name: 'introDelay', type: 'number', default: '0', description: 'Seconds to wait before the intro starts.' },
   {
     name: 'backdrop',
     type: 'RefObject<HTMLElement>',
     default: '-',
     description:
-      'What sits behind the glass, used in Safari and Firefox. Leave it out and the glass picks the nearest container with a background or media behind it. Pass a container to choose what gets copied, or a video or canvas to bend it with WebGL. WebGL needs CORS headers for media from another origin.'
+      'Limits what the glass bends to one container. Without it, the glass sees the whole page. Inside a GlassGroup, set it on the group. A WebGL canvas that draws only once needs preserveDrawingBuffer to show through.'
   },
   {
-    name: 'distortionScale',
+    name: 'cutout',
+    type: 'boolean',
+    default: 'false',
+    description:
+      'For glass inside other glass, like the pill in a tab bar. Looks straight through the outer glass to the page behind it. Has no effect inside a GlassGroup.'
+  },
+  {
+    name: 'bare',
+    type: 'boolean',
+    default: 'false',
+    description: 'Draws no glass of its own. For a control that sits on another surface and only needs a GlassLens.'
+  },
+  {
+    name: 'merge',
     type: 'number',
-    default: '-180',
-    description: 'How strongly the edge bends what is behind it. Negative values pull the view inward.'
+    default: '16',
+    description:
+      'For GlassGroup, a wrapper that draws up to 16 glass pieces as one and melts them together as they get close. Sets how far apart they start to join, in px. Inside a group, set refraction, frost, zoom, light and color props on the group, and size, tint and elasticity on each piece.'
   },
   {
-    name: 'borderWidth',
+    name: 'showFps',
+    type: 'boolean',
+    default: 'false',
+    description:
+      "Shows the page's live frame rate in the top left corner of the backdrop, or of the page without one. Inside a GlassGroup, set it on the group. Useful while you build, best left off on a live site."
+  },
+  {
+    name: 'control',
+    type: "'tabs' | 'segments' | 'slider' | 'switch'",
+    default: "'tabs'",
+    description:
+      'For GlassLens, the selection that turns into clear glass while you hold or drag it. Place it inside a GlassSurface, after the items it moves over. Sets which iOS control it behaves like.'
+  },
+  {
+    name: 'value',
     type: 'number',
-    default: '0.07',
-    description: 'Width of the bending edge, as a fraction of the shorter side.'
+    default: '-',
+    description:
+      'For GlassLens. The selected item in tabs and segments, 0 or 1 in a switch, and anything from 0 to 1 in a slider. A slider also sets --glass-fill on its content, the length of the filled track.'
   },
   {
-    name: 'blur',
-    type: 'number',
-    default: '11',
-    description: 'Softness of the transition from the bending edge to the calm center, in px.'
+    name: 'onChange',
+    type: '(value: number) => void',
+    default: '-',
+    description: 'For GlassLens. Called with the new value when an item is picked and while a slider moves.'
   },
   {
-    name: 'brightness',
-    type: 'number',
-    default: '50',
-    description: 'Brightness of the calm center, in %. 50 leaves it undistorted.'
-  },
-  {
-    name: 'opacity',
-    type: 'number',
-    default: '0.93',
-    description: 'How strongly the calm center holds the view still, from 0 to 1.'
-  },
-  {
-    name: 'displace',
+    name: 'inset',
     type: 'number',
     default: '0',
-    description: 'Blurs the light coming through the glass, for a frosted look.'
+    description: 'For GlassLens. Space between a knob and the ends of its track, in px.'
   },
   {
-    name: 'redOffset',
-    type: 'number',
-    default: '0',
-    description: 'Extra bending for the red channel. Different offsets split light into colored fringes.'
-  },
-  { name: 'greenOffset', type: 'number', default: '10', description: 'Extra bending for the green channel.' },
-  { name: 'blueOffset', type: 'number', default: '20', description: 'Extra bending for the blue channel.' },
-  {
-    name: 'backgroundOpacity',
-    type: 'number',
-    default: '0',
-    description: 'Opacity of a soft frosted tint over the glass, from 0 to 1.'
-  },
-  { name: 'saturation', type: 'number', default: '1', description: 'Saturation of what is seen through the glass.' },
-  {
-    name: 'xChannel',
-    type: "'R' | 'G' | 'B'",
-    default: "'R'",
-    description: 'Channel of the displacement map that moves pixels sideways.'
-  },
-  {
-    name: 'yChannel',
-    type: "'R' | 'G' | 'B'",
-    default: "'G'",
-    description: 'Channel of the displacement map that moves pixels up and down.'
-  },
-  {
-    name: 'mixBlendMode',
-    type: 'BlendMode',
-    default: "'difference'",
-    description: 'How the two edge gradients of the displacement map are combined.'
+    name: 'vibrant',
+    type: 'boolean',
+    default: 'false',
+    description: 'For GlassLens. Blends its children with the glass behind them, like the tinted tab on iOS.'
   },
   { name: 'className', type: 'string', default: "''", description: 'Extra class names for the glass.' },
-  { name: 'style', type: 'CSSProperties', default: '{}', description: 'Inline styles for the glass.' }
+  { name: 'style', type: 'CSSProperties', default: '-', description: 'Inline styles for the glass.' }
 ];
 
 const GlassSurfaceDemo = () => {
-  const { props, defaultProps, updateProp, updateProps, resetProps, hasChanges } = useComponentProps(DEFAULT_PROPS);
-  const { preset, ...settings } = props;
-  const reduced = useReducedMotion();
-  const theme = useColorModeValue('light', 'dark');
+  const { props, updateProp, updateProps, resetProps, hasChanges } = useComponentProps(DEFAULT_PROPS);
+  const light = useColorModeValue(true, false);
+  const still = useReducedMotion();
   const stageRef = useRef(null);
-  const backdropRef = useRef(null);
-  const glassRef = useRef(null);
-  const inputRef = useRef(null);
-  const offset = useRef({ x: 0, y: 0 });
-  const shown = useRef({ x: 0, y: 0 });
-  const drag = useRef(null);
-  const drift = useRef({ x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, time: 0, frame: 0 });
-  const [stageWidth, setStageWidth] = useState(0);
-  const [upload, setUpload] = useState(null);
+  const [width, setWidth] = useState(0);
 
-  const place = () => {
-    const stage = stageRef.current;
-    const glass = glassRef.current;
-    if (!stage || !glass) return;
-    const { x: driftX, y: driftY } = drift.current;
-    const ratio = window.devicePixelRatio || 1;
-    const limitX = Math.max(0, (stage.clientWidth - glass.offsetWidth) / 2 - 16);
-    const limitY = Math.max(0, (stage.clientHeight - glass.offsetHeight) / 2 - 16);
-    const leanX = driftX * DRIFT[0];
-    const leanY = driftY * DRIFT[1];
-    const grab = drag.current;
-    const x = Math.min(limitX, Math.max(-limitX, grab ? grab.pointerX - grab.x : offset.current.x + leanX));
-    const y = Math.min(limitY, Math.max(-limitY, grab ? grab.pointerY - grab.y : offset.current.y + leanY));
-    if (grab) offset.current = { x: x - leanX, y: y - leanY };
-    shown.current = { x, y };
-    glass.style.transform = `translate(${Math.round(x * ratio) / ratio}px, ${Math.round(y * ratio) / ratio}px)`;
-  };
-
-  const step = now => {
-    const state = drift.current;
-    const dt = Math.min(0.05, (now - state.time) / 1000);
-    state.time = now;
-    state.vx += (50 * (state.tx - state.x) - 14 * state.vx) * dt;
-    state.vy += (50 * (state.ty - state.y) - 14 * state.vy) * dt;
-    state.x += state.vx * dt;
-    state.y += state.vy * dt;
-    const resting =
-      Math.abs(state.tx - state.x) + Math.abs(state.ty - state.y) + Math.abs(state.vx) + Math.abs(state.vy) < 0.0005;
-    if (resting) {
-      state.x = state.tx;
-      state.y = state.ty;
-      state.vx = 0;
-      state.vy = 0;
-    }
-    place();
-    state.frame = resting ? 0 : requestAnimationFrame(step);
-  };
-
-  const wake = () => {
-    const state = drift.current;
-    if (state.frame) return;
-    state.time = performance.now();
-    state.frame = requestAnimationFrame(step);
-  };
+  const { preset: picked, showFps, merge, ...glass } = props;
+  const preset = SCENES[picked] ? picked : 'tabs';
+  const Scene = SCENES[preset];
 
   useEffect(() => {
-    place();
-  });
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    const state = drift.current;
-    if (reduced) Object.assign(state, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 });
-    if (!stage) return undefined;
-    const observer = new ResizeObserver(() => {
-      setStageWidth(stage.clientWidth);
-      place();
-    });
-    observer.observe(stage);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(state.frame);
-      state.frame = 0;
-    };
-  }, [reduced]);
-
-  useEffect(() => {
-    if (!upload) return undefined;
-    return () => URL.revokeObjectURL(upload.url);
-  }, [upload]);
-
-  const onStageMove = event => {
-    const stage = stageRef.current;
-    const grab = drag.current;
-    if (grab) {
-      grab.pointerX = event.clientX;
-      grab.pointerY = event.clientY;
-      place();
-    }
-    if (stage && !reduced) {
-      const rect = stage.getBoundingClientRect();
-      drift.current.tx = Math.min(1, Math.max(-1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
-      drift.current.ty = Math.min(1, Math.max(-1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
-      wake();
-    }
-  };
-
-  const onStageLeave = () => {
-    if (reduced) return;
-    drift.current.tx = 0;
-    drift.current.ty = 0;
-    wake();
-  };
-
-  const onPointerDown = event => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = {
-      x: event.clientX - shown.current.x,
-      y: event.clientY - shown.current.y,
-      pointerX: event.clientX,
-      pointerY: event.clientY
-    };
-    glassRef.current.style.cursor = 'grabbing';
-  };
-
-  const onPointerUp = () => {
-    drag.current = null;
-    if (glassRef.current) glassRef.current.style.cursor = 'grab';
-  };
-
-  const onFile = event => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setUpload({ url: URL.createObjectURL(file), name: file.name });
-  };
-
-  const applyPreset = value => {
-    const base = Object.fromEntries(Object.keys(DEFAULT_PROPS).map(name => [name, defaultProps[name]]));
-    updateProps({
-      ...base,
-      ...PRESETS[value],
-      refraction: settings.refraction,
-      renderer: settings.renderer,
-      preset: value
-    });
-  };
-
-  const resetAll = () => {
-    resetProps();
-    setUpload(null);
-  };
-
-  const icons = CONTENT[preset] ?? CONTENT.tabs;
-  const shape = preset === 'logo' ? upload?.url || logo : undefined;
+    const sizes = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    sizes.observe(stageRef.current);
+    return () => sizes.disconnect();
+  }, []);
 
   return (
     <ComponentPropsProvider
       props={props}
       defaultProps={DEFAULT_PROPS}
-      resetProps={resetAll}
+      resetProps={resetProps}
       hasChanges={hasChanges}
-      demoOnlyProps={['preset']}
+      demoOnlyProps={merge > 0 ? ['preset', 'showFps'] : ['preset', 'showFps', 'merge']}
     >
       <TabsLayout>
         <PreviewTab>
-          <Box
-            ref={stageRef}
-            position="relative"
-            className="demo-container"
-            h={500}
-            p={0}
-            overflow="hidden"
-            display="flex"
-            alignItems="center"
-            justifyContent="center"
-            onPointerMove={onStageMove}
-            onPointerLeave={onStageLeave}
-          >
-            <img
-              ref={backdropRef}
-              src={`/assets/demo/${theme === 'light' ? 'day' : 'night'}-sky.webp`}
-              alt=""
-              draggable={false}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                pointerEvents: 'none',
-                userSelect: 'none'
-              }}
+          <Box position="relative" className="demo-container" h={500} p={0} overflow="hidden">
+            <div ref={stageRef} className="glass-stage" data-light={light || undefined}>
+              {width > 0 && (
+                <Scene
+                  key={preset}
+                  glass={{ ...glass, backdrop: stageRef }}
+                  merge={merge}
+                  width={width}
+                  light={light}
+                  still={still}
+                  showFps={showFps}
+                />
+              )}
+            </div>
+            <Presets
+              options={PRESET_OPTIONS}
+              value={preset}
+              onChange={value => updateProps({ ...PRESETS[value], preset: value })}
             />
-            <Box
-              ref={glassRef}
-              cursor="grab"
-              userSelect="none"
-              style={{ touchAction: 'none' }}
-              onPointerDown={onPointerDown}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
-            >
-              <GlassSurface
-                {...settings}
-                backdrop={backdropRef}
-                shape={shape}
-                width={stageWidth ? Math.min(settings.width, stageWidth - 32) : settings.width}
-              >
-                {icons.length > 0 && (
-                  <Box
-                    display="flex"
-                    alignItems="center"
-                    justifyContent="space-around"
-                    w="100%"
-                    px={3}
-                    color={theme === 'light' ? '#18181b' : '#ffffff'}
-                  >
-                    {icons.map((icon, index) => (
-                      <HugeiconsIcon key={index} icon={icon} size={preset === 'player' ? 28 : 24} strokeWidth={1.8} />
-                    ))}
-                  </Box>
-                )}
-              </GlassSurface>
-            </Box>
           </Box>
 
           <Customize>
-            <PreviewSelect title="Preset" options={PRESET_OPTIONS} value={preset} onChange={applyPreset} />
-            {preset === 'logo' && (
-              <div className="scrubber">
-                <button
-                  type="button"
-                  className="scrubber-track scrubber-track--select"
-                  onClick={() => inputRef.current?.click()}
-                >
-                  <span className="scrubber-label">Upload</span>
-                  <span className="scrubber-select-right">
-                    <span
-                      className="scrubber-value"
-                      style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    >
-                      {upload ? upload.name : 'SVG or PNG'}
-                    </span>
-                  </span>
-                </button>
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept="image/svg+xml,image/png,image/webp"
-                  hidden
-                  onChange={onFile}
+            <PreviewColorPickerCustom
+              title="Tint"
+              color={glass.tint === 'auto' ? (light ? '#ffffff' : '#1a1a1b') : glass.tint}
+              onChange={tint => updateProps({ tint, tintOpacity: Math.max(glass.tintOpacity, 0.4) })}
+            />
+            {SLIDERS.filter(({ scenes, hidden }) => (scenes ? scenes.includes(preset) : !hidden?.includes(preset))).map(
+              ({ name, title, min, max, step, valueUnit }) => (
+                <PreviewSlider
+                  key={name}
+                  title={title}
+                  min={min}
+                  max={max}
+                  step={step}
+                  valueUnit={valueUnit}
+                  value={props[name]}
+                  onChange={value => updateProp(name, value)}
                 />
-              </div>
+              )
             )}
-            <PreviewSelect
-              title="Renderer"
-              options={RENDERER_OPTIONS}
-              value={settings.refraction ? settings.renderer : 'frosted'}
-              onChange={value =>
-                updateProps(
-                  value === 'frosted' ? { refraction: false, renderer: 'auto' } : { refraction: true, renderer: value }
-                )
-              }
+            <PreviewSwitch
+              title="Follow Pointer"
+              isChecked={glass.followPointer}
+              onChange={value => updateProp('followPointer', value)}
             />
-            <PreviewSlider
-              title="Width"
-              min={120}
-              max={600}
-              step={2}
-              value={settings.width}
-              valueUnit="px"
-              onChange={value => updateProp('width', value)}
-            />
-            <PreviewSlider
-              title="Height"
-              min={48}
-              max={320}
-              step={2}
-              value={settings.height}
-              valueUnit="px"
-              onChange={value => updateProp('height', value)}
-            />
-            {preset !== 'logo' && (
-              <PreviewSlider
-                title="Border Radius"
-                min={0}
-                max={160}
-                step={1}
-                value={settings.borderRadius}
-                valueUnit="px"
-                onChange={value => updateProp('borderRadius', value)}
-              />
-            )}
-            <PreviewSlider
-              title="Distortion Scale"
-              min={-300}
-              max={300}
-              step={10}
-              value={settings.distortionScale}
-              onChange={value => updateProp('distortionScale', value)}
-            />
-            <PreviewSlider
-              title="Border Width"
-              min={0}
-              max={0.3}
-              step={0.01}
-              value={settings.borderWidth}
-              onChange={value => updateProp('borderWidth', value)}
-            />
-            <PreviewSlider
-              title="Blur"
-              min={0}
-              max={30}
-              step={1}
-              value={settings.blur}
-              valueUnit="px"
-              onChange={value => updateProp('blur', value)}
-            />
-            <PreviewSlider
-              title="Brightness"
-              min={0}
-              max={100}
-              step={1}
-              value={settings.brightness}
-              valueUnit="%"
-              onChange={value => updateProp('brightness', value)}
-            />
-            <PreviewSlider
-              title="Opacity"
-              min={0}
-              max={1}
-              step={0.01}
-              value={settings.opacity}
-              onChange={value => updateProp('opacity', value)}
-            />
-            <PreviewSlider
-              title="Displace"
-              min={0}
-              max={5}
-              step={0.1}
-              value={settings.displace}
-              onChange={value => updateProp('displace', value)}
-            />
-            <PreviewSlider
-              title="Red Offset"
-              min={-50}
-              max={50}
-              step={1}
-              value={settings.redOffset}
-              onChange={value => updateProp('redOffset', value)}
-            />
-            <PreviewSlider
-              title="Green Offset"
-              min={-50}
-              max={50}
-              step={1}
-              value={settings.greenOffset}
-              onChange={value => updateProp('greenOffset', value)}
-            />
-            <PreviewSlider
-              title="Blue Offset"
-              min={-50}
-              max={50}
-              step={1}
-              value={settings.blueOffset}
-              onChange={value => updateProp('blueOffset', value)}
-            />
-            <PreviewSlider
-              title="Background Opacity"
-              min={0}
-              max={1}
-              step={0.01}
-              value={settings.backgroundOpacity}
-              onChange={value => updateProp('backgroundOpacity', value)}
-            />
-            <PreviewSlider
-              title="Saturation"
-              min={0}
-              max={3}
-              step={0.1}
-              value={settings.saturation}
-              onChange={value => updateProp('saturation', value)}
-            />
+            <PreviewSwitch title="Show FPS" isChecked={showFps} onChange={value => updateProp('showFps', value)} />
           </Customize>
 
           <PropTable data={propData} />

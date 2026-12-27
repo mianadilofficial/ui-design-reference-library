@@ -4,7 +4,7 @@
 - **Author:** Leonxlnx
 - **Original URL:** https://github.com/Leonxlnx/taste-skill
 - **License:** MIT License — see `LICENSE` in this folder (Copyright (c) 2026 Leonxlnx)
-- **Mirrored snapshot:** commit `bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb` (2026-12-20), shallow clone (`--depth 1`)
+- **Mirrored snapshot:** commit `033b4aa63209158a6a8dd90c8a20bc2e782efbca` (2026-12-27), shallow clone (`--depth 1`)
 - **What it is:** The Anti-Slop Frontend Framework for AI Agents — portable agent skills that upgrade AI-built interfaces with stronger layout, typography, motion and spacing instead of boilerplate-looking UIs, plus image-generation skills for reference boards.
 - **Why it's here:** The single most on-mission reference in this library — it exists to stop exactly the generic AI look this library fights against.
 

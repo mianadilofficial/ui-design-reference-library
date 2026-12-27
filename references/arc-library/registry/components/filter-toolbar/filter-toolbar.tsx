@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, MouseEvent, ReactNode, RefObject } from "react";
-import { Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
-import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps, type MotionValue, type Variants } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Tick02Icon, ArrowLeft01Icon, ArrowRight01Icon, Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps, type MotionValue } from "motion/react";
+import { morphFade, motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./filter-toolbar.module.css";
 
 export interface FilterChip { id: string; label: string; value?: string; }
@@ -31,22 +33,11 @@ export interface FilterToolbarProps {
   addFilter?: { fields: FilterField[]; onAdd: (filter: FilterChip, field: FilterField) => void; label?: string; align?: "start" | "end" };
 }
 
-const enter = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] as const };
-const leave = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] as const };
 const still = { duration: 0 };
-const fade = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] as const };
-const blur = (px: number) => `blur(${px}px)`;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const toOption = (entry: string | FilterOption): FilterOption => typeof entry === "string" ? { value: entry } : entry;
 const optionText = (entry: FilterOption) => entry.label ?? entry.value;
-const textMotion = (reduced: boolean) => ({
-  initial: reduced ? { opacity: 0 } : { opacity: 0, y: "0.3em", filter: blur(motionTokens.blur.soft) },
-  animate: { opacity: 1, y: 0, filter: blur(0) },
-  exit: reduced ? { opacity: 0, transition: still } : { opacity: 0, y: "-0.3em", filter: blur(motionTokens.blur.subtle), transition: leave },
-  transition: reduced ? fade : enter,
-});
-
-/** Text that swaps with a rise and blur while its box springs to the new width, so nothing beside it snaps. */
+/** Keep changing values on the same baseline while their slot resizes. */
 function MorphText({ text }: { text: string }) {
   const reduced = useReducedMotion() ?? false;
   const measure = useRef<HTMLSpanElement>(null);
@@ -55,20 +46,20 @@ function MorphText({ text }: { text: string }) {
     const node = measure.current;
     if (!node || typeof ResizeObserver === "undefined") return;
     let last: string | null = null;
-    // The observer reports the layout size, so an entering chip's scale never shrinks the measurement.
+    // Read the layout width independently of ancestor transforms.
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const next = Math.ceil(entry.borderBoxSize?.[0]?.inlineSize ?? node.offsetWidth), changed = last !== null && last !== node.textContent;
       last = node.textContent;
       // Only a new value morphs; the first measure and font swaps settle at once.
-      if (changed && !reduced) animate(width as MotionValue<number>, next, motionTokens.spring.morph); else width.jump(next);
+      if (changed && !reduced) animate(width as MotionValue<number>, next, motionTokens.spring.resize); else width.jump(next);
     });
     observer.observe(node);
     return () => observer.disconnect();
   }, [reduced, width]);
   return <motion.span className={styles.morphText} style={{ width }}>
     <span ref={measure} className={styles.measure} aria-hidden="true">{text}</span>
-    <AnimatePresence mode="popLayout" initial={false}><motion.span key={text} className={styles.morphValue} {...textMotion(reduced)}>{text}</motion.span></AnimatePresence>
+    <AnimatePresence mode="popLayout" initial={false}><motion.span key={text} className={styles.morphValue} {...morphFade(reduced)}>{text}</motion.span></AnimatePresence>
   </motion.span>;
 }
 
@@ -82,7 +73,7 @@ function useFollowHeight(list: RefObject<HTMLElement | null>, armed: RefObject<n
     const observer = new ResizeObserver(() => {
       const next = node.offsetHeight;
       if (!known || reduced || performance.now() > armed.current) { known = true; height.jump(next); return; }
-      animate(height as MotionValue<number>, next, motionTokens.spring.smooth);
+      animate(height as MotionValue<number>, next, motionTokens.spring.resize);
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -110,7 +101,7 @@ function useReflowGlide(list: RefObject<HTMLElement | null>, armed: RefObject<nu
         const fromX = track.dx + jx, fromY = track.dy + jy;
         const apply = (progress: number) => { track.dx = fromX * (1 - progress); track.dy = fromY * (1 - progress); child.style.translate = progress >= 1 ? "" : `${track.dx}px ${track.dy}px`; };
         apply(0);
-        track.stop = animate(0, 1, { ...motionTokens.spring.smooth, onUpdate: apply, onComplete: () => apply(1) }).stop;
+        track.stop = animate(0, 1, { ...motionTokens.spring.resize, onUpdate: apply, onComplete: () => apply(1) }).stop;
       }
       for (const child of tracks.keys()) if (child.parentElement !== node) tracks.delete(child);
     };
@@ -184,7 +175,7 @@ function MenuList({ rows, labelledBy, onChoose, onBack, onLeave, radio }: { rows
   return <div ref={list} className={styles.list} role="menu" aria-labelledby={labelledBy} data-current={present ? "" : undefined} onKeyDown={onKeyDown} onFocus={onFocus} onBlur={onBlur}
     onPointerLeave={() => { if (pointer.current && list.current?.contains(document.activeElement)) onLeave(); }}>
     <motion.span className={styles.highlight} data-ring={highlight?.ring || undefined} aria-hidden="true" initial={false} animate={highlight ? { y: highlight.top, height: highlight.height, opacity: highlight.shown ? 1 : 0 } : { opacity: 0 }}
-      transition={{ default: highlight?.glide ? motionTokens.spring.snappy : still, opacity: { duration: reduced ? 0 : .08 } }} />
+      transition={{ default: highlight?.glide ? motionTokens.spring.resize : still, opacity: { duration: reduced ? 0 : motionTokens.duration.instant } }} />
     {rows.map((row, index) => <button key={row.key} type="button" className={styles.item} role={radio ? "menuitemradio" : "menuitem"} aria-checked={radio ? !!row.checked : undefined}
       tabIndex={index === current ? 0 : -1} data-row={row.key} data-text={row.label}
       onPointerMove={event => { pointer.current = true; if (document.activeElement !== event.currentTarget) event.currentTarget.focus({ preventScroll: true }); }}
@@ -216,15 +207,13 @@ function roomFor(node: HTMLElement) {
  *  button and the panel, and the panel renders in place, so keep its ancestors free of overflow clipping. */
 export function FilterMenu({ fields, onSelect, active = [], label = "Add filter", align = "end" }: FilterMenuProps) {
   const reduced = useReducedMotion() ?? false;
-  const id = useId(), panelId = `${id}panel`, titleId = `${id}title`;
+  const id = useId(), panelId = `${id}panel`;
   const root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<Phase>("closed"), run = useRef(0), focusNext = useRef<FocusRequest | null>(null);
   const [phase, setPhase] = useState<Phase>("closed");
   const [fieldId, setFieldId] = useState<string | null>(null);
-  const [direction, setDirection] = useState(1);
+  const titleId = `${id}title-${fieldId ?? "fields"}`;
   const [up, setUp] = useState(false);
-  // The content scales up from the trigger's center, so it reads as growing out of the button.
-  const [origin, setOrigin] = useState("100% 0");
   // The surface is the button's own rounded rectangle. At rest it fills the trigger; while open it springs to the panel.
   const width = useMotionValue<number | string>("100%"), height = useMotionValue<number | string>("100%");
   const left = useMotionValue(0), target = useMotionValue(0);
@@ -234,10 +223,10 @@ export function FilterMenu({ fields, onSelect, active = [], label = "Add filter"
   // reveal with the morph, never ahead of the growing edge, and reverse with it when a close interrupts an open.
   const from = useMotionValue(0), to = useMotionValue(0);
   const progress = useTransform(() => { const now = width.get(), start = from.get(), end = to.get(); return typeof now !== "number" ? 0 : end > start ? clamp((now - start) / (end - start)) : 1; });
-  const faceOut = useTransform(() => clamp(progress.get() / .35)), contentIn = useTransform(() => clamp((progress.get() - .4) / .5));
+  const faceOut = useTransform(() => clamp(progress.get() / .5)), contentIn = useTransform(() => clamp((progress.get() - .3) / .6));
   // Reduced motion jumps the shape, so progress goes 0 to 1 in one frame and these in-between values never paint.
-  const faceStyle = { opacity: useTransform(() => 1 - faceOut.get()), scale: useTransform(() => 1 - faceOut.get() * .04), filter: useTransform(() => faceOut.get() ? blur(faceOut.get() * motionTokens.blur.subtle) : "none") };
-  const contentStyle = { opacity: contentIn, transformOrigin: origin, scale: useTransform(() => .96 + contentIn.get() * .04), y: useTransform(() => (1 - contentIn.get()) * (up ? -6 : 6)), filter: useTransform(() => contentIn.get() === 1 ? "none" : blur((1 - contentIn.get()) * motionTokens.blur.soft)) };
+  const faceStyle = { opacity: useTransform(() => 1 - faceOut.get()) };
+  const contentStyle = { opacity: contentIn };
   const open = phase === "open", field = fields.find(entry => entry.id === fieldId) ?? null;
 
   const openMenu = useCallback((focus: FocusRequest) => {
@@ -247,15 +236,14 @@ export function FilterMenu({ fields, onSelect, active = [], label = "Add filter"
     const room = roomFor(root.current ?? button), gutter = 16;
     const min = room.left + gutter - rect.left, max = room.right - gutter - rect.left - panelWidth, end = rect.width - panelWidth;
     let x = align === "end" ? (end >= min ? end : 0 <= max ? 0 : end) : (0 <= max ? 0 : end >= min ? end : 0);
-    x = Math.round(Math.min(Math.max(x, min), Math.max(min, max)));
+    x = Math.min(Math.max(x, min), Math.max(min, max));
     const below = room.bottom - rect.top, above = rect.bottom - room.top;
     const nextUp = below < panelHeight + gutter && above > below;
     if (phaseRef.current === "closed") { width.jump(rect.width); height.jump(rect.height); left.jump(0); }
     target.jump(x); from.jump(rect.width); to.jump(panelWidth);
     phaseRef.current = "open"; run.current += 1; focusNext.current = focus;
-    setPhase("open"); setUp(nextUp); setFieldId(null); setDirection(-1);
-    setOrigin(`${Math.round(rect.width / 2 - x)}px ${nextUp ? "100%" : "0"}`);
-    const transition = reduced ? still : motionTokens.spring.morph;
+    setPhase("open"); setUp(nextUp); setFieldId(null);
+    const transition = reduced ? still : motionTokens.spring.resize;
     animate(left, x, transition);
     animate(width as MotionValue<number>, panelWidth, transition);
     animate(height as MotionValue<number>, panelHeight, transition);
@@ -269,8 +257,8 @@ export function FilterMenu({ fields, onSelect, active = [], label = "Add filter"
     setPhase("closing");
     // Focus returns to the trigger; its ring shows only when the menu was closed from the keyboard.
     if (restore) button.focus({ preventScroll: true, focusVisible: restore === "keyboard" } as FocusOptions);
-    // Closing is quicker than opening: the snappy spring lands the shape back on the button.
-    const transition = reduced ? still : motionTokens.spring.snappy;
+    // Closing is quicker than opening: the collapse spring lands the shape back on the button.
+    const transition = reduced ? still : motionTokens.spring.collapse;
     animate(left, 0, transition);
     const rect = button.getBoundingClientRect();
     animate(height as MotionValue<number>, rect.height, transition);
@@ -282,13 +270,13 @@ export function FilterMenu({ fields, onSelect, active = [], label = "Add filter"
     } });
   }, [height, left, reduced, width]);
 
-  // A new step changes the panel height; the surface follows on the smooth spring instead of snapping.
+  // A new step changes the panel height; the surface follows on the resize spring instead of snapping.
   useLayoutEffect(() => {
     const content = panel.current;
     if (!content || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       if (phaseRef.current !== "open") return;
-      animate(height as MotionValue<number>, content.offsetHeight + 2, reduced ? still : motionTokens.spring.smooth);
+      animate(height as MotionValue<number>, content.offsetHeight + 2, reduced ? still : motionTokens.spring.resize);
     });
     observer.observe(content);
     return () => observer.disconnect();
@@ -330,11 +318,11 @@ export function FilterMenu({ fields, onSelect, active = [], label = "Add filter"
   function goBack(keyboard: boolean) {
     if (!field) return;
     focusNext.current = keyboard ? { key: field.id } : "panel";
-    setDirection(-1); setFieldId(null);
+    setFieldId(null);
   }
   function chooseField(row: Row, keyboard: boolean) {
     focusNext.current = keyboard ? "checked" : "panel";
-    setDirection(1); setFieldId(row.key);
+    setFieldId(row.key);
   }
   function chooseValue(row: Row, keyboard: boolean) {
     if (!field) return;
@@ -344,45 +332,37 @@ export function FilterMenu({ fields, onSelect, active = [], label = "Add filter"
 
   const current = (entry: FilterField) => active.find(filter => filter.id === entry.id)?.value;
   const fieldRows: Row[] = fields.map(entry => ({ key: entry.id, label: entry.label, icon: entry.icon, drill: true,
-    meta: <>{current(entry) ? <span className={styles.metaValue}>{current(entry)}</span> : null}<ChevronRight size={15} strokeWidth={1.8} aria-hidden="true" /></> }));
+    meta: <>{current(entry) ? <span className={styles.metaValue}>{current(entry)}</span> : null}<Icon icon={ArrowRight01Icon} /></> }));
   const valueRows: Row[] = field ? field.options.map(toOption).map(entry => {
     const text = optionText(entry), checked = current(field) === text;
-    return { key: entry.value, label: text, icon: entry.icon, checked, meta: entry.hint != null || checked ? <>{entry.hint != null ? <span className={styles.hint}>{entry.hint}</span> : null}<span className={styles.check} data-on={checked || undefined}><Check size={15} strokeWidth={2} aria-hidden="true" /></span></> : null };
+    return { key: entry.value, label: text, icon: entry.icon ?? field.icon, checked, meta: entry.hint != null || checked ? <>{entry.hint != null ? <span className={styles.hint}>{entry.hint}</span> : null}<span className={styles.check} data-on={checked || undefined}><Icon icon={Tick02Icon} /></span></> : null };
   }) : [];
-  // Steps travel in the direction of the move: forward slides in from the end edge, back from the start edge.
-  const step: Variants = {
-    enter: (dir: number) => reduced ? { opacity: 0 } : { opacity: 0, x: dir * 18, filter: blur(motionTokens.blur.soft) },
-    center: { opacity: 1, x: 0, filter: blur(0), transition: reduced ? fade : { ...enter, x: motionTokens.spring.smooth } },
-    exit: (dir: number) => reduced ? { opacity: 0, transition: still } : { opacity: 0, x: dir * -18, filter: blur(motionTokens.blur.subtle), transition: leave },
-  };
-
   return <div ref={root} className={styles.menu} data-state={phase} data-y={up ? "up" : "down"}
     onKeyDown={event => { if (event.key === "Escape" && phaseRef.current === "open") { event.preventDefault(); event.stopPropagation(); closeMenu("keyboard"); } }}
     onBlur={event => { const next = event.relatedTarget as Node | null; if (phaseRef.current === "open" && next && !root.current?.contains(next)) closeMenu(false); }}>
-    <button ref={trigger} type="button" className={styles.trigger} data-filter-trigger="" aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId} tabIndex={open ? -1 : undefined}
+    <Button variant="secondary" size="sm" ref={trigger} type="button" className={styles.trigger} data-filter-trigger="" aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId} tabIndex={open ? -1 : undefined}
       onClick={event => { if (phaseRef.current !== "open") openMenu(event.detail === 0 ? "first" : "panel"); }}
       onKeyDown={event => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); openMenu(event.key === "ArrowDown" ? "first" : "last"); } }}>
       <motion.span className={styles.face} style={faceStyle}>
-        <Plus size={15} strokeWidth={1.8} aria-hidden="true" />{label}
+        <Icon icon={Add01Icon} />{label}
       </motion.span>
-    </button>
+    </Button>
     <motion.div className={styles.surface} style={{ left, width, height }}>
       <motion.div ref={panel} id={panelId} className={styles.panel} role="dialog" aria-labelledby={titleId} tabIndex={-1} inert={!open} style={{ x: panelX }} onKeyDown={onPanelKeyDown}>
         <motion.div style={contentStyle}>
           <div className={styles.head}>
-            <AnimatePresence initial={false}>
-              {field ? <motion.button key="back" type="button" className={styles.back} aria-label="Back to fields" onClick={event => goBack(event.detail === 0)}
-                initial={reduced ? { opacity: 0, width: 28, marginRight: 2 } : { opacity: 0, width: 0, marginRight: 0, scale: .6 }} animate={{ opacity: 1, width: 28, marginRight: 2, scale: 1 }}
-                exit={reduced ? { opacity: 0, transition: still } : { opacity: 0, width: 0, marginRight: 0, scale: .6, transition: { ...motionTokens.spring.snappy, opacity: leave } }}
-                transition={reduced ? fade : { ...motionTokens.spring.snappy, opacity: enter }}><ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" /></motion.button> : null}
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.div key={field?.id ?? "fields"} className={styles.heading} {...morphFade(reduced)}>
+                {field && <Button variant="ghost" size="sm" type="button" className={styles.back} aria-label="Back to fields" onClick={event => goBack(event.detail === 0)}>
+                  <Icon icon={ArrowLeft01Icon} />
+                </Button>}
+                <span className={styles.title} id={titleId}>{field ? field.label : label}</span>
+              </motion.div>
             </AnimatePresence>
-            <span className={styles.title} id={titleId}>
-              <AnimatePresence mode="popLayout" initial={false}><motion.span key={field?.id ?? "fields"} className={styles.titleText} {...textMotion(reduced)}>{field ? field.label : label}</motion.span></AnimatePresence>
-            </span>
           </div>
           <div className={styles.stage}>
-            <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-              <motion.div key={field?.id ?? "fields"} className={styles.step} custom={direction} variants={step} initial="enter" animate="center" exit="exit">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div key={field?.id ?? "fields"} className={styles.step} {...morphFade(reduced)}>
                 {field
                   ? <MenuList rows={valueRows} labelledBy={titleId} radio onChoose={chooseValue} onBack={goBack} onLeave={() => panel.current?.focus({ preventScroll: true })} />
                   : <MenuList rows={fieldRows} labelledBy={titleId} onChoose={chooseField} onLeave={() => panel.current?.focus({ preventScroll: true })} />}
@@ -420,30 +400,22 @@ export function FilterToolbar({ filters, onRemove, onClearAll, children, label =
   // Each chip sits in a slot whose width grows or collapses, so the chips beside it, the toolbar, and its
   // actions all follow in the normal flow. While the slot moves it clips, and the chip keeps its natural width.
   // (Popping chips out of the flow would glide the chips but snap the width of a content-sized toolbar.)
-  const slot = (gap: number): HTMLMotionProps<"span"> => ({
-    initial: reduced ? false : { width: 0, marginRight: -gap, overflow: "clip", "--slot-moving": 1 },
-    animate: { width: "auto", marginRight: 0, transitionEnd: { overflow: "visible", "--slot-moving": 0 } },
-    exit: reduced ? { opacity: 0, transition: still } : { width: 0, marginRight: -gap, overflow: "clip", "--slot-moving": 1, pointerEvents: "none", transition: { ...motionTokens.spring.smooth, "--slot-moving": still } },
-    transition: reduced ? still : motionTokens.spring.smooth,
-  });
-  const chip = {
-    initial: reduced ? false as const : { opacity: 0, scale: .9, filter: blur(motionTokens.blur.soft) },
-    animate: { opacity: 1, scale: 1, filter: blur(0) },
-    exit: reduced ? { opacity: 0, transition: still } : { opacity: 0, scale: .9, filter: blur(motionTokens.blur.subtle), transition: leave },
-    transition: reduced ? still : { ...enter, scale: motionTokens.spring.snappy },
+  const slot: HTMLMotionProps<"span"> = {
+    initial: reduced ? false : { width: 0, "--slot-gap": 1, overflow: "clip", "--slot-moving": 1 },
+    animate: { width: "auto", "--slot-gap": 0, transitionEnd: { overflow: "visible", "--slot-moving": 0 } },
+    exit: reduced ? { opacity: 0, transition: still } : { width: 0, "--slot-gap": 1, overflow: "clip", "--slot-moving": 1, pointerEvents: "none", transition: { ...motionTokens.spring.collapse, "--slot-moving": still } },
+    transition: reduced ? still : motionTokens.spring.resize,
   };
-  const text = reduced ? { ...textMotion(true), initial: false as const } : textMotion(false);
-  // The note waits for the leaving chips to fade before it rises in.
-  const emptyText = reduced ? text : { ...text, transition: { ...enter, delay: motionTokens.duration.instant * .75 } };
+  const text = morphFade(reduced);
   return <div ref={root} className={styles.toolbar} role="group" aria-label={label}>
     <motion.div className={styles.frame} style={{ height: frameHeight }}>
       <div ref={list} className={styles.chips}>
         <AnimatePresence initial={false}>
-          {filters.map((filter, index) => <motion.span className={styles.slot} key={filter.id} {...slot(8)}><motion.span className={styles.chip} {...chip}><span className={styles.chipLabel}>{filter.label}{filter.value ? <span className={styles.value}><span className={styles.separator}> · </span><MorphText text={filter.value} /></span> : null}</span><button type="button" data-chip-remove={filter.id} aria-label={`Remove ${filter.label}${filter.value ? `: ${filter.value}` : ""}`} onClick={event => { if (document.activeElement === event.currentTarget) pendingFocus.current = index; onRemove(filter.id); }}><X size={14} strokeWidth={1.8} aria-hidden="true" /></button></motion.span></motion.span>)}
+          {filters.map((filter, index) => <motion.span className={styles.slot} key={filter.id} {...slot}><motion.span className={styles.chip} {...text}><span className={styles.chipLabel}>{filter.label}{filter.value ? <span className={styles.value}><span className={styles.separator}> · </span><MorphText text={filter.value} /></span> : null}</span><button type="button" data-chip-remove={filter.id} aria-label={`Remove ${filter.label}${filter.value ? `: ${filter.value}` : ""}`} onClick={event => { if (document.activeElement === event.currentTarget) pendingFocus.current = index; onRemove(filter.id); }}><Icon icon={Cancel01Icon} size={14} /></button></motion.span></motion.span>)}
         </AnimatePresence>
         {/* The empty note sits over the leading edge instead of in the flow, so it fades in where the chips were rather than riding their collapsing slots across the row. */}
         <AnimatePresence initial={false}>
-          {filters.length ? null : <motion.span key="empty" className={styles.empty} {...emptyText}>No filters applied</motion.span>}
+          {filters.length ? null : <motion.span key="empty" className={styles.empty} {...text}>No filters applied</motion.span>}
         </AnimatePresence>
       </div>
     </motion.div>
@@ -451,7 +423,7 @@ export function FilterToolbar({ filters, onRemove, onClearAll, children, label =
       {addFilter ? <FilterMenu fields={addFilter.fields} onSelect={addFilter.onAdd} active={filters} label={addFilter.label} align={addFilter.align} /> : null}
       {children}
       <AnimatePresence initial={false}>
-        {filters.length > 0 ? <motion.span key="clear" className={styles.slot} {...slot(12)}><button className={styles.clear} type="button" onClick={() => { pendingFocus.current = -1; onClearAll?.(); }}><motion.span className={styles.clearText} {...text}>Clear all</motion.span></button></motion.span> : null}
+        {filters.length > 0 ? <motion.span key="clear" className={styles.slot} {...slot}><Button variant="ghost" size="sm" className={styles.clear} type="button" onClick={() => { pendingFocus.current = -1; onClearAll?.(); }}><motion.span className={styles.clearText} {...text}>Clear all</motion.span></Button></motion.span> : null}
       </AnimatePresence>
     </div>
     <span className={styles.srOnly} role="status">{message}</span>

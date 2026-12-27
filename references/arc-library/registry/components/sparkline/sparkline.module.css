@@ -24,3 +24,8 @@
 .cursor { stroke: var(--border-strong); stroke-width: 1; }
 .end { transition: stroke var(--duration-standard) var(--ease-standard); }
 @media (prefers-reduced-motion: reduce) { .line, .end, .caption small { transition: none; } }
+
+:root .caption strong { font-size: var(--v2-text-numeric); }
+:root .chart :is(.line, .end) { stroke: var(--accent); }
+:root .chart .area { color: var(--accent); }
+:root .plot { border-radius: 8px; }

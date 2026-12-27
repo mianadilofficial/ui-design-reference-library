@@ -60,7 +60,7 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text-secondary); cursor: pointer; font: inherit; font-size: var(--text-xs); font-weight: 500; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
 @media (hover: hover) and (pointer: fine) { .chip:hover:not(:disabled) { background: var(--surface-muted); color: var(--foreground); } }
-.chip:active:not(:disabled) { transform: scale(.96); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), 100ms; }
+.chip:active:not(:disabled) { transform: scale(var(--press-scale, .96)); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-instant); }
 .chip[aria-disabled="true"] { opacity: .45; }
 .chip:disabled { opacity: .45; cursor: not-allowed; }
 .range { color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; transition: color var(--duration-standard) var(--ease-standard); }
@@ -75,3 +75,16 @@
 
 @media (max-width: 420px) { .control { padding-left: 14px; } .group { font-size: var(--text-2xl); } }
 @media (prefers-reduced-motion: reduce) { .control, .column, .check, .chip, .range { transition-duration: 0ms; } .chip:active:not(:disabled) { transform: none; } }
+
+:root .check, :root .option[aria-selected="true"] .optionCode { color: var(--link-accent); }
+:root .highlight { background: var(--accent-soft); }
+:root .control:focus-within { border-color: var(--accent); }
+@media (pointer: coarse), (max-width: 640px) {
+  :root .currencyButton, :root .option, :root .chip { min-height: 44px; }
+  :root .amountWrap { min-height: 44px; }
+  :root .menu { --drop: calc((var(--money-input-height, 76px) - 44px) / 2 + var(--space-2)); }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  :root .input { top: 50%; translate: 0 -50%; min-width: 44px; min-height: 44px; }
+}

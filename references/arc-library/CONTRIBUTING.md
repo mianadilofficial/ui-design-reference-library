@@ -10,17 +10,17 @@ Thanks for helping make Arc better. Bug reports, fixes, accessibility improvemen
 
 ## Reporting a bug
 
-Use the [bug report form](https://github.com/kuratlielia/arc-library/issues/new?template=bug_report.yml). Include the item id (for example `date-picker`), your framework (Next.js or Vite), browser, and the smallest steps that reproduce it. A screen recording helps a lot for motion bugs.
+Use the [bug report form](https://github.com/kuratlielia/uiarc/issues/new?template=bug_report.yml). Include the item id (for example `date-picker`), your framework (Next.js or Vite), browser, and the smallest steps that reproduce it. A screen recording helps a lot for motion bugs.
 
 ## Requesting a component
 
-Use the [component request form](https://github.com/kuratlielia/arc-library/issues/new?template=component_request.yml). Describe the job it does and where you would use it; links to examples you like are useful.
+Use the [component request form](https://github.com/kuratlielia/uiarc/issues/new?template=component_request.yml). Describe the job it does and where you would use it; links to examples you like are useful.
 
 ## Making a change
 
 ```bash
-git clone https://github.com/kuratlielia/arc-library.git
-cd arc-library
+git clone https://github.com/kuratlielia/uiarc.git
+cd uiarc
 npm install
 npm run typecheck
 npm run lint

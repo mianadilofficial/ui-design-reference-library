@@ -24,14 +24,14 @@
 .topic { position: relative; isolation: isolate; height: var(--control-height-sm); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 0 var(--space-4); background: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
 .topic[aria-checked="true"] { border-color: transparent; color: var(--control-glyph); }
 @media (hover: hover) and (pointer: fine) { .topic:not([aria-checked="true"]):hover { border-color: var(--border-strong); color: var(--foreground); } }
-.topicHighlight { position: absolute; z-index: -1; inset: -1px; border-radius: inherit; background: var(--control-on); }
+.topicHighlight { position: absolute; z-index: -1; inset: -1px; border-radius: inherit; background: var(--control-on); opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
+.topic[aria-checked="true"] .topicHighlight { opacity: 1; }
 .failure { overflow: hidden; margin: 0; color: var(--danger); font-size: var(--text-sm); }
 .submitRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); }
 .fine { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 
 .success { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-10) var(--space-2); text-align: center; }
-.successMark { display: grid; width: 52px; height: 52px; place-items: center; margin-bottom: var(--space-2); border-radius: 50%; background: color-mix(in oklab, var(--success) 13%, transparent); color: var(--success); }
-.successMark svg { width: 26px; height: 26px; }
+.successMark { color: var(--success); }
 .successTitle { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 500; letter-spacing: var(--tracking-display); line-height: var(--leading-display); }
 .successText { max-width: 360px; margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.55; }
 
@@ -66,9 +66,6 @@
 /* Baseline alignment lets the time text, not the clock icon, sit on the city's baseline. */
 .officeTime { display: inline-flex; flex: none; align-items: baseline; gap: 6px; color: var(--text-secondary); font-size: var(--text-sm); }
 .officeTime svg { align-self: center; }
-.officeStatus { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--text-sm); }
-.statusDot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); transition: background-color var(--duration-standard) var(--ease-standard); }
-.officeStatus[data-open] .statusDot { background: var(--success); box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 18%, transparent); }
 .address { display: grid; margin-top: var(--space-1); color: var(--text-secondary); font-size: var(--text-sm); font-style: normal; line-height: 1.55; }
 .officeActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
 .officeLink { color: var(--foreground); font-size: var(--text-sm); text-decoration: none; }
@@ -94,5 +91,20 @@
 .previewNote { min-height: 20px; margin: 0; color: var(--text-muted); font-size: var(--text-xs); }
 
 @media (prefers-reduced-motion: reduce) {
-  .topic, .channelIcon, .statusDot { transition: none; }
+  .topic, .topicHighlight, .channelIcon { transition: none; }
 }
+
+:root .title { font: 500 var(--v2-text-title)/1.3 var(--font-body); letter-spacing: -.02em; }
+:root .description { font-size: var(--v2-text-body); line-height: 1.46; }
+:root .channelHighlight { background: var(--accent-soft); }
+:root .channel[aria-selected="true"] .channelIcon, :root .officeLink { color: var(--link-accent); }
+:root .channelDetail h3, :root .officeHead h3, :root .successTitle { font-size: var(--v2-text-heading); }
+:root .office { justify-items: start; }
+:root .topics { gap: var(--space-2); }
+@container (max-width: 420px) {
+  :root .topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root .topic { padding-inline: var(--space-1); border-radius: var(--radius-control); }
+}
+:root .fine { font-size: var(--v2-text-caption); }
+:root .successTitle, .successText { overflow-wrap: anywhere; }
+:root .channelText > span:last-child { white-space: normal; }

@@ -3,10 +3,11 @@
 import { forwardRef, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight01Icon as ArrowUpRight, Tick02Icon as Check } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { Button } from "@/registry/components/button/button";
 import SegmentedControl from "@/registry/components/segmented-control/segmented-control";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./site-footer.module.css";
 
 export type SiteFooterVariant = "columns" | "minimal" | "logo";
@@ -67,10 +68,10 @@ const exampleSocials: SiteFooterLink[] = [{ label: "X", external: true }, { labe
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function FooterLink({ link, onNavigate, className }: { link: SiteFooterLink; onNavigate?: (link: SiteFooterLink) => void; className?: string }) {
-  const content = <>{link.label}{link.external && <ArrowUpRight className={styles.external} size={13} strokeWidth={2} aria-hidden="true" />}</>;
+  const content = <>{link.label}{link.external && <Icon icon={ArrowUpRight} className={styles.external} size={14} />}</>;
   const onClick = () => onNavigate?.(link);
   if (link.href) return <a className={className ?? styles.link} href={link.href} onClick={onClick} {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{content}</a>;
-  return <button type="button" className={className ?? styles.link} onClick={onClick}>{content}</button>;
+  return <Button size="sm" variant="ghost" type="button" className={className ?? styles.link} onClick={onClick}>{content}</Button>;
 }
 
 function ArcMark({ className }: { className?: string }) {
@@ -82,7 +83,7 @@ function ArcMark({ className }: { className?: string }) {
 }
 
 /** Email signup that validates in place, keeps its width while the button morphs, and confirms without a toast. */
-function Newsletter({ title, description, placeholder = "you@example.com", onSubscribe }: SiteFooterNewsletter) {
+function Newsletter({ title, description, placeholder = "Work email", onSubscribe }: SiteFooterNewsletter) {
   const id = useId();
   const reduced = !!useReducedMotion();
   const [email, setEmail] = useState("");
@@ -131,7 +132,7 @@ function Newsletter({ title, description, placeholder = "you@example.com", onSub
         onBlur={() => { if (email) { setTouched(true); setError(validate(email)); } }}
       />
       <Button type="submit" size="sm" variant="primary" loading={state === "loading"} className={styles.newsletterButton} aria-disabled={state === "done" || undefined}>
-        {state === "done" ? <><Check size={15} strokeWidth={2.25} aria-hidden="true" />Subscribed</> : "Subscribe"}
+        {state === "done" ? <><Icon icon={Check} />Subscribed</> : "Subscribe"}
       </Button>
     </div>
     <div className={styles.messageSlot} id={`${id}-message`} aria-live="polite">
@@ -153,28 +154,30 @@ function Newsletter({ title, description, placeholder = "you@example.com", onSub
 export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(function SiteFooter({
   variant = "columns",
   brand = { name: "Arc" },
-  tagline = "Interface components that move with intent.",
+  tagline = "React components with motion.",
   columns = siteFooterExampleColumns,
   links,
   legal = exampleLegal,
   socials = exampleSocials,
-  newsletter = { title: "Get the monthly release notes", description: "One email a month. Unsubscribe anytime." },
+  newsletter = { title: "Monthly release notes", description: "One email a month. Unsubscribe anytime." },
   status = { label: "All systems normal", tone: "success" },
-  year = new Date().getFullYear(),
+  year,
   onNavigate,
   className,
 }, ref) {
   const reduced = !!useReducedMotion();
+  const [currentYear] = useState(() => new Date().getFullYear());
   const gradientId = useId().replace(/:/g, "");
   const brandNode = <FooterLink link={{ label: brand.name, href: brand.href }} onNavigate={onNavigate} className={styles.brand} />;
   const brandWithMark = <span className={styles.brandRow}>{brand.mark ?? <ArcMark className={styles.brandMark} />}{brandNode}</span>;
+  const statusContent = status && <span className="v2-badge" data-tone={status.tone === "warning" ? "amber" : status.tone === "danger" ? "red" : "green"}>{status.label}</span>;
   const statusNode = status && (status.href
-    ? <a className={styles.status} href={status.href} data-tone={status.tone ?? "success"} onClick={() => onNavigate?.({ label: status.label, href: status.href })}><span className={styles.statusDot} aria-hidden="true" />{status.label}</a>
-    : <button type="button" className={styles.status} data-tone={status.tone ?? "success"} onClick={() => onNavigate?.({ label: status.label })}><span className={styles.statusDot} aria-hidden="true" />{status.label}</button>);
+    ? <a className={styles.status} href={status.href} onClick={() => onNavigate?.({ label: status.label, href: status.href })}>{statusContent}</a>
+    : <Button variant="ghost" size="sm" className={styles.status} onClick={() => onNavigate?.({ label: status.label })}>{statusContent}</Button>);
   const socialNode = socials.length > 0 && <ul className={styles.inline} aria-label="Social">{socials.map(link => <li key={link.label}><FooterLink link={link} onNavigate={onNavigate} /></li>)}</ul>;
   const legalRow = <div className={styles.bottom}>
     <div className={styles.bottomStart}>
-      <span className={styles.copyright}>© {year} {brand.name}</span>
+      <span className={styles.copyright}>© {year ?? currentYear} {brand.name}</span>
       {legal.length > 0 && <ul className={styles.inline} aria-label="Legal">{legal.map(link => <li key={link.label}><FooterLink link={link} onNavigate={onNavigate} /></li>)}</ul>}
     </div>
     <div className={styles.bottomEnd}>{statusNode}{socialNode}</div>
@@ -194,7 +197,7 @@ export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(function Site
         <nav aria-label="Footer"><ul className={styles.inline}>{rowLinks.map(link => <li key={link.label}><FooterLink link={link} onNavigate={onNavigate} /></li>)}</ul></nav>
       </div>
       <div className={styles.minimalRow}>
-        <span className={styles.copyright}>© {year} {brand.name}. {tagline}</span>
+        <span className={styles.copyright}>© {year ?? currentYear} {brand.name}. {tagline}</span>
         <div className={styles.bottomEnd}>{statusNode}{socialNode}</div>
       </div>
     </footer>;
@@ -214,7 +217,7 @@ export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(function Site
       initial={reduced ? false : { opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: .3 }}
-      transition={{ duration: reduced ? 0 : .9, ease: enter }}>
+      transition={{ duration: reduced ? 0 : motionTokens.duration.considered, ease: enter }}>
       {/* The top of the arch, drawn oversized and cropped by its viewBox, in the brand gradient and fading toward the bottom edge. */}
       <svg className={styles.bigMark} viewBox="0 3.5 64 30" fill="none" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" preserveAspectRatio="xMidYMin meet">
         <defs>

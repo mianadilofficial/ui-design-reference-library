@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionStyle, type Transition, type Variants } from "motion/react";
-import { Check, FingerprintPattern, Mail } from "lucide-react";
+import { Tick02Icon as Check, FingerprintPatternIcon as FingerprintPattern, Mail01Icon as Mail } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
 import { Button } from "@/registry/components/button/button";
 import { Input } from "@/registry/components/input/input";
 import { OtpInput } from "@/registry/components/otp-input/otp-input";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./login-centered.module.css";
 
 type Step = "passkey" | "email" | "code" | "done";
@@ -53,12 +54,12 @@ const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.tr
 
 /** Steps rise into place out of a small blur; going back, they settle down from above. */
 const stepMotion: Variants = {
-  enter: ({ direction, reduce }: StepCustom) => reduce ? { opacity: 0 } : { opacity: 0, y: direction * 12, filter: `blur(${motionTokens.blur.soft}px)` },
-  center: ({ reduce }: StepCustom) => ({ opacity: 1, y: 0, filter: "blur(0px)", transition: reduce ? { duration: motionTokens.duration.instant } : { y: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: motionTokens.ease.enter, delay: .06 }, filter: { duration: motionTokens.duration.standard, ease: motionTokens.ease.enter, delay: .04 } } }),
-  exit: ({ direction, reduce }: StepCustom) => reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: direction * -8, filter: `blur(${motionTokens.blur.soft}px)`, transition: { duration: motionTokens.duration.exit, ease: motionTokens.ease.standard } },
+  enter: ({ direction, reduce }: StepCustom) => reduce ? { opacity: 0 } : { opacity: 0, y: direction * 12, filter: `blur(${motionTokens.blur.subtle}px)` },
+  center: ({ reduce }: StepCustom) => ({ opacity: 1, y: 0, filter: "blur(0px)", transition: reduce ? { duration: motionTokens.duration.instant } : { y: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: motionTokens.ease.enter }, filter: { duration: motionTokens.duration.standard, ease: motionTokens.ease.enter } } }),
+  exit: ({ direction, reduce }: StepCustom) => reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: direction * -8, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.exit, ease: motionTokens.ease.standard } },
 };
 const swap = (reduce: boolean) => ({
-  initial: reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: `blur(${motionTokens.blur.soft}px)` },
+  initial: reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: `blur(${motionTokens.blur.subtle}px)` },
   animate: { opacity: 1, y: 0, filter: "blur(0px)" },
   exit: reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -4, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast } },
   transition: (reduce ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }) as Transition,
@@ -86,8 +87,9 @@ function RollingTime({ seconds, reduce }: { seconds: number; reduce: boolean }) 
 /** Two rings leave the fingerprint while the device is asked, then stop on their own. */
 function PasskeyPulse({ reduce }: { reduce: boolean }) {
   return <span className={styles.pulse}>
+    {/* motion: pulse rings are ambient, so they keep their own slower timing. */}
     {!reduce && [0, 1].map(index => <motion.span key={index} className={styles.pulseRing} initial={{ scale: .7, opacity: 0 }} animate={{ scale: [.7, 2.1], opacity: [.6, 0] }} transition={{ duration: 1.2, ease: [...motionTokens.ease.standard], delay: index * .6 }} />)}
-    <FingerprintPattern size={16} strokeWidth={1.75} aria-hidden="true" />
+    <Glyph icon={FingerprintPattern} size={16} />
   </span>;
 }
 
@@ -130,8 +132,9 @@ function useViewHeight(view: string, reduce: boolean) {
 function useDrift(reduce: boolean) {
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const x = useSpring(pointerX, { visualDuration: .9, bounce: 0 });
-  const y = useSpring(pointerY, { visualDuration: .9, bounce: 0 });
+  // motion: ambient backdrop drift trails the pointer slowly on purpose; it is not interface feedback.
+  const x = useSpring(pointerX, motionTokens.spring.smooth);
+  const y = useSpring(pointerY, motionTokens.spring.smooth);
   const dx = useTransform(x, value => `${value.toFixed(2)}px`);
   const dy = useTransform(y, value => `${value.toFixed(2)}px`);
   const canHover = useRef(false);
@@ -350,7 +353,7 @@ export function LoginCentered({ demoCode = "482913", fullScreen = false, demoEma
     };
   }
 
-  const passkeyLabel = passkey === "waiting" ? <><PasskeyPulse reduce={reduce} />Waiting for your device</> : passkey === "verified" ? <><Check size={16} strokeWidth={2} aria-hidden="true" />Passkey verified</> : <><FingerprintPattern size={16} strokeWidth={1.75} aria-hidden="true" />Sign in with passkey</>;
+  const passkeyLabel = passkey === "waiting" ? <><PasskeyPulse reduce={reduce} />Waiting for your device</> : passkey === "verified" ? <><Glyph icon={Check} size={16} />Passkey verified</> : <><Glyph icon={FingerprintPattern} size={16} />Sign in with passkey</>;
 
   return (
     <section className={[styles.screen, fullScreen ? styles.fullScreen : "", className].filter(Boolean).join(" ")} aria-label={signingUp ? "Create an account" : "Sign in"} onPointerMove={drift.onPointerMove} onPointerLeave={drift.onPointerLeave}>
@@ -368,7 +371,7 @@ export function LoginCentered({ demoCode = "482913", fullScreen = false, demoEma
         <span className={styles.mark}><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 15a7 7 0 0 1 14 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><circle cx="10" cy="15" r="1.75" fill="currentColor" /></svg>Arc</span>
         <p className={styles.switch}>
           <span className={styles.switchPrompt}>{(["sign-in", "sign-up"] as const).map(option => <motion.span key={option} aria-hidden={option !== mode || undefined} initial={false} animate={labelState(option === mode, reduce)} transition={labelTransition(reduce)}>{option === "sign-up" ? "Have an account?" : "No account?"}</motion.span>)}</span>
-          <button type="button" className={styles.switchButton} aria-label={signingUp ? "Sign in" : "Sign up"} onClick={switchMode}>{(["sign-in", "sign-up"] as const).map(option => <motion.span key={option} aria-hidden="true" initial={false} animate={labelState(option === mode, reduce)} transition={labelTransition(reduce)}>{option === "sign-up" ? "Sign in" : "Sign up"}</motion.span>)}</button>
+          <Button variant="ghost" size="sm" type="button" aria-label={signingUp ? "Sign in" : "Sign up"} onClick={switchMode}>{signingUp ? "Sign in" : "Sign up"}</Button>
         </p>
       </header>
 
@@ -378,10 +381,10 @@ export function LoginCentered({ demoCode = "482913", fullScreen = false, demoEma
             <div ref={track} className={styles.track}>
               <AnimatePresence mode="popLayout" initial={false} custom={custom}>
                 {step === "passkey" && <motion.div key="passkey" className={styles.step} custom={custom} variants={stepMotion} initial="enter" animate="center" exit="exit">
-                  <div className={styles.heading}><h2>Sign in to Arc</h2><p>Use the passkey saved on this device. No password needed.</p></div>
+                  <div className={styles.heading}><h2>Sign in to Arc</h2><p>Use a passkey or choose another method.</p></div>
                   <div className={styles.actions}>
                     <Button ref={passkeyRef} type="button" className={styles.wide} aria-busy={passkey === "waiting" || undefined} aria-disabled={passkey !== "idle" || !!busy || undefined} onClick={startPasskey}>{passkeyLabel}</Button>
-                    <Button type="button" variant="secondary" className={styles.wide} aria-disabled={passkey === "verified" || !!busy || undefined} onClick={passkey === "waiting" ? cancelPasskey : switchToEmail}>{passkey === "waiting" ? "Cancel" : <><Mail size={16} strokeWidth={1.75} aria-hidden="true" />Use email instead</>}</Button>
+                    <Button type="button" variant="secondary" className={styles.wide} aria-disabled={passkey === "verified" || !!busy || undefined} onClick={passkey === "waiting" ? cancelPasskey : switchToEmail}>{passkey === "waiting" ? "Cancel" : <><Glyph icon={Mail} size={16} />Use email instead</>}</Button>
                   </div>
                   <div className={styles.divider}>or</div>
                   <div className={styles.sso} role="group" aria-label="Single sign-on">
@@ -390,31 +393,31 @@ export function LoginCentered({ demoCode = "482913", fullScreen = false, demoEma
                 </motion.div>}
 
                 {step === "email" && <motion.div key={`email-${mode}`} className={styles.step} custom={custom} variants={stepMotion} initial="enter" animate="center" exit="exit">
-                  <div className={styles.heading}>{signingUp ? <><h2>Create your account</h2><p>Enter your work email. We will send a code to confirm it.</p></> : <><h2>Sign in with email</h2><p>We will send a 6 digit code to your inbox.</p></>}</div>
+                  <div className={styles.heading}>{signingUp ? <><h2>Create your account</h2><p>Confirm your work email with a code.</p></> : <><h2>Sign in with email</h2><p>Get a six-digit code by email.</p></>}</div>
                   <form className={styles.form} onSubmit={submitEmail} noValidate>
                     <Input ref={emailRef} label={signingUp ? "Work email" : "Email"} type="email" name="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="name@example.com" value={email} readOnly={busy === "email"} error={emailError} onChange={event => setEmail(event.target.value)} onBlur={() => { if (email.trim()) setTouched(true); }} />
                     <Button type="submit" className={styles.wide} loading={busy === "email"}>{signingUp ? "Create account" : "Send code"}</Button>
                   </form>
-                  {!signingUp && <button type="button" className={styles.textButton} onClick={switchToPasskey}><FingerprintPattern size={14} strokeWidth={1.75} aria-hidden="true" />Use a passkey instead</button>}
+                  {!signingUp && <Button variant="ghost" size="sm" type="button" className={styles.textButton} onClick={switchToPasskey}><Glyph icon={FingerprintPattern} size={14} />Use a passkey instead</Button>}
                 </motion.div>}
 
                 {step === "code" && <motion.div key="code" className={styles.step} custom={custom} variants={stepMotion} initial="enter" animate="center" exit="exit">
-                  <div className={styles.heading}><h2>Check your email</h2><p>Enter the code sent to <span className={styles.address}>{account}</span>. <button type="button" className={styles.inlineButton} onClick={changeEmail}>Change</button></p></div>
+                  <div className={styles.heading}><h2>Check your email</h2><p>Code sent to <span className={styles.address}>{account}</span>. <Button variant="ghost" size="sm" type="button" onClick={changeEmail}>Change</Button></p></div>
                   <form className={styles.form} onSubmit={event => { event.preventDefault(); verify(code); }} noValidate>
-                    <div ref={codeRef}><OtpInput label="Verification code" description={`Demo code: ${demoCode}`} value={code} onChange={changeCode} error={codeError} autoFocus /></div>
-                    <Button type="submit" className={styles.wide} loading={busy === "code"} aria-disabled={verified || undefined}>{verified ? <><Check size={16} strokeWidth={2} aria-hidden="true" />Verified</> : signingUp ? "Verify and create account" : "Verify"}</Button>
+                    <div ref={codeRef}><OtpInput className={styles.codeField} label="Verification code" description={`Demo code: ${demoCode}`} value={code} onChange={changeCode} error={codeError} autoFocus /></div>
+                    <Button type="submit" className={styles.wide} loading={busy === "code"} aria-disabled={verified || undefined}>{verified ? <><Glyph icon={Check} size={16} />Verified</> : signingUp ? "Verify and create account" : "Verify"}</Button>
                   </form>
-                  <button type="button" className={styles.textButton} aria-disabled={resendIn > 0 || verified || undefined} aria-label={resendIn > 0 ? `Resend code, available in ${resendIn} seconds` : "Resend code"} onClick={resend}>
+                  <Button variant="ghost" size="sm" type="button" className={styles.textButton} aria-disabled={resendIn > 0 || verified || undefined} aria-label={resendIn > 0 ? `Resend code, available in ${resendIn} seconds` : "Resend code"} onClick={resend}>
                     <AnimatePresence mode="popLayout" initial={false}>
                       <motion.span key={resendIn > 0 ? "wait" : "ready"} className={styles.resendLabel} {...swap(reduce)}>{resendIn > 0 ? <>Resend code in <RollingTime seconds={resendIn} reduce={reduce} /></> : "Resend code"}</motion.span>
                     </AnimatePresence>
-                  </button>
+                  </Button>
                 </motion.div>}
 
                 {step === "done" && <motion.div key="done" className={styles.step} custom={custom} variants={stepMotion} initial="enter" animate="center" exit="exit">
                   <svg className={styles.success} viewBox="0 0 48 48" aria-hidden="true">
-                    <g transform="rotate(-90 24 24)"><motion.circle cx="24" cy="24" r="22.25" fill="none" stroke="currentColor" strokeWidth="1.5" initial={reduce ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: motionTokens.duration.considered, ease: [...motionTokens.ease.inOut], delay: .16 }, opacity: { duration: motionTokens.duration.instant, delay: .16 } }} /></g>
-                    <motion.path d="M15.5 24.5l5.5 5.5 11.5-12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: motionTokens.duration.standard + .08, ease: [...motionTokens.ease.enter], delay: .52 }, opacity: { duration: motionTokens.duration.instant, delay: .52 } }} />
+                    <g transform="rotate(-90 24 24)"><motion.circle cx="24" cy="24" r="22.25" fill="none" stroke="currentColor" strokeWidth="1.5" initial={reduce ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: motionTokens.duration.considered, ease: [...motionTokens.ease.inOut] }, opacity: { duration: motionTokens.duration.instant } }} /></g>
+                    <motion.path d="M15.5 24.5l5.5 5.5 11.5-12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: motionTokens.duration.standard + .08, ease: [...motionTokens.ease.enter] }, opacity: { duration: motionTokens.duration.instant } }} />
                   </svg>
                   <div className={styles.heading}><h2 ref={doneRef} tabIndex={-1}>{signingUp ? "Welcome to Arc" : "Welcome back"}</h2><p>{signingUp ? "Your account is ready. " : "You are signed in as "}<span className={styles.address}>{account}</span>{signingUp ? "" : "."}</p></div>
                   <dl className={styles.details}>

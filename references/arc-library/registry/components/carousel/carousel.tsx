@@ -1,11 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { Children, isValidElement, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, Ref } from "react";
 import { AnimatePresence, animate, motion, motionValue, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls, MotionValue, TargetAndTransition } from "motion/react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowLeft01Icon, ArrowRight01Icon, PauseIcon, PlayIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./carousel.module.css";
 
 /**
@@ -53,7 +55,7 @@ const unrubber = (distance: number, dimension: number) => distance * dimension /
 const defaultSlideLabel = (index: number, count: number) => `${index + 1} of ${count}`;
 const subscribeNothing = () => () => {};
 
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` };
+const iconIn: TargetAndTransition = { opacity: 0, scale: .85, filter: `blur(${motionTokens.blur.subtle}px)` };
 const iconRest: TargetAndTransition = { opacity: 1, scale: 1, filter: "blur(0px)" };
 const iconOut: TargetAndTransition = { ...iconIn, transition: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } };
 const iconEnter = { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] }, filter: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] } } as const;
@@ -63,6 +65,10 @@ function velocityOf(samples: [number, number][], now: number) {
   if (recent.length < 2 || now - recent[recent.length - 1]![0] > 50) return 0;
   const [firstTime, firstX] = recent[0]!, [lastTime, lastX] = recent[recent.length - 1]!;
   return lastTime > firstTime ? (lastX - firstX) / ((lastTime - firstTime) / 1000) : 0;
+}
+
+function useDrains(count: number) {
+  return useMemo(() => Array.from({ length: count }, () => motionValue(0)), [count]);
 }
 
 export function Carousel({ label, children, index: controlledIndex, defaultIndex = 0, onIndexChange, slideSize = "min(80cqw, 340px)", slideLabel = defaultSlideLabel, interval, autoplay = false, className }: CarouselProps) {
@@ -85,7 +91,7 @@ export function Carousel({ label, children, index: controlledIndex, defaultIndex
   const x = useMotionValue(0);
   const progress = useMotionValue(index);
   // One drain per indicator, so a pill that just ran out keeps its state while it shrinks away.
-  const drains = useMemo(() => Array.from({ length: count }, () => motionValue(0)), [count]);
+  const drains = useDrains(count);
   const rootRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -170,6 +176,7 @@ export function Carousel({ label, children, index: controlledIndex, defaultIndex
     if (!running || !interval) return;
     const drain = drains[index];
     if (!drain) return;
+    // motion: the autoplay progress drains over the product interval, a timer rather than interface motion
     const controls = animate(drain, 1, { duration: (1 - drain.get()) * interval / 1000, ease: "linear", onComplete: () => advance() });
     return () => controls.stop();
   }, [running, index, interval, drains]);
@@ -305,20 +312,20 @@ export function Carousel({ label, children, index: controlledIndex, defaultIndex
       </motion.div>
     </div>
     {count > 1 && <div className={styles.controls}>
-      {canRotate && <button ref={playRef} type="button" className={styles.control} aria-label={playing ? "Pause slide rotation" : "Start slide rotation"} onClick={toggleRotation}>
+      {canRotate && <Button iconOnly variant="secondary" size="sm" ref={playRef} type="button" className={styles.control} aria-label={playing ? "Pause slide rotation" : "Start slide rotation"} onClick={toggleRotation}>
         <span className={styles.iconSlot}><AnimatePresence initial={false}>
           <motion.span key={playing ? "pause" : "play"} className={styles.icon} initial={reduced ? { opacity: 0 } : iconIn} animate={iconRest} exit={reduced ? { opacity: 0, transition: { duration: motionTokens.duration.instant } } : iconOut} transition={reduced ? { duration: motionTokens.duration.instant } : iconEnter}>
-            {playing ? <Pause size={15} strokeWidth={1.75} fill="currentColor" aria-hidden="true" /> : <Play size={15} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />}
+            {playing ? <Icon icon={PauseIcon} size={14} /> : <Icon icon={PlayIcon} size={14} />}
           </motion.span>
         </AnimatePresence></span>
-      </button>}
+      </Button>}
       <div className={styles.tabs} role="tablist" aria-label="Choose a slide">
         {slides.map((_, i) => <Dot key={i} index={i} last={last} progress={progress} drain={drains[i]!} selected={i === index} label={slideLabel(i, count)} controls={`${id}-slide-${i}`}
           tabRef={node => { tabRefs.current[i] = node; }} onSelect={() => select(i)} />)}
       </div>
       <div className={styles.arrows}>
-        <button type="button" className={styles.control} aria-label="Previous slide" aria-disabled={index === 0} onClick={() => { if (target.current > 0) select(target.current - 1); }}><ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" /></button>
-        <button type="button" className={styles.control} aria-label="Next slide" aria-disabled={index === last} onClick={() => { if (target.current < last) select(target.current + 1); }}><ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+        <Button iconOnly variant="secondary" size="sm" type="button" className={styles.control} aria-label="Previous slide" aria-disabled={index === 0} onClick={() => { if (target.current > 0) select(target.current - 1); }}><Icon icon={ArrowLeft01Icon} size={18} /></Button>
+        <Button iconOnly variant="secondary" size="sm" type="button" className={styles.control} aria-label="Next slide" aria-disabled={index === last} onClick={() => { if (target.current < last) select(target.current + 1); }}><Icon icon={ArrowRight01Icon} size={18} /></Button>
       </div>
     </div>}
     <span className={styles.visuallyHidden} aria-live="polite" aria-atomic="true">{announcement}</span>

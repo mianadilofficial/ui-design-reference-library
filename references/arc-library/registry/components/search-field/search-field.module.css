@@ -7,11 +7,17 @@
 /* The glass wakes up with the field: muted at rest, full contrast while searching. */
 .shell > svg { flex: 0 0 auto; color: var(--text-muted); transition: color var(--duration-fast) var(--ease-standard); }
 .shell:focus-within > svg, .shell[data-filled="true"] > svg { color: var(--foreground); }
-.input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-sm); letter-spacing: var(--tracking-body); outline: 0; }
+.input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-field); letter-spacing: var(--tracking-body); outline: 0; }
 .input:focus-visible { outline: 0; }
 .input::placeholder { color: var(--text-muted); }
 .input::-webkit-search-cancel-button { display: none; }
-.clearSlot { display: grid; width: 24px; height: 24px; flex: 0 0 auto; place-items: center; }
-.shell button { display: grid; width: 24px; height: 24px; flex: 0 0 auto; place-items: center; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-muted); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
-@media (hover: hover) and (pointer: fine) { .shell button:hover { background: var(--surface-muted); color: var(--foreground); } }
-@media (prefers-reduced-motion: reduce) { .shell, .shell > svg, .shell button { transition: none; } }
+.clearSlot { display: grid; flex: none; place-items: center; margin-inline-end: -8px; opacity: 1; transition: opacity var(--duration-fast) var(--ease-standard); }
+.clearSlot[inert] { opacity: 0; pointer-events: none; }
+.field .shell button { width: 32px; padding: 0; }
+:root .shell:focus-within { border-color: var(--link-accent); }
+:root .shell:focus-within > svg { color: var(--link-accent); }
+@media (pointer: coarse) {
+  .input { height: 44px; }
+  .field .shell button { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .shell, .shell > svg, .clearSlot { transition: none; } }

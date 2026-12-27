@@ -8,10 +8,10 @@
 .listShell[data-left="true"][data-right="true"] .viewport { mask-image: linear-gradient(to right, transparent, black 35px, black calc(100% - 35px), transparent); }
 /* The list owns the stacking context so the gliding highlight passes under every label, not over earlier ones. */
 .list { isolation: isolate; display: inline-flex; width: max-content; align-items: center; gap: var(--space-1); padding: var(--space-1); }
-.scrollButton { position: absolute; z-index: 2; top: 0; bottom: 0; display: grid; width: 33px; place-items: center; border: 0; background: var(--surface-muted); color: var(--foreground); }
+.listShell .scrollButton { padding: 0; position: absolute; z-index: 2; top: 0; bottom: 0; display: grid; width: 33px; place-items: center; border: 0; background: var(--surface-muted); color: var(--foreground); }
 .scrollLeft { left: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .scrollRight { right: 0; border-radius: 0 var(--radius-control) var(--radius-control) 0; }
-.scrollButton:disabled { opacity: 0; pointer-events: none; }
+.listShell .scrollButton:disabled { opacity: 0; pointer-events: none; }
 .scrollButton:focus-visible { --focus-outline-offset: -3px; }
 .trigger { position: relative; -webkit-tap-highlight-color: transparent; display: inline-grid; min-width: 5.5rem; place-items: center; flex: 0 0 auto; min-height: var(--control-height-sm); border: 0; border-radius: calc(var(--radius-control) - 3px); padding: 0 var(--space-3); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--duration-fast) var(--ease-standard); }
 @media (hover: hover) and (pointer: fine) { .trigger:hover { color: var(--foreground); } }
@@ -25,3 +25,16 @@
 .content[data-state="inactive"] { pointer-events: none; }
 .content:focus-visible { --focus-outline-offset: 3px; border-radius: var(--radius-control); }
 @media (prefers-reduced-motion: reduce) { .trigger { transition: none; } }
+
+/* v2: a 32px track with 2px inset, labels sized to their text, inactive labels in secondary ink. */
+:root .list { gap: 0; padding: 2px; }
+:root .trigger { min-width: 0; min-height: calc(var(--control-height-md) - 6px); padding: 0 var(--space-3); border-radius: calc(var(--radius-control) - 2px); color: var(--text-secondary); }
+:root .trigger[data-state="active"] { color: var(--link-accent); }
+:root .selection { border-color: var(--border); box-shadow: none; }
+:root .content { margin-top: var(--space-3); }
+
+:root .list { vertical-align: top; }
+@media (pointer: coarse) {
+  :root .trigger { min-height: 44px; min-width: 44px; }
+  :root .listShell .scrollButton { width: 44px; }
+}

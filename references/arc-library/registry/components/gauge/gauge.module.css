@@ -16,7 +16,6 @@
 .sizer { position: absolute; top: 0; left: 0; visibility: hidden; white-space: nowrap; pointer-events: none; }
 .status { min-width: 100px; min-height: 1.4em; color: var(--gauge-text); font-size: var(--text-xs); font-weight: 500; line-height: 1.4; transition: color var(--duration-standard) var(--ease-standard); }
 
-/* Label, status and detail copy swap in place: the outgoing line is popped out of flow while the new one rises in. */
-.swap { position: relative; display: block; }
-.swap > .text { display: inline-block; }
+.swap { display: grid; justify-items: center; }
+.swap > .text { grid-area: 1 / 1; }
 @media (prefers-reduced-motion: reduce) { .track, .arc, .status { transition: none; } }

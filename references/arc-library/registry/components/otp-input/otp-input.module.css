@@ -8,7 +8,7 @@
 @media (hover: hover) and (pointer: fine) { .input:hover:not(:disabled, [data-filled="true"], [aria-invalid="true"]) { border-color: var(--border-strong); background: var(--surface-muted); } }
 .input[data-filled="true"] { border-color: var(--accent); background: var(--accent-subtle); }
 .input:focus-visible { outline: none; }
-.input[aria-invalid="true"] { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+.input[aria-invalid="true"] { border-color: var(--danger); background: color-mix(in oklab, var(--danger) 7%, var(--surface)); }
 .input:disabled { cursor: not-allowed; opacity: .48; background: var(--surface-muted); }
 .glyph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--foreground); font-size: var(--text-lg); font-variant-numeric: tabular-nums; pointer-events: none; }
 .input:disabled ~ .glyph { opacity: .48; }
@@ -26,3 +26,10 @@
 @media (max-width: 360px) { .inputs { gap: 6px; }.slot { height: 44px; } }
 @media (forced-colors: active) { .ring { display: none; } .input:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; } .input { color: CanvasText; } .glyph { display: none; } }
 @media (prefers-reduced-motion: reduce) { .input, .ring { transition: none; } }
+
+:root .input { border-color: var(--border-strong); font-size: var(--text-field); }
+:root .input[data-filled="true"] { background: var(--accent-soft); border-color: color-mix(in oklab, var(--link-accent) 25%, var(--border)); }
+:root .input[aria-invalid="true"] { border-color: var(--danger); background: var(--v2-bg, var(--surface)); }
+:root .glyph { font-size: var(--v2-text-numeric); font-weight: 500; }
+:root .inputs { max-width: 100%; }
+:root .word { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }

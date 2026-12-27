@@ -1,10 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+
+import { RollingDigit } from "../animated-counter/animated-counter";
 import { forwardRef, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { InputHTMLAttributes } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import type { AnimationPlaybackControls, Transition, Variants } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import type { Transition, Variants } from "motion/react";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./password-strength.module.css";
 
 export interface PasswordRule {
@@ -81,7 +84,7 @@ export interface PasswordStrengthProps extends Omit<InputHTMLAttributes<HTMLInpu
   onValueChange?: (value: string, strength: PasswordStrengthResult) => void;
   /** Rules to check. Strength is the share of rules met, spread over four steps. */
   rules?: PasswordRule[];
-  /** Error copy tied to the field. The field shakes once each time a new error appears. */
+  /** Error copy tied to the field. */
   error?: string;
   revealed?: boolean;
   onRevealedChange?: (revealed: boolean) => void;
@@ -158,19 +161,9 @@ const subscribe = () => () => {};
 /** False on the server and during hydration, so reduced motion never changes the first client render. */
 const useHydrated = () => useSyncExternalStore(subscribe, () => true, () => false);
 
-/** The word rises when strength improves and drops when it falls, so the direction reads without looking at the meter. */
-const rise: Variants = {
-  enter: (direction: number) => ({ opacity: 0, y: `${.3 * direction}em`, filter: `blur(${motionTokens.blur.soft}px)` }),
-  center: { opacity: 1, y: "0em", filter: "blur(0px)", transition: { duration: motionTokens.duration.standard, ease: enter } },
-  exit: (direction: number) => ({ opacity: 0, y: `${-.3 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: standard } }),
-};
-const fade: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: motionTokens.duration.fast } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
+const crossfade: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: motionTokens.duration.fast } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
+const fade: Variants = { enter: { opacity: 1 }, center: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } } };
 /** Digits turn like a counter: a shrinking count drops in from above, a growing one rises from below. */
-const roll: Variants = {
-  enter: (direction: number) => ({ opacity: 0, y: `${.45 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)` }),
-  center: { opacity: 1, y: "0em", filter: "blur(0px)", transition: { y: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast }, filter: { duration: motionTokens.duration.fast } } },
-  exit: (direction: number) => ({ opacity: 0, y: `${-.45 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: standard } }),
-};
 
 function RollingNumber({ value, reduced }: { value: number; reduced: boolean }) {
   const [track, setTrack] = useState({ value, direction: 1 });
@@ -180,9 +173,7 @@ function RollingNumber({ value, reduced }: { value: number; reduced: boolean }) 
   return <span className={styles.number}>
     <AnimatePresence initial={false} custom={track.direction}>
       {digits.map((digit, index) => <motion.span key={digits.length - 1 - index} className={styles.place} initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={reduced ? { duration: 0 } : { width: motionTokens.spring.morph, opacity: { duration: motionTokens.duration.fast } }}>
-        <AnimatePresence mode="popLayout" initial={false} custom={track.direction}>
-          <motion.span key={digit} className={styles.digit} custom={track.direction} variants={reduced ? fade : roll} initial="enter" animate="center" exit="exit">{digit}</motion.span>
-        </AnimatePresence>
+        <RollingDigit digit={Number(digit)} direction={track.direction} reduced={reduced} />
       </motion.span>)}
     </AnimatePresence>
   </span>;
@@ -201,11 +192,11 @@ function EyeMorph({ slashed, reduced }: { slashed: boolean; reduced: boolean }) 
 }
 
 /** The tint grows under the tick while the tick draws from its short stroke; unchecking retracts it faster than it drew. */
-function RuleMark({ met, delay, reduced }: { met: boolean; delay: number; reduced: boolean }) {
+function RuleMark({ met, reduced }: { met: boolean; reduced: boolean }) {
   return <span className={styles.mark} aria-hidden="true">
-    <motion.span className={styles.markFill} initial={false} animate={{ scale: met ? 1 : .5, opacity: met ? 1 : 0 }} transition={reduced ? { duration: 0 } : { scale: { ...motionTokens.spring.snappy, delay }, opacity: { duration: met ? motionTokens.duration.fast : motionTokens.duration.instant, delay } }} />
+    <motion.span className={styles.markFill} initial={false} animate={{ scale: met ? 1 : .7, opacity: met ? 1 : 0 }} transition={reduced ? { duration: 0 } : { scale: { ...motionTokens.spring.snappy }, opacity: { duration: met ? motionTokens.duration.fast : motionTokens.duration.instant } }} />
     <svg className={styles.tick} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-      <motion.path d="M4.75 8.25 7 10.5l4.25-4.75" initial={false} animate={{ pathLength: met ? 1 : 0, opacity: met ? 1 : 0 }} transition={reduced ? { duration: 0 } : met ? { pathLength: { duration: motionTokens.duration.standard, ease: enter, delay: delay + .06 }, opacity: { duration: .05, delay: delay + .06 } } : { pathLength: { duration: motionTokens.duration.fast, ease: standard }, opacity: { duration: motionTokens.duration.fast, delay: .06 } }} />
+      <motion.path d="M4.75 8.25 7 10.5l4.25-4.75" initial={false} animate={{ pathLength: met ? 1 : 0, opacity: met ? 1 : 0 }} transition={reduced ? { duration: 0 } : met ? { pathLength: { duration: motionTokens.duration.standard, ease: enter }, opacity: { duration: .05 } } : { pathLength: { duration: motionTokens.duration.fast, ease: standard }, opacity: { duration: motionTokens.duration.fast } }} />
     </svg>
   </span>;
 }
@@ -224,7 +215,7 @@ function ErrorRow({ id, text, reduced }: { id: string; text: string; reduced: bo
   return <motion.span className={styles.errorSlot} initial={{ height: 0, opacity: 0 }} animate={{ height, opacity: 1 }} exit={{ height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.instant } } }} transition={reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast } }}>
     <span ref={copy} id={id} className={styles.error}>
       <AnimatePresence mode="popLayout" initial={false} custom={1}>
-        <motion.span key={text} className={styles.errorText} custom={1} variants={reduced ? fade : rise} initial="enter" animate="center" exit="exit">{text}</motion.span>
+        <motion.span key={text} className={styles.errorText} custom={1} variants={reduced ? fade : crossfade} initial="enter" animate="center" exit="exit">{text}</motion.span>
       </AnimatePresence>
     </span>
   </motion.span>;
@@ -246,29 +237,9 @@ export const PasswordStrength = forwardRef<HTMLInputElement, PasswordStrengthPro
   const strength = estimateStrength(value, rules, options);
   const met = new Set(strength.met);
 
-  // The previous level and rule states tell which way the word moves and which segments and ticks join a staggered wave.
-  const rank = strength.short ? .5 : strength.level;
-  const metKey = strength.met.join(" ");
-  const [track, setTrack] = useState({ rank, level: strength.level, previousLevel: strength.level, direction: 1, metKey, previousMet: metKey });
-  if (track.rank !== rank || track.metKey !== metKey) setTrack({ rank, level: strength.level, previousLevel: track.rank !== rank ? track.level : track.previousLevel, direction: track.rank === rank ? track.direction : rank > track.rank ? 1 : -1, metKey, previousMet: track.metKey !== metKey ? track.metKey : track.previousMet });
-  const previousMet = new Set(track.previousMet.split(" ").filter(Boolean));
-  const changed = rules.filter(rule => met.has(rule.id) !== previousMet.has(rule.id)).map(rule => rule.id);
-
   // Only a change after mount resolves the text, so the field never blurs in on first paint.
   const [reveal, setReveal] = useState({ revealed, changed: false });
   if (reveal.revealed !== revealed) setReveal({ revealed, changed: true });
-
-  const shake = useMotionValue(0);
-  const shaking = useRef<AnimationPlaybackControls | null>(null);
-  const lastError = useRef(error);
-  useEffect(() => {
-    const previous = lastError.current;
-    lastError.current = error;
-    if (!error || error === previous || reduced) return;
-    // A spring released with sideways velocity rings out on its own, the way a refused field shakes on a phone.
-    shaking.current?.stop();
-    shaking.current = animate(shake, 0, { type: "spring", velocity: -240, stiffness: 900, damping: 57, restDelta: .1 });
-  }, [error, reduced, shake]);
 
   function toggleReveal() {
     if (revealedProp === undefined) setRevealedInternal(!revealed);
@@ -280,25 +251,23 @@ export const PasswordStrength = forwardRef<HTMLInputElement, PasswordStrengthPro
 
   return <div className={styles.field} data-level={strength.level}>
     <label className={styles.label} htmlFor={controlId}>{label}</label>
-    <motion.div className={styles.shell} style={{ x: shake }}>
+    <motion.div className={styles.shell}>
       <input autoComplete="new-password" autoCapitalize="off" autoCorrect="off" spellCheck={false} {...props} ref={ref} id={controlId} type={revealed ? "text" : "password"} value={value}
         onChange={event => { const next = event.target.value; if (valueProp === undefined) setInternal(next); onChange?.(event); onValueChange?.(next, estimateStrength(next, rules, options)); }}
         aria-invalid={error ? true : props["aria-invalid"]} aria-describedby={describedBy} data-reveal={reveal.changed ? (revealed ? "shown" : "hidden") : undefined} className={[styles.input, className].filter(Boolean).join(" ")} />
-      <button type="button" className={styles.reveal} onClick={toggleReveal} aria-label={messages.showPassword} aria-pressed={revealed} aria-controls={controlId}><EyeMorph slashed={revealed} reduced={reduced} /></button>
+      <Button variant="ghost" size="sm" type="button" className={styles.reveal} onClick={toggleReveal} aria-label={messages.showPassword} aria-pressed={revealed} aria-controls={controlId}><EyeMorph slashed={revealed} reduced={reduced} /></Button>
     </motion.div>
     <AnimatePresence initial={false}>{error ? <ErrorRow key="error" id={errorId} text={error} reduced={reduced} /> : null}</AnimatePresence>
     <div className={styles.meterRow}>
       <div className={styles.meter} role="meter" aria-label={messages.meterLabel} aria-valuemin={0} aria-valuemax={4} aria-valuenow={strength.level} aria-valuetext={strength.level ? strength.label : messages.noPassword}>
         {[0, 1, 2, 3].map(index => {
           const on = index < strength.level;
-          // A pasted password fills left to right; clearing empties right to left.
-          const wave = on ? index - track.previousLevel : track.previousLevel - 1 - index;
-          return <span key={index} className={styles.segment}><motion.span className={styles.fill} initial={false} animate={{ x: on ? "0%" : "-101%" }} transition={reduced ? { duration: 0 } : { ...motionTokens.spring.smooth, delay: Math.max(0, wave) * (on ? .05 : .03) }} /></span>;
+          return <span key={index} className={styles.segment}><motion.span className={styles.fill} initial={false} animate={{ x: on ? "0%" : "-101%" }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy} /></span>;
         })}
       </div>
       <span className={styles.word} aria-hidden="true">
-        <AnimatePresence mode="popLayout" initial={false} custom={track.direction}>
-          {strength.level ? <motion.span key={strength.label} className={styles.wordText} custom={track.direction} variants={reduced ? fade : rise} initial="enter" animate="center" exit="exit">{strength.label}</motion.span> : null}
+        <AnimatePresence mode="popLayout" initial={false}>
+          {strength.level ? <motion.span key={strength.label} className={styles.wordText} variants={reduced ? fade : crossfade} initial="enter" animate="center" exit="exit">{strength.label}</motion.span> : null}
         </AnimatePresence>
       </span>
     </div>
@@ -306,13 +275,12 @@ export const PasswordStrength = forwardRef<HTMLInputElement, PasswordStrengthPro
       {rules.map(rule => {
         const ok = met.has(rule.id);
         const remaining = value && !ok ? rule.remaining?.(value) ?? 0 : 0;
-        const order = changed.indexOf(rule.id);
         return <li key={rule.id} className={styles.rule} data-met={ok || undefined}>
-          <RuleMark met={ok} delay={order > 0 ? order * .05 : 0} reduced={reduced} />
+          <RuleMark met={ok} reduced={reduced} />
           <span className={styles.ruleLabel}>{rule.label}<span className={styles.srOnly}>{ok ? messages.ruleMet : messages.ruleNotMet}</span></span>
           <span className={styles.remaining} aria-hidden="true">
             <AnimatePresence mode="popLayout" initial={false} custom={1}>
-              {remaining > 0 ? <motion.span key="remaining" className={styles.remainingText} custom={1} variants={reduced ? fade : rise} initial="enter" animate="center" exit="exit">{messages.remainingPrefix ? `${messages.remainingPrefix} ` : null}<RollingNumber value={remaining} reduced={reduced} />{messages.remainingSuffix ? ` ${messages.remainingSuffix}` : null}</motion.span> : null}
+              {remaining > 0 ? <motion.span key="remaining" className={styles.remainingText} custom={1} variants={reduced ? fade : crossfade} initial="enter" animate="center" exit="exit">{messages.remainingPrefix ? `${messages.remainingPrefix} ` : null}<RollingNumber value={remaining} reduced={reduced} />{messages.remainingSuffix ? ` ${messages.remainingSuffix}` : null}</motion.span> : null}
             </AnimatePresence>
           </span>
         </li>;

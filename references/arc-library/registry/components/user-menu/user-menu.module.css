@@ -44,9 +44,9 @@
 .identity { display: grid; min-width: 0; flex: 1; gap: 2px; }
 /* The name keeps its room; a long plan or role shrinks and truncates first. */
 .nameRow { display: flex; min-width: 0; align-items: center; gap: 6px; }
-.name { min-width: 0; flex: 0 1 auto; overflow: hidden; color: var(--foreground); font-size: 13px; font-weight: 500; letter-spacing: -.012em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.name { min-width: 0; flex: 0 1 auto; overflow: hidden; color: var(--foreground); font-size: calc(var(--text-sm) - 1px); font-weight: 500; letter-spacing: -.012em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .plan { display: inline-block; min-width: 0; max-width: 55%; flex: 0 100 auto; overflow: hidden; height: 17px; padding: 0 5px; border: .5px solid var(--menu-line); border-radius: 4px; background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--text-secondary); font-size: 11px; font-weight: 500; letter-spacing: -.005em; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
-.email { overflow: hidden; color: var(--text-muted); font-size: 12px; letter-spacing: -.008em; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.email { overflow: hidden; color: var(--text-muted); font-size: var(--text-xs); letter-spacing: -.008em; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 
 .list { position: relative; }
 .separator { height: .5px; margin: var(--inset) calc(var(--inset) * -1); background: var(--menu-line); }
@@ -55,7 +55,7 @@
 /* One highlight follows the pointer and the keyboard. It is the only hover treatment in the menu. */
 .highlight { position: absolute; top: 0; right: 0; left: 0; border-radius: 6px; background: color-mix(in oklab, var(--foreground) 6%, transparent); opacity: 0; pointer-events: none; }
 
-.item { position: relative; display: flex; width: 100%; height: var(--row); box-sizing: border-box; align-items: center; gap: 10px; margin: 0; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer; outline: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard); }
+.item { position: relative; display: flex; width: 100%; height: var(--row); box-sizing: border-box; align-items: center; gap: 10px; margin: 0; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); font: inherit; font-size: calc(var(--text-sm) - 1px); text-align: left; cursor: pointer; outline: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard); }
 .icon { display: inline-grid; width: 16px; flex: none; place-items: center; color: var(--text-secondary); transition: color var(--duration-fast) var(--ease-standard); }
 .item:focus .icon { color: var(--foreground); }
 .itemLabel { position: relative; display: inline-flex; min-width: 0; flex: 1; }
@@ -67,7 +67,7 @@
 .key { display: inline-block; min-width: 1.05em; font: inherit; text-align: center; }
 
 .row { position: relative; display: flex; height: 36px; align-items: center; gap: 10px; padding: 0 4px 0 8px; }
-.rowLabel { flex: 1; color: var(--foreground); font-size: 13px; }
+.rowLabel { flex: 1; color: var(--foreground); font-size: calc(var(--text-sm) - 1px); }
 .row .icon .dot { --dot-size: 10px; }
 /* The thumb slides under the icons; the group owns the stacking context. */
 .segments { --segment: 28px; position: relative; isolation: isolate; display: inline-grid; height: 26px; flex: none; grid-auto-columns: var(--segment); grid-auto-flow: column; padding: 2px; border-radius: 7px; background: color-mix(in oklab, var(--foreground) 5%, transparent); }
@@ -78,7 +78,7 @@
 @media (hover: hover) and (pointer: fine) { .segment:hover { color: var(--text-secondary); } }
 .segment[aria-checked="true"] { color: var(--foreground); }
 
-.spinner { animation: user-menu-spin .8s linear infinite; }
+.spinner { animation: user-menu-spin .8s linear infinite; } /* motion: continuous spinner */
 @keyframes user-menu-spin { to { transform: rotate(360deg); } }
 
 /* Below 640px the same content rises as a bottom sheet with larger rows. */
@@ -95,3 +95,25 @@
   .trigger, .chevron, .dot, .dot::before, .dot::after, .segment, .thumb, .item, .icon { transition: none; }
   .spinner { animation-duration: 2.4s; }
 }
+
+:root .panel { --menu-radius: var(--radius-panel); --menu-line: var(--border); box-shadow: var(--shadow-raised); }
+:root .panel:not(.sheet) { --inset: 6px; --row: 36px; }
+:root .item, :root .highlight { border-radius: max(8px, calc(var(--menu-radius) - var(--inset))); }
+:root .item, :root .rowLabel, :root .name { font-size: var(--v2-text-body); }
+:root .plan { height: auto; padding: 2px 8px; font-size: var(--v2-text-caption); line-height: 16px; color: var(--v2-ink); background: var(--v2-bg); border: 1px solid var(--v2-border); border-radius: var(--radius-pill); }
+:root .separator { margin-inline: var(--inset); }
+:root .segments { --pad: 2px; padding: var(--pad); border-radius: var(--radius-control); }
+:root .thumb, :root .segment { border-radius: max(8px, calc(var(--radius-control) - var(--pad))); }
+:root .segment[aria-checked="true"] { color: var(--link-accent); }
+/* Touch keeps the same compact dropdown as desktop, a touch taller per row and no wider than the phone allows. */
+@media (pointer: coarse) {
+  :root .trigger { min-height: 44px; min-width: 44px; justify-content: center; }
+  :root .panel:not(.sheet) { --row: 40px; width: min(16.5rem, calc(100vw - 24px)); }
+  :root .panel .segments { --segment: 36px; height: 32px; }
+  :root .panel .row { height: 44px; }
+  :root .panel .keys { display: none; }
+  :root .panel[data-inline][data-align="center"] { margin-left: calc(min(16.5rem, calc(100vw - 24px)) / -2); }
+}
+
+:root .trigger.trigger { padding: 4px; border-radius: var(--radius-pill); }
+@media (min-width: 640px) { :root .trigger.trigger[data-name] { padding-right: 12px; } }

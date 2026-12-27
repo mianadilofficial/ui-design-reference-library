@@ -160,3 +160,8 @@ img.brandMark { background: none; object-fit: contain; }
   .brandList[aria-hidden="true"] { display: none; }
   .footer { display: none; }
 }
+
+:root .intro h2 { font-size: var(--v2-text-title); font-weight: 500; }
+:root .intro p { font-size: var(--v2-text-body); }
+:root .brandName { font-size: var(--v2-text-heading); }
+:root .motionButton { min-width: 94px; }

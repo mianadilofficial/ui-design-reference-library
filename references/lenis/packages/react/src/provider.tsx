@@ -75,7 +75,17 @@ export const ReactLenis: ForwardRefExoticComponent<
         lenis.destroy()
         setLenis(undefined)
       }
-    }, [autoRaf, JSON.stringify({ ...options, wrapper: null, content: null })])
+    }, [
+      autoRaf,
+      // compared by reference, an element rendered by React can't be stringified
+      options?.eventsTarget,
+      JSON.stringify({
+        ...options,
+        wrapper: null,
+        content: null,
+        eventsTarget: null,
+      }),
+    ])
 
     // Handle callbacks
     const callbacksRefs = useRef<
@@ -107,7 +117,11 @@ export const ReactLenis: ForwardRefExoticComponent<
       if (root && lenis) {
         rootLenisContextStore.set({ lenis, addCallback, removeCallback })
 
-        return () => rootLenisContextStore.set(null)
+        return () => {
+          if (rootLenisContextStore.get()?.lenis === lenis) {
+            rootLenisContextStore.set(null)
+          }
+        }
       }
     }, [root, lenis, addCallback, removeCallback])
 

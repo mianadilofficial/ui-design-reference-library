@@ -4,7 +4,7 @@ import { forwardRef, useEffect, useId, useLayoutEffect, useMemo, useRef, useStat
 import type { CSSProperties } from "react";
 import { animate, useInView } from "motion/react";
 import SegmentedControl from "@/registry/components/segmented-control/segmented-control";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import { stats as exampleStats, type Stat, type StatVisual } from "./stats-band-data";
 import { WORLD, worldLand } from "./stats-band-world";
 import styles from "./stats-band.module.css";
@@ -19,7 +19,7 @@ export interface StatsBandProps {
   layout?: StatsBandLayout;
   title?: string;
   description?: string;
-  /** Seconds each number takes to count up. Defaults to 1.6. */
+  /** Seconds each number takes to count up. Defaults to the considered motion preset. */
   duration?: number;
   /** Number formatting locale. Fixed by default so server and client agree. */
   locale?: string;
@@ -28,7 +28,6 @@ export interface StatsBandProps {
 
 type Bezier = [number, number, number, number];
 const enter = [...motionTokens.ease.enter] as Bezier;
-const STAGGER = .09;
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -61,7 +60,7 @@ function useFormat(stat: Stat, locale: string) {
  * One number that counts from zero to its value the first time the band is in view. The final value reserves the
  * width underneath, so the layout never moves while digits change. Screen readers only get the final value.
  */
-function CountUp({ stat, run, delay, duration, reduced, locale }: { stat: Stat; run: boolean; delay: number; duration: number; reduced: boolean; locale: string }) {
+function CountUp({ stat, run, duration, reduced, locale }: { stat: Stat; run: boolean; duration: number; reduced: boolean; locale: string }) {
   const live = useRef<HTMLSpanElement>(null);
   const done = useRef(false);
   const { unit, format } = useFormat(stat, locale);
@@ -80,13 +79,12 @@ function CountUp({ stat, run, delay, duration, reduced, locale }: { stat: Stat; 
     if (!run || done.current) return;
     const controls = animate(0, stat.value, {
       duration,
-      delay,
       ease: enter,
       onUpdate: latest => { node.textContent = format(latest); },
       onComplete: () => { node.textContent = final; done.current = true; },
     });
     return () => controls.stop();
-  }, [run, reduced, stat.value, delay, duration, format, final]);
+  }, [run, reduced, stat.value, duration, format, final]);
 
   return <>
     <span className={styles.srOnly}>{stat.prefix}{final}{suffix}</span>
@@ -121,7 +119,7 @@ function Trend({ values }: { values: number[] }) {
 function Uptime({ days }: { days: number[] }) {
   return <div className={styles.bars} data-dense="">
     {days.map((uptime, index) => <span key={index} className={styles.bar} data-ink={uptime < 100 ? "" : undefined}
-      style={{ "--j": index / days.length, "--h": Math.min(1, Math.max(.3, 1 - (100 - uptime) * .7)) } as CSSProperties} />)}
+      style={{ "--h": Math.min(1, Math.max(.3, 1 - (100 - uptime) * .7)) } as CSSProperties} />)}
   </div>;
 }
 
@@ -130,7 +128,7 @@ function Distribution({ bins, max, marker }: { bins: number[]; max: number; mark
   const width = max / bins.length;
   return <div className={styles.bars}>
     {bins.map((count, index) => <span key={index} className={styles.bar} data-ink={index * width < marker ? "" : undefined}
-      style={{ "--j": index / bins.length, "--h": Math.max(.04, count / peak) } as CSSProperties} />)}
+      style={{ "--h": Math.max(.04, count / peak) } as CSSProperties} />)}
   </div>;
 }
 
@@ -174,7 +172,7 @@ function Visual({ visual }: { visual: StatVisual }) {
 
 /**
  * A band of three or four headline numbers, each with an optional tiny visual that proves it: a trend, an uptime strip,
- * a latency histogram, or a dotted world. The numbers count up in a staggered sequence the first time the band is in
+ * a latency histogram, or a dotted world. The numbers count up together the first time the band is in
  * view, then the visuals draw in. Hovering or focusing a stat swaps its detail line for one line of context and gives
  * its visual the accent. Numbers use tabular figures and reserve their final width; screen readers get final values.
  */
@@ -183,7 +181,7 @@ export const StatsBand = forwardRef<HTMLElement, StatsBandProps>(function StatsB
   layout = "plain",
   title,
   description,
-  duration = 1.6,
+  duration = motionTokens.duration.considered,
   locale = "en-US",
   className,
 }, ref) {
@@ -200,12 +198,12 @@ export const StatsBand = forwardRef<HTMLElement, StatsBandProps>(function StatsB
         {description && <p className={styles.description}>{description}</p>}
       </header>}
       <dl ref={list} className={styles.stats} data-count={Math.min(stats.length, 4)} data-visuals={withVisuals ? "" : undefined}
-        style={{ "--count": Math.min(stats.length, 4), "--draw": `${Math.round(duration * 420)}ms` } as CSSProperties}>
-        {stats.map((stat, index) => <div key={`${stat.label}-${index}`} className={styles.stat} style={{ "--i": index } as CSSProperties}
+        style={{ "--count": Math.min(stats.length, 4) } as CSSProperties}>
+        {stats.map((stat, index) => <div key={`${stat.label}-${index}`} className={styles.stat}
           tabIndex={stat.context ? 0 : undefined} data-context={stat.context && stat.detail ? "" : undefined}>
           <dt className={styles.label}>{stat.label}</dt>
           <dd className={styles.figure}>
-            <CountUp stat={stat} run={inView} delay={index * STAGGER} duration={duration} reduced={reduced} locale={locale} />
+            <CountUp stat={stat} run={inView} duration={duration} reduced={reduced} locale={locale} />
           </dd>
           {(stat.detail || stat.context) && <dd className={styles.caption}>
             {stat.detail && <span className={styles.detail}>{stat.detail}</span>}
@@ -228,7 +226,7 @@ export function StatsBandBlock() {
   return <div className={styles.preview}>
     <SegmentedControl label="Stats layout" options={layoutOptions} value={layout} onValueChange={next => setLayout(next as StatsBandLayout)} />
     <div className={styles.frame}>
-      <StatsBand key={layout} layout={layout} title="Fast, steady, and close to everyone" description="Measured across every region from October 2025 to September 2026." />
+      <StatsBand layout={layout} title="Platform performance" description="All regions · Oct 2025 to Sep 2026" />
     </div>
   </div>;
 }

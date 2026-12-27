@@ -1,9 +1,11 @@
 "use client";
 
+import { RollingDigit } from "../animated-counter/animated-counter";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import { AnimatePresence, animate, cancelFrame, frame, motion, motionValue, useInView, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls, type MotionValue, type Variants } from "motion/react";
-import { CircleAlert, TriangleAlert } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { AlertCircleIcon, Alert02Icon } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./usage-meter.module.css";
 
 export interface UsageMeterSegment {
@@ -34,8 +36,7 @@ const { spring, duration, ease, blur } = motionTokens;
 /** Motion drops inherited velocity on time-defined springs, so values that retarget mid-flight run the same springs written as stiffness and damping. */
 const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: number }, restDelta = .001) => { const root = (2 * Math.PI) / (visualDuration * 1.2); return { type: "spring" as const, stiffness: root * root, damping: 2 * (1 - bounce) * root, restDelta, restSpeed: restDelta * 2 }; };
 const settle = physical(spring.smooth);
-const reveal = physical({ visualDuration: duration.considered + .1, bounce: 0 });
-const turn = physical(spring.smooth);
+const reveal = physical({ visualDuration: duration.standard, bounce: 0 });
 const fit = physical(spring.morph, .01);
 /** A segment stops two pixels short of the next, so neighbours read apart without an outline. */
 const GAP = 2;
@@ -60,9 +61,9 @@ const rise: Variants = {
   gone: (direction: number) => ({ opacity: 0, y: `${-.3 * direction}em`, scale: 1, filter: `blur(${blur.subtle}px)`, transition: { duration: duration.instant, ease: [...ease.standard] } }),
 };
 const pop: Variants = {
-  hidden: { opacity: 0, y: 0, scale: .6, filter: `blur(${blur.subtle + 1}px)` },
+  hidden: { opacity: 0, y: 0, scale: .7, filter: `blur(${blur.subtle}px)` },
   shown: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { ...spring.snappy, opacity: { duration: duration.fast, ease: [...ease.enter] }, filter: { duration: duration.fast, ease: [...ease.enter] } } },
-  gone: { opacity: 0, y: 0, scale: .6, filter: `blur(${blur.subtle + 1}px)`, transition: { duration: duration.instant, ease: [...ease.standard] } },
+  gone: { opacity: 0, y: 0, scale: .7, filter: `blur(${blur.subtle}px)`, transition: { duration: duration.instant, ease: [...ease.standard] } },
 };
 const fade: Variants = { hidden: { opacity: 0, y: 0, scale: 1, filter: "blur(0px)" }, shown: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { duration: duration.fast } }, gone: { opacity: 0, y: 0, scale: 1, filter: "blur(0px)", transition: { duration: duration.instant } } };
 
@@ -86,38 +87,12 @@ function partsFor(value: number, decimals: number): Part[] {
     return [{ key: part.type === "group" ? `g${place}` : part.type === "decimal" ? "d" : `${part.type}${index}`, text: part.value }];
   });
 }
-const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
-/** One digit on a wheel; its distance from the wheel position sets where it sits and how clearly it shows. */
-function Glyph({ position, digit }: { position: MotionValue<number>; digit: number }) {
-  const offset = useTransform(position, current => ((((digit - current) % 10) + 15) % 10) - 5);
-  const y = useTransform(offset, current => `${current}em`);
-  const opacity = useTransform(offset, current => Math.max(0, 1 - Math.abs(current)));
-  const filter = useTransform(offset, current => Math.abs(current) < .02 || Math.abs(current) >= 1 ? "none" : `blur(${(Math.abs(current) * blur.subtle).toFixed(2)}px)`);
-  return <motion.span className={styles.glyph} style={{ y, opacity, filter }}>{digit}</motion.span>;
-}
 
 const column = { initial: { width: 0, opacity: 0 }, animate: { width: "auto", opacity: 1 }, exit: { width: 0, opacity: 0 } };
 
-/** A digit wheel that always turns the way the whole number moved, wrapping 9 → 0 like an odometer. */
 function Column({ digit, direction, reduced }: { digit: number; direction: number; reduced: boolean }) {
-  const position = useMotionValue(digit);
-  const wheel = useRef({ digit, target: digit });
-  const running = useRef<(() => void) | null>(null);
-  useEffect(() => () => running.current?.(), []);
-  useEffect(() => {
-    const state = wheel.current;
-    if (state.digit === digit) return;
-    state.target += direction < 0 ? -((state.digit - digit + 10) % 10) : (digit - state.digit + 10) % 10;
-    state.digit = digit;
-    running.current?.();
-    if (reduced) { position.jump(state.target); running.current = null; return; }
-    const target = state.target;
-    running.current = soon(() => animate(position, target, turn));
-  }, [digit, direction, position, reduced]);
   return <motion.span className={styles.column} {...column} transition={reduced ? { duration: 0 } : fit}>
-    <span className={styles.sizer}>0</span>
-    {DIGITS.map(item => <Glyph key={item} position={position} digit={item} />)}
+    <RollingDigit digit={digit} direction={direction} reduced={reduced} />
   </motion.span>;
 }
 
@@ -151,11 +126,11 @@ function StatusBadge({ status, text, reduced }: { status: Status; text: string; 
     observer.observe(node);
     return () => observer.disconnect();
   }, [reduced, width]);
-  const Icon = status === "over" ? TriangleAlert : CircleAlert;
-  return <motion.span className={styles.badge} data-status={status} style={{ width }}>
+  const Icon = status === "over" ? Alert02Icon : AlertCircleIcon;
+  return <motion.span className={`v2-badge ${styles.badge}`} data-status={status} data-tone={status === "over" ? "red" : status === "near" ? "amber" : "neutral"} style={{ width }}>
     <span ref={inner} className={styles.badgeInner}>
       <AnimatePresence mode="popLayout" initial={false}>
-        {status !== "ok" && <motion.span key={status} className={styles.badgeIcon} variants={reduced ? fade : pop} initial="hidden" animate="shown" exit="gone"><Icon size={14} strokeWidth={2} aria-hidden="true" /></motion.span>}
+        {status !== "ok" && <motion.span key={status} className={styles.badgeIcon} variants={reduced ? fade : pop} initial="hidden" animate="shown" exit="gone"><Glyph icon={Icon} size={14} /></motion.span>}
       </AnimatePresence>
       <Swap text={text} reduced={reduced} />
     </span>
@@ -227,18 +202,18 @@ export function UsageMeter({ label, segments, limit, unit = "", decimals = 1, fr
     return () => observer.disconnect();
   }, [width]);
 
-  // Segments grow into place once seen, left to right; later changes re-flow every segment on one spring each.
+  // Segments grow into place once seen; later changes re-flow every segment on one spring each.
   const values = segments.map(segment => `${segment.id}:${segment.value}`).join("|");
   const revealed = useRef(false);
   useEffect(() => {
     if (!ready) return;
     const first = !revealed.current;
     revealed.current = true;
-    const stops = segments.map((segment, index) => {
+    const stops = segments.map(segment => {
       const amount = store.get(segment.id);
       if (!amount || amount.get() === segment.value) return null;
       if (reduced) { amount.jump(segment.value); return null; }
-      return soon(() => animate(amount, segment.value, first ? { ...reveal, delay: index * .07 } : settle));
+      return soon(() => animate(amount, segment.value, first ? reveal : settle));
     });
     return () => stops.forEach(stop => stop?.());
     // `values` carries every segment id and value.
@@ -324,7 +299,7 @@ export function UsageMeter({ label, segments, limit, unit = "", decimals = 1, fr
           <span className={styles.itemHead}>
             <span className={styles.key} aria-hidden="true"><AnimatePresence mode="popLayout" initial={false}>
               {warning
-                ? <motion.span key="alert" className={styles.keyIcon} variants={reduced ? fade : pop} initial="hidden" animate="shown" exit="gone"><TriangleAlert size={12} strokeWidth={2} /></motion.span>
+                ? <motion.span key="alert" className={styles.keyIcon} variants={reduced ? fade : pop} initial="hidden" animate="shown" exit="gone"><Glyph icon={Alert02Icon} size={14} /></motion.span>
                 : <motion.span key="swatch" className={styles.swatch} data-index={item.id === "free" ? "free" : index} variants={reduced ? fade : pop} initial="hidden" animate="shown" exit="gone" />}
             </AnimatePresence></span>
             <span className={styles.itemLabel}><Swap text={item.label} reduced={reduced} /></span>

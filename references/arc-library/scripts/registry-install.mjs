@@ -4,7 +4,7 @@
  *
  * Every file lands in one `arc/` folder under the project's `components` alias, keeping Arc's own layout:
  *   registry/components/button/button.tsx → arc/button/button.tsx
- *   registry/blocks/sign-in/sign-in.tsx   → arc/blocks/sign-in/sign-in.tsx
+ *   registry/blocks/login-centered/login-centered.tsx → arc/blocks/login-centered/login-centered.tsx
  *   registry/foundation.css               → arc/foundation.css
  *   lib/motion-tokens.ts                  → arc/lib/motion-tokens.ts
  * The `@components/` target placeholder resolves from the project's components.json, so `src/` layouts, custom aliases,
@@ -70,7 +70,7 @@ export async function withRelativeImports(file, content, specifiers, resolve) {
 
 /**
  * The names a script file exports (values and types), without `export default`. Used to keep every public export name unique
- * across registry items, so a project can re-export Arc from one index.ts (kuratlielia/arc-library#12). An alias that
+ * across registry items, so a project can re-export Arc from one index.ts (kuratlielia/uiarc#12). An alias that
  * re-exports the same binding under another name counts as its own name.
  */
 export function exportedNames(file, content) {

@@ -1,12 +1,15 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+import { v2Avatar } from "@/registry/lib/v2-avatars";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { PanInfo, Transition, Variants } from "motion/react";
-import { ChevronDown, LoaderCircle, LogOut, Monitor, Moon, Sun, SunMoon } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowDown01Icon, Loading03Icon, Logout01Icon, ComputerIcon, Moon02Icon, Sun03Icon, SunCloud02Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./user-menu.module.css";
 
 export type UserStatus = "available" | "busy" | "away";
@@ -20,9 +23,9 @@ export const userStatuses: { value: UserStatus; label: string }[] = [
 ];
 
 const themes: { value: ThemePreference; label: string; icon: ReactNode }[] = [
-  { value: "light", label: "Light", icon: <Sun size={14} strokeWidth={1.75} aria-hidden="true" /> },
-  { value: "dark", label: "Dark", icon: <Moon size={14} strokeWidth={1.75} aria-hidden="true" /> },
-  { value: "system", label: "System", icon: <Monitor size={14} strokeWidth={1.75} aria-hidden="true" /> },
+  { value: "light", label: "Light", icon: <Icon icon={Sun03Icon} size={14} /> },
+  { value: "dark", label: "Dark", icon: <Icon icon={Moon02Icon} size={14} /> },
+  { value: "system", label: "System", icon: <Icon icon={ComputerIcon} size={14} /> },
 ];
 
 export interface UserMenuUser { name: string; email: string; plan?: string; avatarSrc?: string; avatarSrcSet?: string }
@@ -30,7 +33,8 @@ export interface UserMenuItem { label: string; icon?: ReactNode; keys?: string[]
 
 /**
  * The account menu behind a person's photo in an app's top bar. It holds a compact identity header, a short group of account
- * destinations, an inline theme switch, and sign out. On screens narrower than 640px it opens as a bottom sheet instead.
+ * destinations, an inline theme switch, and sign out. On screens narrower than 640px it opens as a bottom sheet instead
+ * (Arc v2 keeps the same compact dropdown on phones).
  * Theme and status choices keep the menu open; everything else closes it and returns focus to the trigger.
  * When `onSignOut` returns a promise, the item shows its progress and the menu closes once it settles.
  */
@@ -68,6 +72,8 @@ type OpenReason = "first" | "last" | "pointer" | null;
 
 const compactQuery = "(max-width: 639px)";
 const subscribeCompact = (change: () => void) => { const query = window.matchMedia(compactQuery); query.addEventListener("change", change); return () => query.removeEventListener("change", change); };
+/** Phones get the bottom sheet in v1; v2 keeps the dropdown everywhere. */
+const compactSnapshot = () => window.matchMedia(compactQuery).matches && document.documentElement.dataset.arcVersion === "1";
 const subscribeNothing = () => () => {};
 const statusLabel = (status: UserStatus) => userStatuses.find(option => option.value === status)?.label ?? status;
 const enter = [...motionTokens.ease.enter] as [number, number, number, number];
@@ -77,16 +83,16 @@ const exitEase = [0.4, 0, 1, 1] as [number, number, number, number];
 /** The panel grows out of the trigger on a critically damped spring; rows follow a beat later. Closing is a short fade. */
 const panelMotion: Variants = {
   closed: { opacity: 0, scale: .94 },
-  open: { opacity: 1, scale: 1, transition: { type: "spring", visualDuration: .3, bounce: 0, opacity: { duration: motionTokens.duration.fast, ease: enter }, delayChildren: .03, staggerChildren: .016 } },
+  open: { opacity: 1, scale: 1, transition: { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter } } },
   exit: { opacity: 0, scale: .97, transition: { duration: motionTokens.duration.instant, ease: exitEase } },
 };
 const sheetMotion: Variants = {
   closed: { y: "100%" },
-  open: { y: 0, transition: { ...motionTokens.spring.smooth, visualDuration: .36, delayChildren: .06, staggerChildren: .02 } },
-  exit: { y: "100%", transition: { duration: .22, ease: exitEase } },
+  open: { y: 0, transition: { ...motionTokens.spring.smooth } },
+  exit: { y: "100%", transition: { duration: motionTokens.duration.standard, ease: exitEase } },
 };
 const stillMotion: Variants = { closed: { opacity: 0 }, open: { opacity: 1, transition: { duration: motionTokens.duration.instant } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
-const rowMotion: Variants = { closed: { opacity: 0, y: 3 }, open: { opacity: 1, y: 0, transition: { duration: .2, ease: enter } } };
+const rowMotion: Variants = { closed: { opacity: 0 }, open: { opacity: 1, transition: { duration: motionTokens.duration.standard, ease: enter } } };
 
 /** A presence mark that morphs between statuses: the color crossfades while a hole opens for away and a bar slides in for busy. */
 export function PresenceDot({ status, className }: { status: UserStatus | "offline"; className?: string }) {
@@ -95,23 +101,20 @@ export function PresenceDot({ status, className }: { status: UserStatus | "offli
 
 function Portrait({ user }: { user: UserMenuUser }) {
   const [failed, setFailed] = useState<string>();
-  if (!user.avatarSrc || failed === user.avatarSrc) {
-    const initials = user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("");
-    return <span className={`${styles.portrait} ${styles.initials}`}>{initials}</span>;
-  }
-  // eslint-disable-next-line @next/next/no-img-element -- registry components stay framework agnostic; pass optimized URLs as avatarSrc and avatarSrcSet.
-  return <img className={styles.portrait} src={user.avatarSrc} srcSet={user.avatarSrcSet} alt="" decoding="async" draggable={false} onError={() => setFailed(user.avatarSrc)} />;
+  const fallback = !user.avatarSrc || failed === user.avatarSrc;
+  // eslint-disable-next-line @next/next/no-img-element -- registry components stay framework agnostic.
+  return <img className={styles.portrait} src={fallback ? v2Avatar(user.name) : user.avatarSrc} srcSet={fallback ? undefined : user.avatarSrcSet} alt="" decoding="async" draggable={false} onError={() => setFailed(user.avatarSrc)} />;
 }
 
 function Face({ user, status, size }: { user: UserMenuUser; status?: UserStatus; size: "sm" | "md" }) {
   return <span className={styles.face} data-size={size}><Portrait user={user} />{status && <PresenceDot status={status} />}</span>;
 }
 
-/** Changing text rises out of a small blur while the old text lifts away. */
+/** Crossfade in place so the text stays aligned with its icon. */
 function Rise({ text, reduced }: { text: string; reduced: boolean }) {
   return <AnimatePresence mode="popLayout" initial={false}>
-    <motion.span key={text} className={styles.rise} initial={reduced ? { opacity: 0 } : { opacity: 0, y: "0.35em", filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: "-0.35em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: standard } }}
+    <motion.span key={text} className={styles.rise} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+      exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: motionTokens.duration.fast, ease: standard } }}
       transition={reduced ? { duration: 0 } : { duration: motionTokens.duration.standard, ease: enter }}>{text}</motion.span>
   </AnimatePresence>;
 }
@@ -147,12 +150,14 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
   const triggerId = `${id}-trigger`;
   const reduced = !!useReducedMotion();
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
-  const compact = useSyncExternalStore(subscribeCompact, () => window.matchMedia(compactQuery).matches, () => false);
+  const compact = useSyncExternalStore(subscribeCompact, compactSnapshot, () => false);
   const [innerOpen, setInnerOpen] = useState(defaultOpen);
   const [innerStatus, setInnerStatus] = useState(defaultStatus);
   const [innerTheme, setInnerTheme] = useState(defaultTheme);
   const [signingOut, setSigningOut] = useState(false);
   const [highlight, setHighlight] = useState<Highlight | null>(null);
+  /** Only pointer moves glide the highlight; keyboard moves land instantly. */
+  const pointerMove = useRef(false);
   const open = openProp ?? innerOpen;
   const showStatus = statusProp !== undefined || onStatusChange !== undefined;
   const status = statusProp ?? innerStatus;
@@ -277,12 +282,13 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
   function onListFocus(event: FocusEvent<HTMLDivElement>) {
     const stop = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-stop]") : null;
     if (!stop) { setHighlight(null); return; }
-    setHighlight(current => ({ top: stop.offsetTop, height: stop.offsetHeight, tone: stop.dataset.tone, glide: current !== null }));
+    setHighlight(current => ({ top: stop.offsetTop, height: stop.offsetHeight, tone: stop.dataset.tone, glide: current !== null && pointerMove.current }));
   }
 
   // Focus follows a mouse or pen, so the keyboard carries on from wherever the pointer left the highlight.
   function onItemPointerMove(event: PointerEvent<HTMLElement>) {
     if (event.pointerType === "touch") return;
+    pointerMove.current = true;
     if (document.activeElement !== event.currentTarget) event.currentTarget.focus({ preventScroll: true });
   }
   // The inline switches are not rows, so the pointer over them releases the highlight instead of dragging it along.
@@ -300,6 +306,7 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    pointerMove.current = false;
     const stops = getStops(listRef.current);
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const current = active?.closest<HTMLElement>("[data-stop]") ?? null;
@@ -356,7 +363,7 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
     <motion.div className={styles.header} variants={row}>
       <Face user={user} status={showStatus ? status : undefined} size="md" />
       <div className={styles.identity}>
-        <div className={styles.nameRow}><span className={styles.name}>{user.name}</span>{user.plan && <span className={styles.plan}>{user.plan}</span>}</div>
+        <div className={styles.nameRow}><span className={styles.name}>{user.name}</span>{user.plan && <span className={`v2-badge ${styles.plan}`} data-tone="blue">{user.plan}</span>}</div>
         <span className={styles.email} title={user.email}>{user.email}</span>
       </div>
     </motion.div>
@@ -377,12 +384,12 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
         <div className={styles.separator} role="separator" />
         {showStatus && <Segmented label="Status" icon={<PresenceDot status={status} />} value={status} onChange={changeStatus}
           options={userStatuses.map(option => ({ ...option, icon: <PresenceDot status={option.value} /> }))} variants={row} />}
-        {showTheme && <Segmented label="Theme" icon={<SunMoon size={16} strokeWidth={1.75} />} value={theme} onChange={changeTheme} options={themes} variants={row} />}
+        {showTheme && <Segmented label="Theme" icon={<Icon icon={SunCloud02Icon} size={16} />} value={theme} onChange={changeTheme} options={themes} variants={row} />}
       </>}
       <div className={styles.separator} role="separator" />
       <motion.button type="button" role="menuitem" tabIndex={-1} className={styles.item} data-stop="item" data-tone="danger" data-label="Sign out" variants={row}
         aria-busy={signingOut || undefined} onPointerMove={onItemPointerMove} onClick={signOut}>
-        <span className={styles.icon} aria-hidden="true">{signingOut ? <LoaderCircle className={styles.spinner} size={16} strokeWidth={1.75} /> : <LogOut size={16} strokeWidth={1.75} />}</span>
+        <span className={styles.icon} aria-hidden="true">{signingOut ? <Icon icon={Loading03Icon} className={styles.spinner} size={16} /> : <Icon icon={Logout01Icon} size={16} />}</span>
         <span className={styles.itemLabel}><Rise text={signingOut ? "Signing out" : "Sign out"} reduced={reduced} /></span>
         {signOutKeys && <Keys keys={signOutKeys} />}
       </motion.button>
@@ -398,7 +405,7 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
 
   const bottomSheet = <AnimatePresence>
     {open && sheet && <motion.div key="scrim" className={styles.scrim} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      transition={{ duration: reduced ? .1 : .2, ease: standard }} onClick={() => close(true)} />}
+      transition={{ duration: reduced ? motionTokens.duration.instant : motionTokens.duration.standard, ease: standard }} onClick={() => close(true)} />}
     {open && sheet && <motion.div key="sheet" ref={surfaceRef} {...menuProps} className={`${styles.panel} ${styles.sheet}`} aria-modal="true"
       variants={reduced ? stillMotion : sheetMotion} initial="closed" animate="open" exit="exit"
       drag={reduced ? false : "y"} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: .04, bottom: .9 }} dragMomentum={false} onDragEnd={onDragEnd}>
@@ -408,12 +415,12 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
   </AnimatePresence>;
 
   return <span ref={rootRef} className={styles.root}>
-    <button ref={setTriggerRef} id={triggerId} type="button" className={[styles.trigger, className].filter(Boolean).join(" ")} data-state={open ? "open" : "closed"} data-name={showName || undefined}
+    <Button variant="ghost" ref={setTriggerRef} id={triggerId} type="button" className={[styles.trigger, className].filter(Boolean).join(" ")} data-state={open ? "open" : "closed"} data-name={showName || undefined}
       aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} aria-label={`Account menu, ${user.name}${showStatus ? `, ${statusLabel(status)}` : ""}`}
       onClick={onTriggerClick} onKeyDown={onTriggerKeyDown}>
       <Face user={user} status={showStatus ? status : undefined} size="sm" />
-      {showName && <><span className={styles.triggerName}>{user.name}</span><ChevronDown className={styles.chevron} size={16} strokeWidth={1.75} aria-hidden="true" /></>}
-    </button>
+      {showName && <><span className={styles.triggerName}>{user.name}</span><Icon icon={ArrowDown01Icon} className={styles.chevron} size={16} /></>}
+    </Button>
     {sheet ? createPortal(bottomSheet, document.body) : inline ? panel : hydrated ? createPortal(panel, document.body) : null}
   </span>;
 }

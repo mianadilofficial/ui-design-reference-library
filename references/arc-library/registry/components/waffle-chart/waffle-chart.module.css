@@ -10,8 +10,8 @@
 .grid { position: relative; width: 100%; max-width: 300px; margin-inline: auto; outline: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: default; }
 
 /* Each cell is one unit. Its colour changes mid-flight with the same stagger as its travel. */
-.cell { --inner: 0 0 0 0 transparent; --outer: 0 0 0 0 transparent; position: absolute; top: 0; left: 0; border-radius: 22%; background: var(--cell); box-shadow: var(--inner), var(--outer); will-change: transform; transition: background-color var(--duration-considered) var(--ease-standard) var(--delay, 0s), border-radius var(--duration-considered) var(--ease-standard) var(--delay, 0s), box-shadow var(--duration-considered) var(--ease-standard) var(--delay, 0s), opacity var(--duration-fast) var(--ease-standard); }
-.grid[data-active] .cell:not([data-on]) { opacity: .26 !important; transition: background-color var(--duration-considered) var(--ease-standard) var(--delay, 0s), border-radius var(--duration-considered) var(--ease-standard) var(--delay, 0s), opacity var(--duration-standard) var(--ease-standard); }
+.cell { --inner: 0 0 0 0 transparent; --outer: 0 0 0 0 transparent; position: absolute; top: 0; left: 0; border-radius: 22%; background: var(--cell); box-shadow: var(--inner), var(--outer); will-change: transform; transition: background-color var(--duration-standard) var(--ease-standard), border-radius var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
+.grid[data-active] .cell:not([data-on]) { opacity: .26 !important; transition: background-color var(--duration-standard) var(--ease-standard), border-radius var(--duration-standard) var(--ease-standard), opacity var(--duration-standard) var(--ease-standard); }
 .cell[data-cursor] { --outer: 0 0 0 2px var(--surface), 0 0 0 3.5px color-mix(in oklab, var(--foreground) 55%, transparent); }
 
 /* Shape is the colour-free second channel: a cell morphs between these as it changes category. */
@@ -36,7 +36,7 @@
 /* Stacked, the legend shares the grid's measure and its row padding hangs outside, so swatches and shares line up with the cell edges. */
 @container (max-width: 419px) { .legend { grid-template-columns: minmax(0, 1fr); margin-inline: max(-10px, calc((100% - 320px) / 2)); } }
 .item { display: grid; width: 100%; min-height: 36px; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); cursor: pointer; font: inherit; font-size: var(--text-sm); line-height: var(--leading-body); text-align: left; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
-.item:active { transform: scale(.98); }
+.item:active { transform: scale(var(--press-scale, .98)); }
 .item[data-on] { color: var(--foreground); background: color-mix(in oklab, var(--foreground) 5%, transparent); }
 .item[data-dim] { opacity: .5; }
 .item[aria-pressed="true"] { color: var(--foreground); }
@@ -50,3 +50,8 @@
 @media (prefers-reduced-motion: reduce) {
   .cell, .grid[data-active] .cell:not([data-on]), .tooltip, .tipSwatch, .item { transition: none; }
 }
+
+:root .itemShare { font-size: var(--v2-text-body); }
+:root .item[aria-pressed="true"] { color: var(--link-accent); background: var(--accent-soft); }
+@media (pointer: coarse) { .item { min-height: 44px; } }
+@container (max-width: 419px) { :root .grid { max-width: 244px; } }

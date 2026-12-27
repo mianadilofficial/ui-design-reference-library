@@ -1,12 +1,15 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+
 import { createContext, useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, Dispatch, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode, SetStateAction } from "react";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls, MotionValue } from "motion/react";
-import { MoreHorizontal } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Icon } from "@/registry/lib/icons";
+import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./swipe-actions.module.css";
 
 export interface SwipeAction {
@@ -282,12 +285,12 @@ export function SwipeActionsRow({ label, leading = [], trailing = [], fullSwipe 
 
   const menuItems = [...leading.map((action, index) => ({ action, side: "leading" as const, index })), ...trailing.map((action, index) => ({ action, side: "trailing" as const, index }))];
   const collapse = reduced
-    ? { opacity: 0, transition: { duration: .15 } }
-    : { height: 0, opacity: 0, transition: { height: { ...motionTokens.spring.smooth, delay: .12 }, opacity: { duration: motionTokens.duration.instant, delay: .34 } } };
+    ? { opacity: 0, transition: { duration: motionTokens.duration.fast } }
+    : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.instant, delay: motionTokens.duration.instant } } };
 
   return <motion.li ref={rowRef} className={[styles.row, className].filter(Boolean).join(" ")} style={{ "--swipe-action-width": `${ACTION}px` } as CSSProperties}
     initial={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={collapse}
-    transition={reduced ? { duration: .15 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] } }}>
+    transition={reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] } }}>
     {(["leading", "trailing"] as const).map(side => actionsOf(side).map((action, index) => {
       const count = actionsOf(side).length;
       const rank = side === "leading" ? count - 1 - index : index;
@@ -298,12 +301,12 @@ export function SwipeActionsRow({ label, leading = [], trailing = [], fullSwipe 
       <div className={styles.body}>{children}</div>
       {menuItems.length > 0 && <Menu.Root open={menuOpen} onOpenChange={setMenuOpen}>
         {/* Opens on click rather than on press, so a swipe that starts on the button still moves the row. */}
-        <Menu.Trigger className={styles.more} data-swipe-more="" aria-label={`More actions for ${label}`} onPointerDown={event => event.preventDefault()} onClick={event => { if (event.detail > 0) setMenuOpen(open => !open); }}>
-          <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+        <Menu.Trigger asChild className={styles.more} data-swipe-more="" aria-label={`More actions for ${label}`} onPointerDown={event => event.preventDefault()} onClick={event => { if (event.detail > 0) setMenuOpen(open => !open); }}>
+          <Button type="button" size="sm" variant="ghost"><Icon icon={MoreHorizontalIcon} size={18} /></Button>
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content className={styles.menu} align="end" sideOffset={6} collisionPadding={12} loop onCloseAutoFocus={event => { if (!focusNeighbour.current) return; focusNeighbour.current = false; event.preventDefault(); moveFocusToNeighbour(); }}>
-            {menuItems.map(({ action, side, index }, order) => <Menu.Item key={`${side}-${index}`} className={styles.item} data-tone={action.tone} style={{ "--i": order } as CSSProperties} onSelect={() => { focusNeighbour.current = !action.keepRow; commit(side, index); }}>
+            {menuItems.map(({ action, side, index }) => <Menu.Item key={`${side}-${index}`} className={styles.item} data-tone={action.tone} onSelect={() => { focusNeighbour.current = !action.keepRow; commit(side, index); }}>
               <span className={styles.itemIcon} aria-hidden="true">{action.icon}</span>{action.label}
             </Menu.Item>)}
           </Menu.Content>

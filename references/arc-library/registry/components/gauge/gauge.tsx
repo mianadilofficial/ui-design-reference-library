@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, animate, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type Variants } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { AnimatePresence, animate, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./gauge.module.css";
 
 type GaugeTone = "accent" | "success" | "warning" | "danger";
@@ -10,17 +10,16 @@ type GaugeTone = "accent" | "success" | "warning" | "danger";
 export interface GaugeThreshold { from: number; tone: GaugeTone; label: string; }
 export interface GaugeProps { value: number; min?: number; max?: number; label: string; detail?: string; tone?: GaugeTone; thresholds?: GaugeThreshold[]; }
 
-/** Copy enters from the side the value moved toward: a rise comes up from below, a fall drops from above. */
-const rise: Variants = { hidden: (direction: number) => ({ opacity: 0, y: `${.3 * direction}em`, filter: `blur(${motionTokens.blur.soft}px)` }), shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] } }, gone: (direction: number) => ({ opacity: 0, y: `${-.3 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } }) };
-// Same keys as `rise` so the settled style is identical whichever branch renders on the server.
-const fade: Variants = { hidden: { opacity: 0, y: 0, filter: "blur(0px)" }, shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: motionTokens.duration.instant } }, gone: { opacity: 0, y: 0, filter: "blur(0px)", transition: { duration: motionTokens.duration.instant } } };
-/** The first fill is slower and never overshoots, like a ring closing when the view opens. */
-const reveal = { ...motionTokens.spring.smooth, visualDuration: motionTokens.duration.considered * 1.6 };
+const reveal = motionTokens.spring.smooth;
 
-/** New copy rises in while the old copy leaves, popped out of flow so the line never holds both. */
-function Swap({ text, direction = 1 }: { text: string; direction?: number }) {
-  const reduceMotion = !!useReducedMotion();
-  return <span className={styles.swap}><AnimatePresence mode="popLayout" initial={false} custom={direction}><motion.span key={text} className={styles.text} custom={direction} variants={reduceMotion ? fade : rise} initial="hidden" animate="shown" exit="gone">{text}</motion.span></AnimatePresence></span>;
+function Swap({ text }: { text: string }) {
+  const reduced = useReducedMotion();
+  return <span className={styles.swap}>
+    <AnimatePresence initial={false}>
+      <motion.span key={text} className={styles.text} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        transition={{ duration: reduced ? 0 : motionTokens.duration.fast }}>{text}</motion.span>
+    </AnimatePresence>
+  </span>;
 }
 
 /** A 270 degree ring open at the bottom, drawn clockwise from its lower left end. Redrawn from the sweep every frame so the round cap stays exact. */
@@ -52,8 +51,6 @@ export function Gauge({ value, min = 0, max = 100, label, detail, tone = "accent
   // The cap fades in over the first sliver instead of popping in as a dot.
   const arcOpacity = useTransform(sweep, current => Math.min(1, Math.max(0, current / .02)));
   const digits = useTransform(count, current => String(Math.round(Math.min(100, Math.max(0, current)))));
-  const [moved, setMoved] = useState({ value: displayValue, direction: 1 });
-  if (moved.value !== displayValue) setMoved({ value: displayValue, direction: displayValue < moved.value ? -1 : 1 });
 
   // The ring fills once it is seen, then springs to each new value with a little life; the count follows without overshooting.
   useEffect(() => {
@@ -96,10 +93,10 @@ export function Gauge({ value, min = 0, max = 100, label, detail, tone = "accent
       <svg viewBox="0 0 100 90" aria-hidden="true" focusable="false"><path className={styles.track} d={track} /><motion.path className={styles.arc} d={path} style={{ opacity: arcOpacity }} /></svg>
       <div className={styles.readout} aria-hidden="true">
         <span className={styles.number}><motion.span className={styles.digits} style={{ width: digitsWidth }}>{digits}</motion.span><span className={styles.unit}>%</span><span ref={sizer} className={styles.sizer}>{displayValue}</span></span>
-        {thresholds && <span className={styles.status}><Swap text={filled ? shown?.label ?? "" : ""} direction={moved.direction} /></span>}
+        {thresholds && <span className={styles.status}><Swap text={filled ? shown?.label ?? "" : ""} /></span>}
       </div>
     </div>
-    <figcaption><strong><Swap text={label} /></strong>{detail && <span className={styles.detail}><Swap text={detail} direction={moved.direction} /></span>}</figcaption>
+    <figcaption><strong><Swap text={label} /></strong>{detail && <span className={styles.detail}><Swap text={detail} /></span>}</figcaption>
   </figure>;
 }
 

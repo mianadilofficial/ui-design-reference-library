@@ -1,11 +1,13 @@
 "use client";
 
+import { v2Avatar } from "@/registry/lib/v2-avatars";
 import { forwardRef, useCallback, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode, UIEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { Transition } from "motion/react";
-import { Hash } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { HashIcon as Hash } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./mention-input.module.css";
 
 export type MentionKind = "person" | "channel";
@@ -91,7 +93,7 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const GLIDE = physical(.3, 0), GROW = physical(spring.smooth.visualDuration, 0);
+const GLIDE = physical(spring.morph.visualDuration, 0), GROW = physical(spring.smooth.visualDuration, 0);
 /** First placements. A jump made in the commit that mounts its element never reaches the DOM; an instant animation lands on the first frame. */
 const INSTANT: Transition = { duration: 0 };
 
@@ -148,9 +150,7 @@ function rank(label: string, extra: string, query: string) {
   return extra.toLowerCase().includes(query) ? 1 : 0;
 }
 
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join("");
-}
+
 
 /** The matched part of a label reads in full contrast; the rest stays quiet. */
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -182,6 +182,8 @@ export const MentionInput = forwardRef<MentionInputHandle, MentionInputProps>(fu
   const backdropRef = useRef<HTMLDivElement>(null);
   const lastCaret = useRef(0);
   const pending = useRef<Mention | null>(null);
+  /** True after a key press, false after a pointer move: keyboard highlight moves land instantly. */
+  const keyNav = useRef(false);
 
   const [caret, setCaret] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
@@ -284,6 +286,8 @@ export const MentionInput = forwardRef<MentionInputHandle, MentionInputProps>(fu
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    // Arrows and typing (which filters the list) move the highlight instantly; only the pointer glides it.
+    keyNav.current = true;
     const area = event.currentTarget;
     lastCaret.current = area.selectionStart;
     if (open) {
@@ -398,7 +402,7 @@ export const MentionInput = forwardRef<MentionInputHandle, MentionInputProps>(fu
   useLayoutEffect(() => {
     const row = listRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`);
     if (!row) return;
-    if (reduced || !placed.current) { animate(hy, row.offsetTop, INSTANT); animate(hh, row.offsetHeight, INSTANT); placed.current = true; return; }
+    if (reduced || !placed.current || keyNav.current) { animate(hy, row.offsetTop, INSTANT); animate(hh, row.offsetHeight, INSTANT); placed.current = true; return; }
     animate(hy, row.offsetTop, GLIDE);
     animate(hh, row.offsetHeight, GLIDE);
   }, [activeIndex, hh, hy, reduced, shown, suggestions]);
@@ -495,15 +499,14 @@ export const MentionInput = forwardRef<MentionInputHandle, MentionInputProps>(fu
               aria-selected={index === activeIndex}
               data-index={index}
               className={styles.option}
-              onPointerMove={() => { if (index !== activeIndex) setActive(index); }}
+              onPointerMove={() => { keyNav.current = false; if (index !== activeIndex) setActive(index); }}
               onClick={() => choose(suggestion)}
             >
               {suggestion.kind === "person"
-                ? <span className={styles.avatar} aria-hidden="true">{suggestion.item.avatar
-                  // eslint-disable-next-line @next/next/no-img-element -- registry components stay framework agnostic
-                  ? <img src={suggestion.item.avatar} alt="" width={28} height={28} loading="lazy" />
-                  : initials(suggestion.item.name)}</span>
-                : <span className={styles.glyph} aria-hidden="true"><Hash size={16} strokeWidth={1.75} /></span>}
+                ? <span className={styles.avatar} aria-hidden="true">
+                  {/* oxlint-disable-next-line next/no-img-element -- registry components stay framework agnostic */}
+                  <img src={suggestion.item.avatar || v2Avatar(suggestion.item.id)} alt="" width={24} height={24} loading="lazy" /></span>
+                : <span className={styles.glyph} aria-hidden="true"><Icon icon={Hash} size={16} /></span>}
               <span className={styles.optionText}>
                 <span className={styles.optionLabel}><Highlight text={suggestion.item.name} query={trigger?.query.trim() ?? ""} /></span>
                 {suggestion.kind === "person"

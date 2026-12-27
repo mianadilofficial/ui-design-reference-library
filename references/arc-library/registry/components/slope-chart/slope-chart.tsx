@@ -2,7 +2,7 @@
 
 import { useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./slope-chart.module.css";
 
 export interface SlopeItem {
@@ -45,7 +45,7 @@ export interface SlopeChartProps {
 type Row = { item: SlopeItem; y0: number; y1: number; l0: number; l1: number; rank0: number; rank1: number; order: number };
 
 const { spring } = motionTokens;
-const follow = { stiffness: 480, damping: 42, restDelta: .01 };
+const follow = { stiffness: spring.resize.stiffness, damping: spring.resize.damping, restDelta: .01 };
 const LABEL_GAP = 20, PAD = 14, HEAD = 28;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const grouped = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -139,6 +139,8 @@ export function SlopeChart({ data, label, startLabel, endLabel, formatValue, for
   const tipX = useMotionValue(0), tipY = useMotionValue(0);
   const tipSpringX = useSpring(tipX, follow), tipSpringY = useSpring(tipY, follow);
   const wasShown = useRef(false);
+  // Keyboard moves land the tooltip at once; only the pointer gets the glide.
+  const keyed = useRef(false);
   const activeRow = rows.find(row => row.item.key === active) ?? null;
   // The tooltip keeps the last item's content while it fades out, so it never collapses to an empty box mid-fade.
   const [shownKey, setShownKey] = useState<string | null>(null);
@@ -153,7 +155,7 @@ export function SlopeChart({ data, label, startLabel, endLabel, formatValue, for
     const left = clamp(cx - tw / 2, 0, Math.max(0, width - tw));
     const top = clamp(HEAD + (above ? mid - th - 16 : mid + 16), 0, Math.max(0, plotHeight + HEAD - th));
     tipX.set(left); tipY.set(top);
-    if (!wasShown.current || reduced) { tipSpringX.jump(left); tipSpringY.jump(top); }
+    if (!wasShown.current || reduced || keyed.current) { tipSpringX.jump(left); tipSpringY.jump(top); }
     wasShown.current = true;
   });
 
@@ -172,7 +174,7 @@ export function SlopeChart({ data, label, startLabel, endLabel, formatValue, for
     }
     return distance <= 22 ? best?.item.key ?? null : null;
   };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => { if (event.pointerType === "mouse" || event.buttons) setActive(nearest(event.clientX, event.clientY)); };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => { keyed.current = false; if (event.pointerType === "mouse" || event.buttons) setActive(nearest(event.clientX, event.clientY)); };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (empty) return;
     if (event.key === "Escape" && active) { event.preventDefault(); setActive(null); return; }
@@ -180,6 +182,7 @@ export function SlopeChart({ data, label, startLabel, endLabel, formatValue, for
     const moves: Record<string, number> = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at < 0 ? 0 : at - 1, ArrowLeft: at < 0 ? 0 : at - 1, Home: 0, End: byEnd.length - 1 };
     if (!(event.key in moves)) return;
     event.preventDefault();
+    keyed.current = true;
     setActive(byEnd[clamp(moves[event.key]!, 0, byEnd.length - 1)]!.item.key);
   };
 
@@ -206,28 +209,29 @@ export function SlopeChart({ data, label, startLabel, endLabel, formatValue, for
           <svg className={styles.svg} width={width} height={plotHeight} aria-hidden="true" focusable="false">
             <line className={styles.axis} x1={x0} x2={x0} y1={0} y2={plotHeight} />
             <line className={styles.axis} x1={x1} x2={x1} y1={0} y2={plotHeight} />
-            {rows.map((row, i) => {
+            {rows.map(row => {
               const key = row.item.key, on = active === key, accent = highlightKey === key;
-              const delay = reduced ? 0 : i * .05;
+              // motion: slopes draw in once like a chart (0.7s per line, dots land as each line ends).
+
               return <g key={key} className={styles.item} data-on={on || undefined} data-accent={accent || undefined} data-dim={(active !== null && !on) || undefined}>
                 <motion.path className={styles.leader} initial={false} animate={{ d: `M${x0 - 6},${row.l0}L${x0 - 1},${row.y0}` }} transition={settle} />
                 <motion.path className={styles.leader} initial={false} animate={{ d: `M${x1 + 6},${row.l1}L${x1 + 1},${row.y1}` }} transition={settle} />
                 <motion.line className={styles.line} x1={x0} x2={x1} initial={reduced ? false : { y1: row.y0, y2: row.y1, pathLength: 0 }} animate={{ y1: row.y0, y2: row.y1, pathLength: drawn ? 1 : 0 }}
-                  transition={{ y1: settle, y2: settle, pathLength: reduced ? { duration: 0 } : { duration: .7, ease: motionTokens.ease.inOut, delay: .1 + delay } }} />
-                <motion.circle className={styles.dot} cx={x0} r={4} initial={reduced ? false : { cy: row.y0, scale: 0 }} animate={{ cy: row.y0, scale: drawn ? 1 : 0 }} transition={{ cy: settle, scale: reduced ? { duration: 0 } : { ...spring.snappy, delay } }} />
-                <motion.circle className={styles.dot} cx={x1} r={4} initial={reduced ? false : { cy: row.y1, scale: 0 }} animate={{ cy: row.y1, scale: drawn ? 1 : 0 }} transition={{ cy: settle, scale: reduced ? { duration: 0 } : { ...spring.snappy, delay: .7 + delay } }} />
+                  transition={{ y1: settle, y2: settle, pathLength: reduced ? { duration: 0 } : { duration: motionTokens.duration.considered, ease: motionTokens.ease.enter } }} />
+                <motion.circle className={styles.dot} cx={x0} r={4} initial={reduced ? false : { cy: row.y0, scale: 0 }} animate={{ cy: row.y0, scale: drawn ? 1 : 0 }} transition={{ cy: settle, scale: reduced ? { duration: 0 } : spring.snappy }} />
+                <motion.circle className={styles.dot} cx={x1} r={4} initial={reduced ? false : { cy: row.y1, scale: 0 }} animate={{ cy: row.y1, scale: drawn ? 1 : 0 }} transition={{ cy: settle, scale: reduced ? { duration: 0 } : spring.snappy }} />
               </g>;
             })}
           </svg>
-          {rows.map((row, i) => {
+          {rows.map(row => {
             const key = row.item.key, on = active === key, accent = highlightKey === key;
-            const delay = reduced ? 0 : i * .05;
+
             return <div key={key} className={styles.labels} data-on={on || undefined} data-accent={accent || undefined} data-dim={(active !== null && !on) || undefined} aria-hidden="true">
-              <motion.span className={styles.start} style={{ right: width - x0 + 10, maxWidth: x0 - 10 }} initial={reduced ? false : { y: row.l0, opacity: 0 }} animate={{ y: row.l0, opacity: drawn ? 1 : 0 }} transition={{ y: settle, opacity: { duration: .3, delay } }}>
+              <motion.span className={styles.start} style={{ right: width - x0 + 10, maxWidth: x0 - 10 }} initial={reduced ? false : { y: row.l0, opacity: 0 }} animate={{ y: row.l0, opacity: drawn ? 1 : 0 }} transition={{ y: settle, opacity: { duration: reduced ? 0 : motionTokens.duration.fast } }}>
                 <span className={styles.name}>{row.item.label}</span>
                 <span className={styles.value}>{format(row.item.start)}</span>
               </motion.span>
-              <motion.span className={styles.end} style={{ left: x1 + 10 }} initial={reduced ? false : { y: row.l1, opacity: 0 }} animate={{ y: row.l1, opacity: drawn ? 1 : 0 }} transition={{ y: settle, opacity: { duration: .3, delay: .7 + delay } }}>
+              <motion.span className={styles.end} style={{ left: x1 + 10 }} initial={reduced ? false : { y: row.l1, opacity: 0 }} animate={{ y: row.l1, opacity: drawn ? 1 : 0 }} transition={{ y: settle, opacity: { duration: reduced ? 0 : motionTokens.duration.fast } }}>
                 <span className={styles.value}>{format(row.item.end)}</span>
                 {ranks && <Rank move={row.rank0 - row.rank1} reduced={reduced} />}
               </motion.span>

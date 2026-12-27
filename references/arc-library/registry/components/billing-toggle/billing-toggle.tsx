@@ -3,7 +3,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Transition, type Variants } from "motion/react";
 import { AnimatedCounter } from "@/registry/components/animated-counter/animated-counter";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./billing-toggle.module.css";
 
 export interface BillingToggleOption {
@@ -28,7 +28,7 @@ export interface BillingToggleProps {
 const { duration, ease, blur } = motionTokens;
 
 /** Critically damped: the thumb glides and lands without overshoot. */
-const glide: Transition = { type: "spring", visualDuration: 0.34, bounce: 0 };
+const glide: Transition = { ...motionTokens.spring.smooth };
 
 const DEFAULT_OPTIONS: BillingToggleOption[] = [
   { value: "monthly", label: "Monthly" },
@@ -126,7 +126,7 @@ export function BillingToggle({ value, onValueChange, options = DEFAULT_OPTIONS,
             <span className={styles.content}>
               <span className={styles.label}>{option.label}</span>
               {badgeText ? (
-                <span className={styles.badge} data-active={selected || undefined}>
+                <span className={`v2-badge ${styles.badge}`} data-tone={selected ? "blue" : "neutral"} data-active={selected || undefined}>
                   <StableSwap text={badgeText} candidates={candidates} reduced={reduced} />
                 </span>
               ) : null}
@@ -149,7 +149,7 @@ export interface BillingPriceProps {
   className?: string;
 }
 
-const clip: Transition = { type: "spring", visualDuration: 0.36, bounce: 0 };
+const clip: Transition = { ...motionTokens.spring.smooth };
 
 /** A price that rolls to its new amount. The old price and the period ease their width, so nothing beside them jumps. */
 export function BillingPrice({ amount, currency = "$", period, was, decimals = 0, className }: BillingPriceProps) {

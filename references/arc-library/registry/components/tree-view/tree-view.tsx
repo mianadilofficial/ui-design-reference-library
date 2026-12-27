@@ -2,9 +2,10 @@
 
 import { useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import { ChevronRight, File, Folder, FolderOpen } from "lucide-react";
+import { ArrowRight01Icon, File02Icon, Folder01Icon, FolderOpenIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./tree-view.module.css";
 
 export interface TreeNode {
@@ -32,7 +33,6 @@ type VisibleNode = {
 };
 
 /** A row is 36px plus the 2px gap above it; both collapse together, so nothing snaps when a row leaves. */
-const rowHeight = 38;
 const still = { duration: 0 } as const;
 const fadeIn = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] } as const;
 const fadeOut = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } as const;
@@ -60,11 +60,11 @@ function FolderIcon({ open, reduced }: { open: boolean; reduced: boolean }) {
     <motion.span
       key={open ? "open" : "closed"}
       className={styles.folderGlyph}
-      initial={reduced ? false : { opacity: 0, scale: .6, filter: blur(motionTokens.blur.subtle) }}
+      initial={reduced ? false : { opacity: 0, scale: .9, filter: blur(motionTokens.blur.subtle) }}
       animate={{ opacity: 1, scale: 1, filter: blur(0) }}
-      exit={reduced ? { opacity: 0, transition: still } : { opacity: 0, scale: .6, filter: blur(motionTokens.blur.subtle), transition: fadeOut }}
+      exit={reduced ? { opacity: 0, transition: still } : { opacity: 0, scale: .9, filter: blur(motionTokens.blur.subtle), transition: fadeOut }}
       transition={reduced ? still : { ...motionTokens.spring.snappy, opacity: fadeIn, filter: fadeIn }}
-    >{open ? <FolderOpen size={16} strokeWidth={1.7} /> : <Folder size={16} strokeWidth={1.7} />}</motion.span>
+    >{open ? <Icon icon={FolderOpenIcon} size={16} /> : <Icon icon={Folder01Icon} size={16} />}</motion.span>
   </AnimatePresence>;
 }
 
@@ -84,14 +84,12 @@ export function TreeView({ nodes, defaultExpandedIds = [], expandedIds, onExpand
   const selectionLayoutId = `tree-selection-${useId()}`;
   const [internalExpanded, setInternalExpanded] = useState(() => new Set(defaultExpandedIds));
   const [focusedId, setFocusedId] = useState<string | null>(nodes[0]?.id ?? null);
+  const [keyboardSelection, setKeyboardSelection] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  /** The folder that opened last; its new children fade in one after another, then everything else stays still. */
-  const [openedId, setOpenedId] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const expanded = expandedIds ? new Set(expandedIds) : internalExpanded;
   const visible = flatten(nodes, expanded);
   const focusableId = visible.some(({ node }) => node.id === focusedId) ? focusedId : (visible[0]?.node.id ?? null);
-  const openedIndex = visible.findIndex(({ node }) => node.id === openedId);
 
   function setExpanded(next: Set<string>) {
     if (!expandedIds) setInternalExpanded(next);
@@ -101,7 +99,7 @@ export function TreeView({ nodes, defaultExpandedIds = [], expandedIds, onExpand
   function toggle(node: TreeNode) {
     if (!node.children?.length) return;
     const next = new Set(expanded);
-    if (next.has(node.id)) next.delete(node.id); else { next.add(node.id); setOpenedId(node.id); }
+    if (next.has(node.id)) next.delete(node.id); else next.add(node.id);
     setExpanded(next);
   }
 
@@ -112,7 +110,8 @@ export function TreeView({ nodes, defaultExpandedIds = [], expandedIds, onExpand
     else requestAnimationFrame(() => refs.current.get(id)?.focus());
   }
 
-  function select(node: TreeNode) {
+  function select(node: TreeNode, keyboard = false) {
+    setKeyboardSelection(keyboard);
     setSelectedId(node.id);
     onSelect?.(node);
   }
@@ -137,7 +136,7 @@ export function TreeView({ nodes, defaultExpandedIds = [], expandedIds, onExpand
     }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      select(node);
+      select(node, true);
       if (node.children?.length) toggle(node);
     }
   }
@@ -148,21 +147,18 @@ export function TreeView({ nodes, defaultExpandedIds = [], expandedIds, onExpand
         const hasChildren = Boolean(item.node.children?.length);
         const isExpanded = hasChildren && expanded.has(item.node.id);
         const isSelected = selectedId === item.node.id;
-        // Only rows that mount use this delay: the space opens in one motion and the new children follow in order.
-        const delay = openedIndex >= 0 && index > openedIndex ? Math.min(index - openedIndex - 1, 7) * motionTokens.stagger.item : 0;
         return <motion.div
           key={item.node.id}
           className={styles.row}
-          layout={reduced ? false : "position"}
           initial={reduced ? false : { height: 0, opacity: 0, x: -6, overflow: "hidden" }}
-          animate={{ height: rowHeight, opacity: 1, x: 0, pointerEvents: "auto", transitionEnd: { overflow: "visible" }, transition: reduced ? still : { height: motionTokens.spring.smooth, opacity: { ...fadeIn, delay }, x: { ...motionTokens.spring.smooth, delay } } }}
+          animate={{ height: "auto", opacity: 1, x: 0, pointerEvents: "auto", transitionEnd: { overflow: "visible" }, transition: reduced ? still : { height: motionTokens.spring.smooth, opacity: fadeIn, x: motionTokens.spring.smooth } }}
           exit={reduced ? { opacity: 0, transition: still } : { height: 0, opacity: 0, x: -4, overflow: "hidden", pointerEvents: "none", transition: { height: motionTokens.spring.smooth, opacity: fadeOut, x: fadeOut } }}
-          transition={reduced ? still : { layout: motionTokens.spring.smooth }}
         >
           <button
             ref={element => { if (element) refs.current.set(item.node.id, element); else refs.current.delete(item.node.id); }}
             type="button"
             className={styles.item}
+            title={item.node.label}
             role="treeitem"
             aria-level={item.depth}
             aria-posinset={item.position}
@@ -175,13 +171,13 @@ export function TreeView({ nodes, defaultExpandedIds = [], expandedIds, onExpand
             onKeyDown={event => onKeyDown(event, item, index)}
             onClick={() => { setFocusedId(item.node.id); select(item.node); if (hasChildren) toggle(item.node); }}
           >
-            {isSelected && <Selection layoutId={selectionLayoutId} reduced={reduced} />}
+            {isSelected && <Selection layoutId={selectionLayoutId} reduced={reduced || keyboardSelection} />}
             {item.depth > 1 && <motion.span
               aria-hidden="true"
               className={styles.branch}
               initial={reduced ? false : { opacity: 0, scaleY: 0 }}
               animate={{ opacity: 1, scaleY: 1 }}
-              transition={reduced ? still : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter], delay }}
+              transition={reduced ? still : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}
             />}
             <motion.span
               className={styles.disclosure}
@@ -189,9 +185,9 @@ export function TreeView({ nodes, defaultExpandedIds = [], expandedIds, onExpand
               initial={false}
               animate={{ rotate: isExpanded ? 90 : 0 }}
               transition={reduced ? still : motionTokens.spring.snappy}
-            >{hasChildren ? <ChevronRight size={14} strokeWidth={1.9} /> : null}</motion.span>
+            >{hasChildren ? <Icon icon={ArrowRight01Icon} size={14} /> : null}</motion.span>
             <span className={[styles.icon, hasChildren ? styles.folder : fileTone(item.node.label, styles)].join(" ")} aria-hidden="true">
-              {item.node.icon ?? (hasChildren ? <FolderIcon open={isExpanded} reduced={reduced} /> : <File size={16} strokeWidth={1.7} />)}
+              {item.node.icon ?? (hasChildren ? <FolderIcon open={isExpanded} reduced={reduced} /> : <Icon icon={File02Icon} size={16} />)}
             </span>
             <span className={styles.label}>{item.node.label}</span>
           </button>

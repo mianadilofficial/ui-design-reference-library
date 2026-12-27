@@ -19,9 +19,7 @@
 .time { display: inline-flex; align-items: baseline; color: var(--foreground); font-variant-numeric: tabular-nums; font-weight: 500; line-height: inherit; }
 .time[data-pending] { opacity: 0; }
 .bar[data-tone="inverted"] .time { color: var(--background); }
-.digit { position: relative; display: inline-block; overflow: hidden; overflow: clip; text-align: center; }
-.digitSizer { visibility: hidden; }
-.digitFace { position: absolute; inset: 0; display: block; }
+.digit { mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); position: relative; display: inline-block; overflow: hidden; overflow: clip; text-align: center; }
 .unit { display: inline-flex; align-items: baseline; }
 .unitMark { margin-left: 1px; color: var(--muted); font-weight: 400; }
 /* "case" lifts the colon to the middle of the figures, which it loses once the digits are split into cells. */
@@ -32,7 +30,7 @@
 .cta svg { transition: transform var(--duration-fast) var(--ease-standard); }
 
 .controls { display: flex; align-items: center; gap: var(--control-gap); }
-.icon, .ring { position: relative; display: grid; width: var(--icon); height: var(--icon); flex: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
+.icon, .ring { position: relative; display: grid; width: var(--icon); height: var(--icon); flex: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
 .icon:active, .ring:active { background: color-mix(in oklab, currentColor 12%, transparent); color: inherit; }
 .ring svg { width: 20px; height: 20px; overflow: visible; transform: rotate(-90deg); }
 .ringTrack { fill: none; stroke: currentColor; stroke-opacity: .22; stroke-width: 1.75; }
@@ -45,7 +43,6 @@
   .icon:hover, .ring:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
   .bar .icon:hover, .bar .ring:hover { color: var(--foreground); }
   .bar[data-tone="inverted"] .icon:hover, .bar[data-tone="inverted"] .ring:hover { color: var(--background); }
-  .cta:hover svg { transform: translateX(2px); }
 }
 
 /* Narrow bars drop the mirror column and read from the start edge. */
@@ -57,4 +54,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .icon, .ring, .cta svg { transition: none; }
+}
+
+.bar :is(.icon, .ring, .cta) { padding: 0; color: inherit; }
+.bar :is(.icon, .ring) { border-radius: var(--radius-pill); }
+.bar button.cta { padding-inline: 8px; }
+:root .bar[data-tone="inverted"] { background: var(--accent); color: var(--accent-foreground); --muted: color-mix(in oklab, var(--accent-foreground) 88%, transparent); }
+:root .bar[data-tone="inverted"] :is(.icon, .ring, .time, .cta) { color: inherit; }
+:root .bar[data-tone="inverted"] :is(.icon, .ring, .cta):hover { background: color-mix(in oklab, currentColor 12%, transparent); }
+@media (pointer: coarse) {
+  :root .bar { --icon: 44px; }
+  @container (max-width: 520px) {
+    .bar:has(.ring) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .bar:has(.ring) .viewport { width: 100%; }
+    .bar:has(.ring) .message { justify-content: center; text-align: center; }
+  }
 }

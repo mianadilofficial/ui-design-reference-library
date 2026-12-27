@@ -13,3 +13,6 @@
 .lg .panelInner { max-width: 62ch; padding: 0 var(--space-12) var(--space-6) 0; }
 @media (max-width: 520px) { .lg .trigger { min-height: 68px; font-size: var(--text-base); } .lg .panel { font-size: var(--text-sm); } .lg .panelInner { padding-right: var(--space-6); } }
 @media (prefers-reduced-motion: reduce) { .trigger, .icon { transition: none; } }
+
+:root .trigger { min-height: 44px; overflow-wrap: anywhere; }
+:root .trigger[data-state="open"] .icon { color: var(--link-accent); }

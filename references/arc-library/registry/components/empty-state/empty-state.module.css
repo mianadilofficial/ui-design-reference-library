@@ -11,3 +11,10 @@
 /* The icon settles in once when the state first appears; later changes crossfade in place. */
 @keyframes empty-state-icon { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .icon { animation: none; } }
+
+:root .icon { width: auto; height: auto; color: var(--link-accent); background: none; border: 0; }
+:root .root h3 { margin-top: var(--space-3); }
+:root .root p { margin-top: var(--space-1); }
+@media (pointer: coarse), (max-width: 640px) {
+  :root .action button { min-height: 44px; }
+}

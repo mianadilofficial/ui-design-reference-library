@@ -1,11 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { DragEvent, KeyboardEvent } from "react";
-import { ArrowUp, CircleAlert, File as FileIcon, FileArchive, FileImage, FilePlay, FileText, RotateCw, X } from "lucide-react";
-import { AnimatePresence, animate, motion, useIsPresent, useMotionTemplate, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { ArrowUp02Icon, Tick02Icon, AlertCircleIcon, File01Icon, FileZipIcon, FileImageIcon, FileVideoIcon, FileTextIcon, RotateCwIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react";
 import type { HTMLMotionProps, TargetAndTransition, Transition } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./file-dropzone.module.css";
 
 export type FileDropzoneStatus = "uploading" | "uploaded" | "failed";
@@ -38,18 +40,15 @@ const PERIOD = 7;
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
 const exitFast: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
 const instant: Transition = { duration: 0 };
-const fade: Transition = { duration: motionTokens.duration.instant };
+const fade: Transition = { duration: motionTokens.duration.fast };
 /** Exits are shorter than entries: the same critically damped spring, settled sooner. */
-const collapse: Transition = { ...motionTokens.spring.smooth, visualDuration: .3 };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
-const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
+const collapse: Transition = { ...motionTokens.spring.smooth };
+const textIn: TargetAndTransition = { opacity: 0 };
+const textOut: TargetAndTransition = { opacity: 0, transition: exitFast };
 const shown: TargetAndTransition = { opacity: 1, y: "0em", filter: "blur(0px)" };
 const clamp = (value: number) => Math.min(Math.max(value, 0), 100);
-/** A short, decaying side-to-side shake: the refusal reads as "no" without moving anything else. */
-const SHAKE = { x: [0, -7, 6, -4, 3, -1.5, 0] };
-const shakeTransition: Transition = { duration: .42, ease: "easeOut" };
 /** New rows drop out of the target into the list, with a touch of life as they land. */
-const land: Transition = { type: "spring", visualDuration: .42, bounce: 0 };
+const land: Transition = { ...motionTokens.spring.smooth };
 
 export function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -59,13 +58,12 @@ export function formatFileSize(bytes: number) {
 }
 
 function TypeIcon({ name }: { name: string }) {
-  const props = { size: 20, strokeWidth: 1.75, "aria-hidden": true } as const;
   const extension = name.toLowerCase().split(".").pop() ?? "";
-  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"].includes(extension)) return <FileImage {...props} />;
-  if (["mov", "mp4", "webm", "m4v", "avi"].includes(extension)) return <FilePlay {...props} />;
-  if (["zip", "gz", "tar", "rar", "7z"].includes(extension)) return <FileArchive {...props} />;
-  if (["pdf", "md", "txt", "doc", "docx", "rtf"].includes(extension)) return <FileText {...props} />;
-  return <FileIcon {...props} />;
+  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"].includes(extension)) return <Icon icon={FileImageIcon} size={20} />;
+  if (["mov", "mp4", "webm", "m4v", "avi"].includes(extension)) return <Icon icon={FileVideoIcon} size={20} />;
+  if (["zip", "gz", "tar", "rar", "7z"].includes(extension)) return <Icon icon={FileZipIcon} size={20} />;
+  if (["pdf", "md", "txt", "doc", "docx", "rtf"].includes(extension)) return <Icon icon={FileTextIcon} size={20} />;
+  return <Icon icon={File01Icon} size={20} />;
 }
 
 /** Outgoing copies are hidden from assistive tech while they leave, so only the current text is read. */
@@ -74,9 +72,9 @@ function Swap(props: HTMLMotionProps<"span">) {
   return <motion.span {...props} aria-hidden={present ? props["aria-hidden"] : true} />;
 }
 
-/** The new text rises into place and unblurs while the old one lifts away, in the same slot. */
+/** Crossfade labels in a single slot. */
 function TextSwap({ text, className, reduce }: { text: string; className?: string; reduce: boolean }) {
-  return <AnimatePresence mode="popLayout" initial={false}><Swap key={text} className={className} initial={reduce ? { opacity: 0 } : textIn} animate={shown} exit={reduce ? { opacity: 0, transition: fade } : textOut} transition={reduce ? fade : enter}>{text}</Swap></AnimatePresence>;
+  return <AnimatePresence mode="popLayout" initial={false}><Swap key={text} className={className} initial={reduce ? { opacity: 0 } : textIn} animate={shown} exit={reduce ? { opacity: 0, transition: instant } : textOut} transition={reduce ? instant : enter}>{text}</Swap></AnimatePresence>;
 }
 
 /** Changed words rise in and unblur while unchanged words hold still. Assistive tech reads the plain copy. */
@@ -84,9 +82,9 @@ function MotionText({ text }: { text: string }) {
   const reduced = useReducedMotion();
   const words = text.split(" ");
   return <><span className={styles.srOnly}>{text}</span><span className={styles.words} aria-hidden="true"><AnimatePresence initial={false} mode="popLayout">{words.map((word, index) => <motion.span key={`${index}:${word}`} className={styles.word}
-    initial={reduced ? { opacity: 0 } : { opacity: 0, y: "0.35em", filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-    exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: "-0.35em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast }}
-    transition={reduced ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{index < words.length - 1 ? `${word} ` : word}</motion.span>)}</AnimatePresence></span></>;
+    initial={reduced ? { opacity: 0 } : { opacity: 0 }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+    exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: exitFast }}
+    transition={reduced ? instant : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{index < words.length - 1 ? `${word} ` : word}</motion.span>)}</AnimatePresence></span></>;
 }
 
 /** The error row opens on a spring and follows the measured copy, so a longer message that wraps opens its next line instead of snapping. */
@@ -102,19 +100,11 @@ function ErrorRow({ text }: { text: string }) {
     return () => observer.disconnect();
   }, []);
   return <motion.div className={styles.messageSlot} initial={{ height: 0, opacity: 0 }} animate={{ height, opacity: 1 }} exit={{ height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.instant } } }} transition={reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast } }}>
-    <motion.div ref={copyRef} className={styles.error} role="alert" initial={reduced ? false : { y: "0.35em", filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ y: 0, filter: "blur(0px)" }} transition={{ duration: reduced ? 0 : motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}><CircleAlert className={styles.errorIcon} size={14} strokeWidth={2.25} aria-hidden="true" /><span className={styles.errorCopy}><MotionText text={text} /></span></motion.div>
+    <motion.div ref={copyRef} className={styles.error} role="alert" initial={reduced ? false : { y: "0.35em", filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ y: 0, filter: "blur(0px)" }} transition={{ duration: reduced ? 0 : motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}><Icon icon={AlertCircleIcon} className={styles.errorIcon} size={14} /><span className={styles.errorCopy}><MotionText text={text} /></span></motion.div>
   </motion.div>;
 }
 
-/** The circle closes, then the tick draws through it. */
-function DrawnCheck({ reduce }: { reduce: boolean }) {
-  return <svg className={styles.stateIcon} width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <motion.path d="M12 2.5a9.5 9.5 0 1 1 0 19a9.5 9.5 0 1 1 0-19" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionTokens.duration.considered * .7, ease: [...motionTokens.ease.enter] }} />
-    <motion.path d="m8.2 12.4 2.6 2.6 5-5.2" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ ...enter, delay: .16 }} />
-  </svg>;
-}
-
-type RowProps = { item: FileDropzoneItem; reduce: boolean; delay: number; fresh: boolean; canRetry: boolean; onRemove: () => void; onRetry: () => void; removeRef: (node: HTMLButtonElement | null) => void };
+type RowProps = { item: FileDropzoneItem; reduce: boolean; canRetry: boolean; onRemove: () => void; onRetry: () => void; removeRef: (node: HTMLButtonElement | null) => void };
 
 function Thumb({ item }: { item: FileDropzoneItem }) {
   const [broken, setBroken] = useState(false);
@@ -123,19 +113,8 @@ function Thumb({ item }: { item: FileDropzoneItem }) {
   return <span className={styles.thumb}><img src={item.preview} alt="" width={40} height={40} decoding="async" onError={() => setBroken(true)} /></span>;
 }
 
-function FileRow({ item, reduce, delay, fresh, canRetry, onRemove, onRetry, removeRef }: RowProps) {
+function FileRow({ item, reduce, canRetry, onRemove, onRetry, removeRef }: RowProps) {
   const { status } = item;
-  const rowRef = useRef<HTMLDivElement>(null);
-  // A failure shakes the row once: a file refused on arrival after it lands, an upload that fails at the moment it fails.
-  const shakenFor = useRef<FileDropzoneStatus | "new" | undefined>(fresh ? "new" : status);
-  useEffect(() => {
-    const previous = shakenFor.current;
-    if (status === previous) return;
-    shakenFor.current = status;
-    const node = rowRef.current;
-    if (status !== "failed" || reduce || !node) return;
-    animate(node, SHAKE, { ...shakeTransition, delay: previous === "new" ? delay + .3 : 0 });
-  }, [status, reduce, delay]);
   // One spring drives the bar and the counted percentage, so both always agree.
   const progress = useMotionValue(status === "uploaded" ? 100 : item.progress ?? 0);
   const x = useTransform(progress, value => `${clamp(value) - 100}%`);
@@ -158,42 +137,42 @@ function FileRow({ item, reduce, delay, fresh, canRetry, onRemove, onRetry, remo
   const failed = status === "failed";
   const retry = failed && canRetry && item.retryable !== false;
   return <motion.li className={styles.item} initial={reduce ? { opacity: 0 } : { height: 0 }} animate={{ height: "auto", opacity: 1 }}
-    exit={reduce ? { opacity: 0, transition: fade } : { height: 0, opacity: 0, transition: { height: collapse, opacity: { ...exitFast, delay: .04 } } }}
-    transition={reduce ? fade : { height: { ...motionTokens.spring.smooth, delay }, opacity: fade }}>
+    exit={reduce ? { opacity: 0, transition: instant } : { height: 0, opacity: 0, transition: { height: collapse, opacity: { ...exitFast } } }}
+    transition={reduce ? instant : { height: { ...motionTokens.spring.smooth }, opacity: fade }}>
     {/* New rows rise a little and unblur while their height opens, so the rows below make room instead of jumping. */}
-    <motion.div ref={rowRef} className={`${styles.row} ${failed ? styles.isFailed : ""}`} initial={reduce ? false : { opacity: 0, y: -22, scale: .94, filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+    <motion.div className={`${styles.row} ${failed ? styles.isFailed : ""}`} initial={reduce ? false : { opacity: 0, y: -4, scale: .99, filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
       exit={reduce ? undefined : { scale: .97, filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast }}
-      transition={reduce ? instant : { y: { ...land, delay }, scale: { ...land, delay }, opacity: { ...enter, delay }, filter: { ...enter, delay } }}>
+      transition={reduce ? instant : { y: { ...land }, scale: { ...land }, opacity: { ...enter }, filter: { ...enter } }}>
       <Thumb item={item} />
       <span className={styles.copy}>
         <span className={styles.name} title={item.name}>{item.name}</span>
         <span className={styles.meta}>
           <span>{formatFileSize(item.size)}</span>
           {phase && <><span className={styles.dot} aria-hidden="true">·</span><span className={styles.phase}><AnimatePresence mode="popLayout" initial={false}>
-            <Swap key={phase} className={`${styles.state} ${phase === "uploaded" ? styles.uploaded : phase === "failed" ? styles.failed : ""}`} initial={reduce ? { opacity: 0 } : textIn} animate={shown} exit={reduce ? { opacity: 0, transition: fade } : textOut} transition={reduce ? fade : enter}>
+            <Swap key={phase} className={`${styles.state} ${phase === "uploaded" ? styles.uploaded : phase === "failed" ? styles.failed : ""}`} initial={reduce ? { opacity: 0 } : textIn} animate={shown} exit={reduce ? { opacity: 0, transition: instant } : textOut} transition={reduce ? instant : enter}>
               {phase === "uploading" ? <span>Uploading <motion.span className={styles.percent}>{percent}</motion.span></span>
-                : phase === "uploaded" ? <><DrawnCheck reduce={reduce} /><span>Uploaded</span></>
-                : <><CircleAlert className={styles.stateIcon} size={14} strokeWidth={2.25} aria-hidden="true" /><span className={styles.reason} title={item.error}><span className={styles.srOnly}>Failed: </span>{item.error || "Upload failed"}</span></>}
+                : phase === "uploaded" ? <><Icon icon={Tick02Icon} className={styles.stateIcon} size={14} /><span>Uploaded</span></>
+                : <><Icon icon={AlertCircleIcon} className={styles.stateIcon} size={14} /><span className={styles.reason} title={item.error}><span className={styles.srOnly}>Failed: </span>{item.error || "Upload failed"}</span></>}
             </Swap>
           </AnimatePresence></span></>}
         </span>
         {/* The bar opens with the upload, fills on a spring, then folds away just after the check draws. */}
         <AnimatePresence initial={false}>{phase === "uploading" && <motion.span key="bar" className={styles.barFrame} initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
-          exit={reduce ? { opacity: 0, transition: fade } : { height: 0, opacity: 0, transition: { height: { ...collapse, delay: .22 }, opacity: { ...exitFast, delay: .16 } } }}
-          transition={reduce ? fade : { height: motionTokens.spring.smooth, opacity: enter }}>
+          exit={reduce ? { opacity: 0, transition: instant } : { height: 0, opacity: 0, transition: { height: { ...collapse }, opacity: { ...exitFast } } }}
+          transition={reduce ? instant : { height: motionTokens.spring.smooth, opacity: enter }}>
           <span className={styles.bar} role="progressbar" aria-label={`Uploading ${item.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamp(target))}><motion.span className={styles.barFill} style={{ x }} /></span>
         </motion.span>}</AnimatePresence>
       </span>
       <span className={styles.actions}>
         {/* Retry opens its own width, so the name column narrows on a spring instead of losing space in one frame. */}
         <AnimatePresence initial={false}>{retry && <motion.span key="retry" className={styles.retrySlot} initial={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }}
-          exit={reduce ? { opacity: 0, transition: fade } : { width: 0, opacity: 0, transition: { width: collapse, opacity: { duration: motionTokens.duration.instant } } }}
-          transition={reduce ? fade : { width: motionTokens.spring.smooth, opacity: enter }}>
+          exit={reduce ? { opacity: 0, transition: instant } : { width: 0, opacity: 0, transition: { width: collapse, opacity: { duration: motionTokens.duration.instant } } }}
+          transition={reduce ? instant : { width: motionTokens.spring.smooth, opacity: enter }}>
           <motion.span className={styles.retryInner} initial={reduce ? false : { scale: .8, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ scale: 1, filter: "blur(0px)" }} transition={reduce ? instant : motionTokens.spring.snappy}>
-            <button type="button" className={styles.retry} onClick={onRetry} aria-label={`Retry ${item.name}`} title="Retry"><RotateCw size={14} strokeWidth={2} aria-hidden="true" /><span className={styles.retryLabel}>Retry</span></button>
+            <Button size="sm" variant="ghost" type="button" className={styles.retry} onClick={onRetry} aria-label={`Retry ${item.name}`} title="Retry"><Icon icon={RotateCwIcon} size={14} /><span className={styles.retryLabel}>Retry</span></Button>
           </motion.span>
         </motion.span>}</AnimatePresence>
-        <button ref={removeRef} type="button" className={styles.remove} onClick={onRemove} aria-label={`Remove ${item.name}`} title="Remove"><X size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+        <Button size="sm" variant="ghost" ref={removeRef} type="button" className={styles.remove} onClick={onRemove} aria-label={`Remove ${item.name}`} title="Remove"><Icon icon={Cancel01Icon} /></Button>
       </span>
     </motion.div>
   </motion.li>;
@@ -204,8 +183,6 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [announcement, setAnnouncement] = useState("");
-  // Index of the first row in the latest batch, so only that batch staggers in.
-  const [batchStart, setBatchStart] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLButtonElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
@@ -219,8 +196,6 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
   const reduce = !!useReducedMotion();
   const inside = listPlacement === "inside";
   const compact = compactAt !== undefined && items.length >= compactAt;
-  // Rows the visitor added in this session: only these fly in and shake when refused.
-  const [freshIds, setFreshIds] = useState<ReadonlySet<string>>(() => new Set());
   // Thumbnails made here are object URLs, released when their row goes or the component unmounts.
   const ownedPreviews = useRef(new Map<string, string>());
   const [hovered, setHovered] = useState(false);
@@ -231,23 +206,6 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
     const previews = ownedPreviews.current;
     return () => { active.forEach(controller => controller.abort()); previews.forEach(url => URL.revokeObjectURL(url)); };
   }, []);
-
-  /* The drag glow: a soft light on the edge and a faint wash that follow the pointer on a spring, so the outline leans toward the file. */
-  const pointerX = useMotionValue(50), pointerY = useMotionValue(50);
-  const glowSpring = { stiffness: 260, damping: 32, mass: .8 };
-  const glowX = useSpring(pointerX, glowSpring), glowY = useSpring(pointerY, glowSpring);
-  const edgeLight = useMotionTemplate`radial-gradient(180px circle at ${glowX}% ${glowY}%, var(--accent), transparent 70%)`;
-  const washLight = useMotionTemplate`radial-gradient(260px circle at ${glowX}% ${glowY}%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 70%)`;
-  const track = (event: DragEvent) => {
-    const zone = zoneRef.current;
-    if (!zone) return;
-    const box = zone.getBoundingClientRect();
-    const x = ((event.clientX - box.left) / Math.max(1, box.width)) * 100, y = ((event.clientY - box.top) / Math.max(1, box.height)) * 100;
-    if (reduce || !dragging) { pointerX.jump(x); pointerY.jump(y); glowX.jump(x); glowY.jump(y); }
-    else { pointerX.set(x); pointerY.set(y); }
-  };
-
-  const shakeZone = () => { if (!reduce && zoneRef.current) animate(zoneRef.current, SHAKE, shakeTransition); };
 
   // The dashed edge is drawn, not bordered, so its dashes can close into a solid line. Its length is fitted to the
   // measured perimeter, so every dash is the same size and the seam never shows, at any width or list height.
@@ -317,12 +275,9 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
     const rejected = matching.length !== list.length;
     const overflow = fresh.length > added.length;
     setError(rejected ? (list.length - matching.length === 1 && list.length === 1 ? `${list[0]!.name} is not an accepted file type.` : "Some files were not added because their type is not accepted.") : overflow ? `You can add up to ${maxFiles} ${maxFiles === 1 ? "file" : "files"}.` : "");
-    if (rejected || overflow) shakeZone();
     if (!added.length) return;
     if (!multiple) { controllers.current.forEach(controller => controller.abort()); controllers.current.clear(); }
     const next = [...kept, ...added];
-    setFreshIds(current => new Set([...current, ...added.map(item => item.id)]));
-    setBatchStart(kept.length);
     setItems(current => multiple ? [...current, ...added] : added);
     onFilesChange?.(filesOf(next));
     const failed = added.filter(item => item.status === "failed");
@@ -395,26 +350,24 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
   const dropCopy = dropLabel ?? (onUpload ? "Drop to upload" : multiple ? "Drop to add files" : "Drop to add the file");
   const noteCopy = note ?? (accept ? `Accepted: ${accept}` : `Up to ${maxFiles} ${maxFiles === 1 ? "file" : "files"}`);
   // Slots open and fold their own height, so the prompt changes shape on a spring instead of in one frame.
-  const slot = { initial: reduce ? { opacity: 0 } : { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: reduce ? { opacity: 0, transition: fade } : { height: 0, opacity: 0, transition: { height: collapse, opacity: exitFast } }, transition: reduce ? fade : { height: motionTokens.spring.smooth, opacity: enter } };
+  const slot = { initial: reduce ? { opacity: 0 } : { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1 }, exit: reduce ? { opacity: 0, transition: instant } : { height: 0, opacity: 0, transition: { height: collapse, opacity: exitFast } }, transition: reduce ? instant : { height: motionTokens.spring.smooth, opacity: enter } };
   const rowsInside = inside && items.length > 0;
 
   // The list's own padding opens with the first row, so the gap under the target never appears in one frame.
   const list = <motion.ul className={styles.list} aria-label="Files" aria-hidden={items.length ? undefined : true} onKeyDown={moveFocus} initial={false}
     animate={{ paddingTop: items.length && !inside ? 4 : 0, paddingBottom: items.length && inside ? 12 : 0 }} transition={reduce ? instant : motionTokens.spring.smooth}>
-    <AnimatePresence initial={false}>{items.map((item, index) => <FileRow key={item.id} item={item} reduce={reduce} delay={reduce ? 0 : Math.min(Math.max(0, index - batchStart), 7) * motionTokens.stagger.item * 1.6} fresh={freshIds.has(item.id)} canRetry={!!onUpload}
+    <AnimatePresence initial={false}>{items.map(item => <FileRow key={item.id} item={item} reduce={reduce} canRetry={!!onUpload}
       onRemove={() => removeItem(item)} onRetry={() => retryItem(item)} removeRef={node => { if (node) removeRefs.current.set(item.id, node); else removeRefs.current.delete(item.id); }} />)}</AnimatePresence>
   </motion.ul>;
 
   return <div className={styles.wrapper} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
     onFocus={() => setFocusWithin(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false); }}>
     <div ref={zoneRef} className={`${styles.dropzone} ${dragging ? styles.dragging : ""} ${inside ? styles.inside : ""} ${compact ? styles.compact : ""}`}
-      onDragEnter={event => { if (!carriesFiles(event)) return; event.preventDefault(); if (!dragDepth.current) track(event); dragDepth.current += 1; setDragging(true); }}
-      onDragOver={event => { if (!carriesFiles(event)) return; event.preventDefault(); event.dataTransfer.dropEffect = "copy"; track(event); }}
+      onDragEnter={event => { if (!carriesFiles(event)) return; event.preventDefault(); dragDepth.current += 1; setDragging(true); }}
+      onDragOver={event => { if (!carriesFiles(event)) return; event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }}
       onDragLeave={event => { if (!carriesFiles(event)) return; dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false); }}
       onDrop={event => { event.preventDefault(); dragDepth.current = 0; setDragging(false); if (event.dataTransfer.files.length) addFiles(event.dataTransfer.files); }}>
-      <motion.span className={styles.wash} style={{ backgroundImage: washLight }} aria-hidden="true" />
       <svg className={styles.edge} aria-hidden="true"><rect ref={edgeRef} width="100%" height="100%" rx={33.5} pathLength={1358} /></svg>
-      <motion.span className={styles.glow} style={{ backgroundImage: edgeLight }} aria-hidden="true" />
       {/* Children ignore pointer events, so the whole target is one hit area for clicks and drags. */}
       <motion.button ref={dropRef} type="button" className={styles.trigger} onClick={() => inputRef.current?.click()} aria-describedby={compact ? descriptionId : `${descriptionId} ${noteId}`}
         initial={false} animate={{ paddingTop: compact ? 16 : 26, paddingBottom: compact ? (rowsInside ? 8 : 16) : rowsInside ? 26 : 34 }} transition={reduce ? instant : motionTokens.spring.smooth}>
@@ -423,7 +376,7 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
           <span className={styles.sheets} aria-hidden="true">
             <span className={styles.sheet} data-sheet="back" />
             <span className={styles.sheet} data-sheet="side" />
-            <span className={styles.sheet} data-sheet="front"><ArrowUp size={14} strokeWidth={2} /></span>
+            <span className={styles.sheet} data-sheet="front"><Icon icon={ArrowUp02Icon} size={14} /></span>
           </span>
         </motion.span>}</AnimatePresence>
         <strong className={styles.label}><TextSwap text={dragging ? dropCopy : label} className={styles.labelText} reduce={reduce} /></strong>

@@ -1,11 +1,14 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChangeEvent, FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { TargetAndTransition, Variants } from "motion/react";
-import { Check, CircleAlert, Pencil, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Tick02Icon, AlertCircleIcon, PencilEdit02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./inline-edit.module.css";
 
 /**
@@ -50,15 +53,14 @@ function useReduced() {
   return hydrated && reduced;
 }
 
-/** Text rises in from a soft blur. A rollback runs the other way, dropping the old words down and the saved ones in from above. */
 const textMotion: Variants = {
-  enter: (direction: number) => ({ opacity: 0, y: `${direction * .3}em`, filter: blur(motionTokens.blur.soft) }),
-  rest: { opacity: 1, y: "0em", filter: blur(0), transition: { duration: motionTokens.duration.standard, ease: enter } },
-  exit: (direction: number) => ({ opacity: 0, y: `${direction * -.3}em`, filter: blur(motionTokens.blur.subtle), transition: { duration: motionTokens.duration.fast, ease: standard } }),
+  enter: { opacity: 0 },
+  rest: { opacity: 1, transition: { duration: motionTokens.duration.fast, ease: enter } },
+  exit: { opacity: 0, transition: { duration: motionTokens.duration.instant, ease: standard } },
 };
-const textFade: Variants = { enter: { opacity: 0 }, rest: { opacity: 1, transition: { duration: motionTokens.duration.fast } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
+const textFade: Variants = { enter: { opacity: 1 }, rest: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } } };
 const rest: TargetAndTransition = { opacity: 1, scale: 1, filter: blur(0) };
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: blur(motionTokens.blur.subtle) };
+const iconIn: TargetAndTransition = { opacity: 0, scale: .9, filter: blur(motionTokens.blur.subtle) };
 const iconOut: TargetAndTransition = { ...iconIn, transition: { duration: motionTokens.duration.fast, ease: standard } };
 const fadeIn: TargetAndTransition = { opacity: 0 };
 const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
@@ -68,7 +70,7 @@ const iconEnter = { ...motionTokens.spring.snappy, opacity: { duration: motionTo
 /** The tick draws itself from its short stroke, the way a hand would write it. */
 function DrawnCheck({ reduced }: { reduced: boolean }) {
   return <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <motion.path d="M4 12.5l5 5L20 6.5" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: .32, ease: enter, delay: .06 }, opacity: { duration: .05, delay: .06 } }} />
+    <motion.path d="M4 12.5l5 5L20 6.5" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: motionTokens.duration.standard, ease: enter, delay: .06 }, opacity: { duration: .05, delay: .06 } }} />
   </svg>;
 }
 
@@ -302,9 +304,9 @@ export function InlineEdit({ value, onSave, label, validate, placeholder = "", m
 
   const noun = label.toLowerCase();
   const message = error
-    ? { key: `error:${error}`, tone: "error" as const, node: <><CircleAlert className={styles.messageIcon} size={14} strokeWidth={2} aria-hidden="true" /><span>{error}</span></> }
+    ? { key: `error:${error}`, tone: "error" as const, node: <><Icon icon={AlertCircleIcon} size={14} className={styles.messageIcon} /><span>{error}</span></> }
     : failed && !editing
-      ? { key: `failed:${failed}`, tone: "failed" as const, node: <><CircleAlert className={styles.messageIcon} size={14} strokeWidth={2} aria-hidden="true" /><span>{`Couldn’t save “${failed}”, so the last saved ${noun} is back.`} <button type="button" className={styles.retry} onClick={retry}>Try again</button></span></> }
+      ? { key: `failed:${failed}`, tone: "failed" as const, node: <><Icon icon={AlertCircleIcon} size={14} className={styles.messageIcon} /><span>{`Couldn’t save ${noun}.`} <Button size="sm" variant="ghost" className={styles.retry} onClick={retry}>Try again</Button></span></> }
       : null;
   const slot = editing ? "edit" : phase;
   const describedBy = (hint: string) => [hint, message ? messageId : null].filter(Boolean).join(" ");
@@ -337,13 +339,14 @@ export function InlineEdit({ value, onSave, label, validate, placeholder = "", m
             <AnimatePresence initial={false}>
               <motion.span key={slot} className={styles.slotItem} initial={reduced ? fadeIn : iconIn} animate={rest} exit={reduced ? fadeOut : iconOut} transition={reduced ? { duration: motionTokens.duration.fast } : iconEnter}>
                 {slot === "edit" ? <span className={styles.actions}>
-                  <button type="button" className={styles.save} aria-label={`Save ${noun}`} onPointerDown={event => event.preventDefault()} onClick={() => submit("button")}><Check size={15} strokeWidth={2} aria-hidden="true" /></button>
-                  <button type="button" className={styles.cancel} aria-label="Cancel editing" onPointerDown={event => event.preventDefault()} onClick={cancel}><X size={15} strokeWidth={2} aria-hidden="true" /></button>
+                  <Button size="sm" variant="primary" className={styles.save} aria-label={`Save ${noun}`} onPointerDown={event => event.preventDefault()} onClick={() => submit("button")}><Icon icon={Tick02Icon} size={16} /></Button>
+                  <Button size="sm" variant="secondary" className={styles.cancel} aria-label="Cancel editing" onPointerDown={event => event.preventDefault()} onClick={cancel}><Icon icon={Cancel01Icon} size={16} /></Button>
                 </span>
                   : slot === "saving" ? <span className={styles.spinner} aria-hidden="true" />
                   : slot === "saved" ? <span className={styles.saved} aria-hidden="true"><DrawnCheck reduced={reduced} /></span>
-                  : slot === "failed" ? <CircleAlert className={styles.failedIcon} size={16} strokeWidth={1.75} aria-hidden="true" />
-                  : <Pencil className={styles.pencil} size={14} strokeWidth={1.75} aria-hidden="true" onClick={() => startEdit(shown.length)} />}
+                  : slot === "failed" ? <Icon icon={AlertCircleIcon} size={16} className={styles.failedIcon} />
+                  // The text itself is the keyboard stop; the pencil is a pointer shortcut, so Tab does not land twice.
+                  : <Button variant="ghost" size="sm" className={styles.pencil} aria-label={`Edit ${noun}`} tabIndex={-1} onClick={() => startEdit(shown.length)}><Icon icon={PencilEdit02Icon} /></Button>}
               </motion.span>
             </AnimatePresence>
           </span>

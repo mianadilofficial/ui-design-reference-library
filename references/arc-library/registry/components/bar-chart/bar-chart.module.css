@@ -12,7 +12,6 @@
 /* A rolling number: outgoing digits are popped out of flow and anchored right, and the clip hides a digit still rising into a new place. */
 .roll { position: relative; display: inline-flex; justify-content: flex-end; overflow-x: clip; overflow-y: visible; white-space: pre; }
 .digits { position: relative; display: inline-flex; flex: none; }
-.digit { position: relative; display: inline-block; white-space: pre; }
 .sizer { position: absolute; top: 0; left: 0; visibility: hidden; white-space: pre; pointer-events: none; }
 
 /* Plot, right-hand value axis, and the date axis beneath. */
@@ -47,3 +46,5 @@
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 .measure { position: absolute; top: 0; left: 0; display: flex; visibility: hidden; pointer-events: none; }
 .measure > span { flex: none; font-size: var(--text-xs); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+:root .chart:not([data-scrubbing]) .bar { fill: var(--accent); }

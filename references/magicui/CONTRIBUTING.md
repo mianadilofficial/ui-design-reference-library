@@ -2,7 +2,9 @@
 
 Thank you for your interest in contributing to MagicUI! We appreciate your support and look forward to your contributions. This guide will help you understand the directory structure and provide detailed instructions on how to add a new component to MagicUI.
 
-Read the [example PR](https://github.com/magicuidesign/magicui/pull/780) to learn which files you need to add. **You only need to write 5 files to add a new component or effect** (plus committing the registry artifacts that `pnpm build:registry` generates for you) and it only takes around 10 minutes of work!
+One command creates the files for a new component. You write the effect, a demo and a short docs page. `pnpm build:registry` generates the rest.
+
+Paths in this guide start at the repo root. The app is in `apps/www`.
 
 Once done, open a pull request from your forked repo to the main repo [here](https://github.com/magicuidesign/magicui/compare).
 
@@ -33,16 +35,18 @@ Once done, open a pull request from your forked repo to the main repo [here](htt
 
 5. **Install dependencies**
 
-   Requires Node 22 (see `.nvmrc`) and pnpm 9.
+   Requires Node 22 (see `.nvmrc`) and pnpm 11.
 
    ```bash
    pnpm i
    ```
 
-6. **Create a `.env.local` file**
+6. **Create a `.env.local` file** (optional)
+
+   Next.js reads it from `apps/www`, not from the repo root. Without it, absolute links point at the live site.
 
    ```bash
-   touch .env.local && echo "NEXT_PUBLIC_APP_URL=http://localhost:3000" > .env.local
+   cp apps/www/.env.example apps/www/.env.local
    ```
 
 7. **Run the project**
@@ -52,56 +56,78 @@ Once done, open a pull request from your forked repo to the main repo [here](htt
 
 ## Adding a New Component
 
-To add a new component to MagicUI, you will need to modify several files. Follow these steps:
+Run the scaffold from the repo root. Give a kebab-case name and a sidebar section from `apps/www/config/docs.ts`:
 
-### 1. Create Component
+```bash
+pnpm new:component example-component "Special Effects"
+```
 
-Create the main component in `registry/magicui/example-component.tsx`
+It creates three files and adds an entry to three more:
 
-```typescript
-import React from 'react'
+| File                                                     | Purpose                          |
+| -------------------------------------------------------- | -------------------------------- |
+| `apps/www/registry/magicui/example-component.tsx`        | The component that users install |
+| `apps/www/registry/example/example-component-demo.tsx`   | The demo on the docs page        |
+| `apps/www/content/docs/components/example-component.mdx` | The docs page                    |
+| `apps/www/registry/registry-ui.ts`                       | Registry entry for the component |
+| `apps/www/registry/registry-examples.ts`                 | Registry entry for the demo      |
+| `apps/www/config/docs.ts`                                | Sidebar link                     |
 
-export default function ExampleComponent() {
+Replace each `TODO`, then follow the steps below.
+
+### 1. Write the component
+
+```tsx
+import * as React from "react"
+
+import { cn } from "@/lib/utils"
+
+export interface ExampleComponentProps extends React.ComponentPropsWithoutRef<"div"> {
+  /** Text color for the message. */
+  color?: string
+}
+
+export function ExampleComponent({
+  color = "blue",
+  className,
+  style,
+  ...props
+}: ExampleComponentProps) {
   return (
-    <div>
+    <div
+      className={cn("text-sm", className)}
+      style={{ color, ...style }}
+      {...props}
+    >
       This is your component.
     </div>
   )
 }
 ```
 
-### 2. Create Component Demo
+- Add `"use client"` only when the component uses state, effects, refs or event handlers.
+- Stop looping and large movement when the user prefers reduced motion. Keep the content visible.
+- Give decorative layers `aria-hidden="true"` and `pointer-events-none`.
 
-Provide a basic example to showcase your component in `registry/example/example-component-demo.tsx`
+### 2. Write the demo
 
-```typescript
-import ExampleComponent from '@/registry/magicui/example-component'
+The demo needs a default export. Import the component from `@/registry/magicui/`:
+
+```tsx
+import { ExampleComponent } from "@/registry/magicui/example-component"
 
 export default function ExampleComponentDemo() {
-  return (
-    <div className="relative justify-center">
-      <ExampleComponent />
-    </div>
-  )
+  return <ExampleComponent />
 }
 ```
 
-### 3. Update Sidebar
+### 3. Check it in the browser
 
-Add your component to the sidebar in `config/docs.ts`
+Run `pnpm build:registry` once so the docs site knows the new demo. Then run `pnpm dev` and open `http://localhost:3000/docs/components/example-component`.
 
-```typescript
-{
-    title: "Example Component",
-    href: `/docs/components/example-component`,
-    items: [],
-    label: "New",
-}
-```
+### 4. Write the docs page
 
-### 4. Create docs
-
-Create an MDX file for documenting your component in `content/docs/components/example-component.mdx`
+The scaffold includes `<InstallDependencies />` in the Manual tab. It uses the page slug to look up `dependencies` and `registryDependencies` in `registry-ui.ts`. Keep the tag even when the component has no dependencies. It renders nothing in that case. Add any CSS steps below the source.
 
 ````md
 ---
@@ -134,6 +160,8 @@ npx shadcn@latest add @magicui/example-component
 
 <Steps>
 
+<InstallDependencies />
+
 <Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="example-component" />
@@ -142,17 +170,19 @@ npx shadcn@latest add @magicui/example-component
 
 <Step>Add the required CSS animations</Step>
 
-<Step>Add the following animations to your global CSS file inside the `@theme inline` block (e.g., `app/globals.css` or similar)</Step>
+<Step>Add the following animations to your global CSS file</Step>
 
-```css title="app/globals.css" {1-2,4-18}
---animate-example: example var(--duration) infinite linear;
+```css title="app/globals.css" showLineNumbers {2, 4-11}
+@theme inline {
+  --animate-example: example var(--duration) infinite linear;
 
-@keyframes example {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(-100% - var(--gap)));
+  @keyframes example {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
   }
 }
 ```
@@ -165,75 +195,49 @@ npx shadcn@latest add @magicui/example-component
 
 ## Props
 
-| Prop    | Type     | Default  | Description                |
-| ------- | -------- | -------- | -------------------------- |
-| `color` | `String` | `"blue"` | The color of the component |
+<PropsTable />
 ````
 
-### 5. Update Registry
+Use `<PropsTable />` when the page name matches the component or the file has a default export. For multiple tables, name each export, for example `<PropsTable name="bento-grid.BentoCard" />`. Put each tag on its own line with blank lines around it.
 
-Export your component and example in the registry files:
+Describe each prop in JSDoc. The registry build fails if a prop has no description. For inherited props, add `@param props.width - Width of the pattern tile.` above the component. The build reads types and destructured defaults from TypeScript. Use `@default` for a fallback inside the component body. Run `pnpm dev` from the repo root to refresh tables as you edit.
 
-In `registry/registry-ui.ts`:
+### 5. Complete the registry entries
 
-```typescript
-export const ui: Registry = [
-  // ... existing components ...
-  {
-    name: "example-component",
-    type: "registry:ui",
-    title: "Example Component",
-    description:
-      "A versatile component that can be used to display various types of content such as text, images, or videos.",
-    dependencies: ["motion"],
-    files: [
-      {
-        path: "registry/magicui/example-component.tsx",
-        type: "registry:ui",
-      },
-    ],
-    // Add CSS variables for the component
-    cssVars: {
-      theme: {
-        "animate-example": "example var(--duration) infinite linear",
-      },
-    },
-    // Add CSS keyframes for the component
-    css: {
-      "@keyframes example": {
-        from: {
-          transform: "translateX(0)",
-        },
-        to: {
-          transform: "translateX(calc(-100% - var(--gap)))",
-        },
-      },
-    },
-  },
-];
-```
-
-In `registry/registry-examples.ts`:
+The `path` values start at `apps/www/registry`. Don't add a `registry/` prefix. In `apps/www/registry/registry-ui.ts`:
 
 ```typescript
-export const examples: Registry = [
-  // ... existing examples ...
-  {
-    name: "example-component-demo",
-    description: "An example of the example-component",
-    type: "registry:example",
-    registryDependencies: ["example-component"],
-    files: [
-      {
-        path: "registry/example/example-component-demo.tsx",
-        type: "registry:example",
-      },
-    ],
+{
+  name: "example-component",
+  type: "registry:ui",
+  title: "Example Component",
+  description: "One sentence that says what the component does.",
+  // npm packages that the file imports
+  dependencies: ["motion"],
+  // other components that the file imports
+  registryDependencies: ["button", "@magicui/marquee"],
+  files: [
+    {
+      path: "magicui/example-component.tsx",
+      type: "registry:ui",
+    },
+  ],
+  // the same CSS as the manual steps on the docs page
+  cssVars: {
+    theme: {
+      "animate-example": "example var(--duration) infinite linear",
+    },
   },
-];
+  css: {
+    "@keyframes example": {
+      from: { transform: "translateX(0)" },
+      to: { transform: "translateX(-100%)" },
+    },
+  },
+}
 ```
 
-Make sure to add any necessary dependencies, tailwind configurations, or other properties as needed for your specific component.
+Leave out the fields that your component doesn't need. `pnpm test` finds missing packages, components, docs pages and sidebar links. `pnpm build:registry` adds missing `@magicui/*` entries to examples.
 
 ### 6. Build registry
 
@@ -241,13 +245,13 @@ Make sure to add any necessary dependencies, tailwind configurations, or other p
 pnpm build:registry
 ```
 
-This regenerates the registry artifacts (the root `registry.json`, `apps/www/registry.json`, `registry/__index__.tsx`, `public/registry.json`, `public/r`, `public/llms.txt`, `public/llms-full.txt`). **Commit the generated files together with your component** — CI verifies they are up to date and fails otherwise.
+This regenerates the root `registry.json` and these paths in `apps/www`: `registry.json`, `registry/__index__.tsx`, `public/registry.json`, `public/r`, `public/component-props.json`, `public/llms.txt` and `public/llms-full.txt`. Don't edit them by hand. **Commit the generated files together with your component.** CI checks that they are up to date.
 
 ## Adding to the showcase
 
 ### 1. Create your showcase as a MDX file
 
-Create your showcase in `content/showcase/website-name.mdx`
+Create your showcase in `apps/www/content/showcase/website-name.mdx`
 
 ```mdx
 ---
@@ -262,7 +266,7 @@ affiliation: YC S25, raised $10M
 
 ### 2. Create an image
 
-Upload an image of your site to `public/showcase/website-name.png`
+Upload an image of your site to `apps/www/public/showcase/website-name.png`
 
 ## Before Opening a Pull Request
 
@@ -274,7 +278,7 @@ Running the checks below locally first saves you a round trip with CI:
    pnpm check
    ```
 
-   This runs `lint`, `typecheck`, `format:check`, and `registry-deps:check` — four of the six CI gates. Most issues can be auto-fixed:
+   This runs `lint`, `typecheck`, `format:check`, `registry-deps:check`, `check:dead-code`, `check:react` and `test`. CI also runs the production build, opens every example in a browser when the registry changes, and checks that generated files are current. Fix most issues with:
 
    ```bash
    pnpm lint:fix
@@ -292,14 +296,14 @@ Running the checks below locally first saves you a round trip with CI:
    pnpm build
    ```
 
-   CI runs this too, and it is the slowest gate — catching a build break locally saves the longest round trip.
+   CI runs this too. It is the slowest gate.
 
 4. **Use Conventional Commits** (enforced by local git hooks, not by CI)
 
    Commit messages are validated by [commitlint](https://commitlint.js.org/) (e.g., `feat(marquee): add reverse prop`, `fix(globe): prevent crash on resize`). Use the same format for your PR title.
 
 > [!NOTE]
-> Git hooks (installed automatically with `pnpm i` via lefthook) run lint/format fixes on staged files and regenerate registry artifacts when you commit files under `registry/`, plus `typecheck` on push. They do not cover `registry-deps:check`, the production build, or a `config/site.ts`-only change — run `pnpm build:registry` yourself in that case.
+> `pnpm i` installs the git hooks with lefthook. If a commit runs no hooks, run `pnpm exec lefthook install`. The hooks fix staged files, rebuild the registry files when you commit a component, its docs or `config/site.ts`, and run `typecheck` on push. They do not run the other checks or the production build.
 
 ## Ask for Help
 

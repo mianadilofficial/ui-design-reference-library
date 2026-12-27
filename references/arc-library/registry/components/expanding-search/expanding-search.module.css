@@ -3,6 +3,8 @@
 /* One shell is both the button and the field. Its width rides a spring and its radius follows the width, from a circle to the control radius. */
 .shell { position: absolute; top: 0; right: 0; height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: calc(var(--control-height-md) / 2 - (var(--control-height-md) / 2 - var(--radius-control)) * var(--es-open, 0)); background: var(--surface); color: var(--text-secondary); pointer-events: auto; transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
 .root[data-anchor="start"] .shell { right: auto; left: 0; }
+/* Centered, both edges are pinned and auto margins split the spare width, so the one width spring grows the field evenly. No second motion moves it. */
+.root[data-anchor="center"] .shell, .root[data-anchor="center"] .panel { left: 0; right: 0; margin-inline: auto; }
 .shell[data-expanded] { border-color: var(--border-strong); color: var(--foreground); }
 .shell:has(> .trigger:focus-visible), .shell:has(> .input:focus) { border-color: var(--foreground); box-shadow: 0 0 0 3px var(--focus-ring); color: var(--foreground); }
 @media (hover: hover) and (pointer: fine) {
@@ -11,12 +13,13 @@
   .clear:hover { background: var(--surface-muted); color: var(--foreground); }
 }
 /* A compact press while it is still a button; the morph takes over on release. */
-.shell:not([data-expanded]):has(> .trigger:active) { transform: scale(.97); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-standard), var(--duration-instant); }
+.shell:not([data-expanded]):has(> .trigger:active) { transform: scale(var(--press-scale, .97)); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-standard), var(--duration-instant); }
 .trigger { position: absolute; z-index: 1; inset: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .trigger:focus-visible { outline: none; }
 /* The glass sits at the leading edge, so it is centered in the circle and rides that edge to its place in the open field. */
 .icon { position: absolute; top: calc(50% - 9px); left: calc(var(--control-height-md) / 2 - 10px); pointer-events: none; }
-.input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 40px 0 38px; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-sm); letter-spacing: var(--tracking-body); text-overflow: ellipsis; outline: none; }
+/* Typed text uses the field size, 16px on phones, so focusing never zooms iOS Safari mid-morph. */
+.input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 40px 0 38px; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-field); letter-spacing: var(--tracking-body); text-overflow: ellipsis; outline: none; }
 .input:focus-visible { outline: none; }
 .input::placeholder { color: var(--text-muted); opacity: 1; }
 .input[inert] { pointer-events: none; }
@@ -49,3 +52,16 @@
   .shell, .clear, .optionIcon { transition: none; }
   .shell:not([data-expanded]):has(> .trigger:active) { transform: none; }
 }
+
+:root .shell:has(> .trigger:focus-visible, > .input:focus) { border-color: var(--link-accent); box-shadow: none; }
+:root .shell[data-expanded] .icon { color: var(--link-accent); }
+:root .highlight { background: var(--accent-soft); }
+@media (pointer: coarse), (max-width: 640px) {
+  :root .root { --control-height-md: 46px; }
+  :root .clear { width: 44px; height: 44px; top: 0; right: 0; }
+  :root .input { padding-inline: 44px; }
+}
+
+.shell .trigger { position: absolute; min-height: 0; border-radius: inherit; }
+.shell .trigger[hidden] { display: none; }
+.shell .clear { position: absolute; min-height: 0; padding: 0; }

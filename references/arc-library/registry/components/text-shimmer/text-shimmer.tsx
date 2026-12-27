@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, usePageInView, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./text-shimmer.module.css";
 const subscribeHydration = () => () => {};
 const clientSnapshot = () => true;
@@ -69,8 +69,8 @@ export function TextShimmer({ children, active = true, duration = 1.8, as = "spa
       return () => dim.stop();
     }
     const t = sweep.get();
-    const glide = !reduced && t > 0 && t < 1 ? animate(sweep, 1, { duration: Math.min(.42, duration * (1 - t) * .5), ease: [...motionTokens.ease.enter] }) : undefined;
-    const solid = animate(settle, 1, { duration: reduced ? motionTokens.duration.instant : .36, ease: [...motionTokens.ease.standard] });
+    const glide = !reduced && t > 0 && t < 1 ? animate(sweep, 1, { duration: Math.min(motionTokens.duration.standard, duration * (1 - t) * .5), ease: [...motionTokens.ease.enter] }) : undefined;
+    const solid = animate(settle, 1, { duration: reduced ? 0 : motionTokens.duration.fast, ease: [...motionTokens.ease.standard] });
     return () => { glide?.stop(); solid.stop(); };
   }, [active, reduced, duration, sweep, settle]);
 
@@ -103,10 +103,8 @@ export function TextShimmer({ children, active = true, duration = 1.8, as = "spa
     <span ref={ref} className={styles.stage}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={children} className={styles.label} style={{ backgroundImage }}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` }}
-          animate={reduced ? { opacity: 1 } : { opacity: 1, y: "0em", filter: "blur(0px)" }}
-          exit={reduced ? { opacity: 0, transition: { duration: motionTokens.duration.instant } } : { opacity: 0, y: "-0.24em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } }}
-          transition={{ duration: reduced ? motionTokens.duration.instant : motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{children}</motion.span>
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: reduced ? 0 : motionTokens.duration.exit } }}
+          transition={{ duration: reduced ? 0 : motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{children}</motion.span>
       </AnimatePresence>
     </span>
   </Tag>;

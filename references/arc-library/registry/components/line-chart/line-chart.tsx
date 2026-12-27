@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./line-chart.module.css";
 
 export interface LineChartSeries {
@@ -72,7 +72,7 @@ const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: 
 const settle = physical(spring.smooth);
 const glide = physical(spring.snappy, .0001);
 const follow = { stiffness: glide.stiffness, damping: glide.damping, restDelta: .01 };
-const draw = { duration: duration.considered * 1.75, ease: [...ease.inOut] } as const;
+const draw = { duration: duration.considered, ease: [...ease.inOut] } as const;
 const fadeFast = { duration: duration.instant, ease: [...ease.standard] } as const;
 
 /** Room above the top gridline, and the gap between the crosshair and its tooltip. */

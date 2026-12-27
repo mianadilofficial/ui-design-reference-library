@@ -1,11 +1,13 @@
 "use client";
+import Button from "@/registry/components/button/button";
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
 import type { Transition } from "motion/react";
-import { Check, Download, Eraser, Play, Redo2, Square, Undo2, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Icon } from "@/registry/lib/icons";
+import { Tick02Icon, Download01Icon, Eraser01Icon, PlayIcon, Redo02Icon, StopIcon, Undo02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./signature-pad.module.css";
 
 /** A sampled point: position in pad units, pen pressure between 0 and 1 (or -1 when the device has none), and ms since the stroke began. */
@@ -370,7 +372,8 @@ export function SignaturePad({ signer, hint = "Sign here", defaultColor = "black
     if (!node || reduced) { finish(); return; }
     setWiping(true);
     // The ink is cut away behind a squeegee edge that sweeps across the pad; the edge itself is drawn by the sweep element.
-    const controls = animate(node, { clipPath: ["inset(0% 0% 0% 0%)", "inset(0% 0% 0% 100%)"] }, { duration: .56, ease: [...ease.inOut] });
+    // motion: the wipe is a physical squeegee sweep across the whole pad, paced so it reads; the sweep element below shares its timing.
+    const controls = animate(node, { clipPath: ["inset(0% 0% 0% 0%)", "inset(0% 0% 0% 100%)"] }, { duration: duration.considered, ease: [...ease.inOut] });
     wipeAnimation.current = { stop: () => controls.stop(), complete: () => { controls.complete(); } };
     controls.then(finish);
   }
@@ -443,8 +446,8 @@ export function SignaturePad({ signer, hint = "Sign here", defaultColor = "black
     visible.push({ stroke, d: strokePath(stroke, local) });
   }
   const showHint = empty && !drawing && !wiping;
-  const hintHidden = reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: .97, filter: `blur(${blur.soft}px)` };
-  const t: Transition = reduced ? { duration: duration.instant } : spring.snappy;
+  const hintHidden = reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: .97, filter: `blur(${blur.subtle}px)` };
+  const t: Transition = reduced ? { duration: 0 } : spring.snappy;
 
   return <div className={[styles.root, className].filter(Boolean).join(" ")} data-ink={color}>
     <div ref={padRef} className={styles.pad} tabIndex={0} role="img" aria-roledescription="signature pad"
@@ -452,13 +455,13 @@ export function SignaturePad({ signer, hint = "Sign here", defaultColor = "black
       aria-describedby={`${uid}-keys`} data-drawing={drawing ? "" : undefined}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onKeyDown={onKeyDown}>
       <div className={styles.guide} aria-hidden="true">
-        <X className={styles.mark} size={14} strokeWidth={1.75} />
+        <Icon icon={Cancel01Icon} className={styles.mark} size={14} />
         <span className={styles.baseline} />
         {signer && <span className={styles.signer}>{signer}</span>}
         <AnimatePresence initial={false}>
           {showHint && <motion.span key="hint" className={styles.hint} initial={hintHidden} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
             exit={{ ...hintHidden, transition: { duration: duration.fast, ease: [...ease.standard] } }}
-            transition={reduced ? { duration: duration.instant } : { duration: duration.standard, ease: [...ease.enter] }}>{hint}</motion.span>}
+            transition={reduced ? { duration: 0 } : { duration: duration.standard, ease: [...ease.enter] }}>{hint}</motion.span>}
         </AnimatePresence>
       </div>
       <div ref={inkRef} className={styles.ink}>
@@ -474,7 +477,7 @@ export function SignaturePad({ signer, hint = "Sign here", defaultColor = "black
         </svg>
       </div>
       {wiping && <motion.span className={styles.sweep} aria-hidden="true" initial={{ x: "0%", opacity: 0 }} animate={{ x: "100%", opacity: [0, 1, 1, 0] }}
-        transition={{ duration: .56, ease: [...ease.inOut], opacity: { duration: .56, times: [0, .12, .85, 1] } }} />}
+        transition={{ duration: duration.considered, ease: [...ease.inOut], opacity: { duration: duration.considered, times: [0, .12, .85, 1] } }} />}
     </div>
 
     <div className={styles.toolbar}>
@@ -486,31 +489,31 @@ export function SignaturePad({ signer, hint = "Sign here", defaultColor = "black
           render={option => <span className={styles.weight} style={{ width: WIDTHS[option].size + 2, height: WIDTHS[option].size + 2 }} />} name={option => WIDTHS[option].label} />
       </div>
       <div className={styles.group}>
-        <IconButton label="Undo" onClick={undo} disabled={!history.past.length || wiping}><Undo2 size={18} strokeWidth={1.75} aria-hidden="true" /></IconButton>
-        <IconButton label="Redo" onClick={redo} disabled={!history.future.length || wiping}><Redo2 size={18} strokeWidth={1.75} aria-hidden="true" /></IconButton>
+        <IconButton label="Undo" onClick={undo} disabled={!history.past.length || wiping}><Icon icon={Undo02Icon} size={18} /></IconButton>
+        <IconButton label="Redo" onClick={redo} disabled={!history.future.length || wiping}><Icon icon={Redo02Icon} size={18} /></IconButton>
         <IconButton label={replaying ? "Stop replay" : "Replay signature"} onClick={toggleReplay} disabled={empty || wiping} pressed={replaying}>
           <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={replaying ? "stop" : "play"} className={styles.swap} initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6 }} transition={t}>
-              {replaying ? <Square size={15} strokeWidth={1.75} aria-hidden="true" /> : <Play size={17} strokeWidth={1.75} aria-hidden="true" />}
+            <motion.span key={replaying ? "stop" : "play"} className={styles.swap} initial={{ opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .9 }} transition={t}>
+              {replaying ? <Icon icon={StopIcon} size={14} /> : <Icon icon={PlayIcon} size={16} />}
             </motion.span>
           </AnimatePresence>
         </IconButton>
-        <IconButton label="Clear signature" onClick={clear} disabled={empty || wiping}><Eraser size={18} strokeWidth={1.75} aria-hidden="true" /></IconButton>
+        <IconButton label="Clear signature" onClick={clear} disabled={empty || wiping}><Icon icon={Eraser01Icon} size={18} /></IconButton>
       </div>
     </div>
 
     <div className={styles.exports}>
       <span className={styles.exportLabel}>Save as</span>
-      {(["png", "svg"] as const).map(kind => <button key={kind} type="button" className={styles.export} onClick={() => save(kind)} disabled={empty}
+      {(["png", "svg"] as const).map(kind => <Button variant="secondary" size="sm" key={kind} type="button" className={styles.export} onClick={() => save(kind)} disabled={empty}
         aria-label={`Download ${kind.toUpperCase()}`}>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={saved === kind ? "done" : saved === "failed" ? "failed" : "idle"} className={styles.exportContent}
             initial={{ opacity: 0, y: reduced ? 0 : 4, filter: reduced ? "blur(0px)" : `blur(${blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: reduced ? 0 : -4, transition: { duration: duration.instant } }} transition={reduced ? { duration: duration.instant } : { duration: duration.fast, ease: [...ease.enter] }}>
-            {saved === kind ? <><Check size={15} strokeWidth={1.75} aria-hidden="true" />Saved</> : <><Download size={15} strokeWidth={1.75} aria-hidden="true" />{kind.toUpperCase()}</>}
+            exit={{ opacity: 0, y: reduced ? 0 : -4, transition: { duration: duration.instant } }} transition={reduced ? { duration: 0 } : { duration: duration.fast, ease: [...ease.enter] }}>
+            {saved === kind ? <><Icon icon={Tick02Icon} size={14} />Saved</> : <><Icon icon={Download01Icon} size={14} />{kind.toUpperCase()}</>}
           </motion.span>
         </AnimatePresence>
-      </button>)}
+      </Button>)}
     </div>
     <p id={`${uid}-keys`} className={styles.srOnly}>Press Control or Command Z to undo, add Shift to redo, and Delete to clear.</p>
     <p className={styles.srOnly} role="status" aria-live="polite">{status}</p>
@@ -518,7 +521,7 @@ export function SignaturePad({ signer, hint = "Sign here", defaultColor = "black
 }
 
 function IconButton({ label, onClick, disabled, pressed, children }: { label: string; onClick: () => void; disabled?: boolean; pressed?: boolean; children: ReactNode }) {
-  return <button type="button" className={styles.iconButton} aria-label={label} title={label} onClick={onClick} disabled={disabled} aria-pressed={pressed}>{children}</button>;
+  return <Button variant="ghost" size="sm" type="button" className={styles.iconButton} aria-label={label} title={label} onClick={onClick} disabled={disabled} aria-pressed={pressed}>{children}</Button>;
 }
 
 /** A compact radio group with a highlight that glides to the chosen option. Arrow keys move the choice. */

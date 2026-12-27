@@ -1,13 +1,15 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import type { AnimationPlaybackControls, TargetAndTransition, Transition, Variants } from "motion/react";
-import { Check, SmilePlus, X } from "lucide-react";
+import type { AnimationPlaybackControls, TargetAndTransition, Transition } from "motion/react";
+import { Tick02Icon, SmilePlusIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
 import type { LucideIcon } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens, pressScale } from "@/lib/motion-tokens";
 import styles from "./reactions.module.css";
 
 /**
@@ -71,59 +73,17 @@ function useFollowSize(content: RefObject<HTMLElement | null>, axis: "width" | "
   return size;
 }
 
-/** Digits roll in the direction the count moved: up and out when it grows, down when it shrinks. Only the digits that change move. */
-const digitMotion: Variants = {
-  enter: (direction: number) => ({ opacity: 0, y: `${direction * .55}em`, filter: blur(motionTokens.blur.subtle) }),
-  center: { opacity: 1, y: "0em", filter: blur(0) },
-  exit: (direction: number) => ({ opacity: 0, y: `${direction * -.55}em`, filter: blur(motionTokens.blur.subtle), transition: { duration: motionTokens.duration.fast, ease: standard } }),
-};
-const digitStill: Variants = { enter: { opacity: 1 }, center: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } } };
-const digitTransition = { y: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter }, filter: { duration: motionTokens.duration.fast, ease: enter } };
-
-function RollingCount({ value, reduced }: { value: number; reduced: boolean }) {
-  const [roll, setRoll] = useState({ value, direction: 1 });
-  if (roll.value !== value) setRoll({ value, direction: value > roll.value ? 1 : -1 });
-  const row = useRef<HTMLSpanElement>(null);
-  const text = String(value);
-  const width = useFollowSize(row, "width", text, reduced, motionTokens.spring.morph);
-  return <motion.span className={styles.count} style={{ width }} aria-hidden="true">
-    <span ref={row} className={styles.digits}>
-      <AnimatePresence mode="popLayout" initial={false} custom={roll.direction}>
-        {[...text].map((digit, index) => <motion.span key={`${text.length - index}:${digit}`} className={styles.digit} custom={roll.direction} variants={reduced ? digitStill : digitMotion}
-          initial="enter" animate="center" exit="exit" transition={reduced ? { duration: 0 } : digitTransition}>{digit}</motion.span>)}
-      </AnimatePresence>
-    </span>
-  </motion.span>;
-}
-
-/** An impulse rather than a keyframe: the icon starts at rest with velocity, overshoots, and settles. A quick second tap adds to the motion instead of restarting it. */
-const kick = { type: "spring", stiffness: 420, damping: 39 } as const;
-
-function KickIcon({ icon: Icon, pop, reduced }: { icon: LucideIcon; pop: number; reduced: boolean }) {
-  const scale = useMotionValue(1), rotate = useMotionValue(0);
-  const seen = useRef(0);
-  useEffect(() => {
-    if (pop <= seen.current) return;
-    seen.current = pop;
-    if (reduced) return;
-    animate(scale, 1, { ...kick, velocity: scale.getVelocity() + 11 });
-    animate(rotate, 0, { ...kick, velocity: rotate.getVelocity() - 420 });
-  }, [pop, reduced, rotate, scale]);
-  useEffect(() => () => { scale.stop(); rotate.stop(); }, [rotate, scale]);
-  return <motion.span className={styles.icon} style={{ scale, rotate }} aria-hidden="true"><Icon size={16} strokeWidth={1.75} /></motion.span>;
-}
-
 const rest: TargetAndTransition = { opacity: 1, scale: 1, y: 0, filter: blur(0) };
 const fadeIn: TargetAndTransition = { opacity: 0 };
-const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
-const pillIn: TargetAndTransition = { opacity: 0, scale: .5, filter: blur(motionTokens.blur.soft) };
-const pillOut: TargetAndTransition = { opacity: 0, scale: .6, filter: blur(motionTokens.blur.subtle), transition: { duration: motionTokens.duration.fast, ease: standard } };
+const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: 0 } };
+const pillIn: TargetAndTransition = { opacity: 0, scale: .97, filter: blur(motionTokens.blur.subtle) };
+const pillOut: TargetAndTransition = { opacity: 0, scale: .97, filter: blur(motionTokens.blur.subtle), transition: { duration: motionTokens.duration.fast, ease: standard } };
 const pillTransition = { layout: motionTokens.spring.morph, scale: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter }, filter: { duration: motionTokens.duration.fast, ease: enter } };
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: blur(motionTokens.blur.subtle) };
+const iconIn: TargetAndTransition = { opacity: 0, scale: .97, filter: blur(motionTokens.blur.subtle) };
 const iconOut: TargetAndTransition = { ...iconIn, transition: { duration: motionTokens.duration.fast, ease: standard } };
 const iconEnter = { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter }, filter: { duration: motionTokens.duration.fast, ease: enter } };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: blur(motionTokens.blur.soft) };
-const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: blur(motionTokens.blur.subtle), transition: { duration: motionTokens.duration.fast, ease: standard } };
+const textIn = fadeIn;
+const textOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
 
 /** The tray of every option. A shared highlight glides to the hovered or focused option, and a caption names it, so an icon never has to explain itself. */
 function Picker({ options, reacted, reduced, onPick }: { options: ReactionOption[]; reacted: Set<string>; reduced: boolean; onPick: (id: string) => void }) {
@@ -133,9 +93,11 @@ function Picker({ options, reacted, reduced, onPick }: { options: ReactionOption
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const x = useMotionValue(0);
   const placed = useRef(false);
+  /** Arrow keys land the highlight instantly; only the pointer glides it. */
+  const keyNav = useRef(false);
   useLayoutEffect(() => {
     const target = buttons.current[active]?.offsetLeft ?? 0;
-    if (!placed.current || reduced) { placed.current = true; x.jump(target); return; }
+    if (!placed.current || reduced || keyNav.current) { placed.current = true; x.jump(target); return; }
     // A new target retargets the running spring and keeps its velocity, so a fast sweep glides instead of stepping.
     animate(x, target, motionTokens.spring.morph);
   }, [active, reduced, x]);
@@ -147,6 +109,7 @@ function Picker({ options, reacted, reduced, onPick }: { options: ReactionOption
     const next = event.key in steps ? (focusIndex + steps[event.key]! + count) % count : event.key === "Home" ? 0 : event.key === "End" ? count - 1 : -1;
     if (next < 0) return;
     event.preventDefault();
+    keyNav.current = true;
     setHovered(null);
     setFocusIndex(next);
     buttons.current[next]?.focus();
@@ -159,18 +122,16 @@ function Picker({ options, reacted, reduced, onPick }: { options: ReactionOption
       <motion.span className={styles.highlight} style={{ x }} aria-hidden="true" />
       {options.map((item, index) => {
         const Icon = item.icon;
-        const lit = index === active;
-        return <motion.button key={item.id} ref={node => { buttons.current[index] = node; }} type="button" className={styles.option} aria-label={item.label} aria-pressed={reacted.has(item.id)} tabIndex={index === focusIndex ? 0 : -1}
-          onFocus={() => setFocusIndex(index)} onPointerMove={event => { if (event.pointerType === "mouse" && hovered !== index) setHovered(index); }} onClick={() => onPick(item.id)}
-          initial={reduced ? fadeIn : iconIn} animate={rest} transition={reduced ? { duration: motionTokens.duration.fast } : { ...iconEnter, delay: .04 + index * motionTokens.stagger.item, opacity: { ...iconEnter.opacity, delay: .04 + index * motionTokens.stagger.item }, filter: { ...iconEnter.filter, delay: .04 + index * motionTokens.stagger.item } }}>
-          <motion.span className={styles.optionIcon} animate={{ scale: lit && !reduced ? 1.14 : 1, y: lit && !reduced ? -1 : 0 }} transition={motionTokens.spring.snappy}><Icon size={20} strokeWidth={1.75} aria-hidden="true" /></motion.span>
-        </motion.button>;
+        return <button key={item.id} ref={node => { buttons.current[index] = node; }} type="button" className={styles.option} aria-label={item.label} aria-pressed={reacted.has(item.id)} tabIndex={index === focusIndex ? 0 : -1}
+          onFocus={() => setFocusIndex(index)} onPointerMove={event => { keyNav.current = false; if (event.pointerType === "mouse" && hovered !== index) setHovered(index); }} onClick={() => onPick(item.id)}>
+          <span className={styles.optionIcon}><Icon size={20} aria-hidden="true" /></span>
+        </button>;
       })}
     </div>
     <div className={styles.caption} aria-hidden="true">
       <AnimatePresence mode="popLayout" initial={false}>
-        {option && <motion.span key={`${option.id}:${chosen}`} className={styles.captionText} initial={reduced ? fadeIn : textIn} animate={rest} exit={reduced ? fadeOut : textOut} transition={{ duration: reduced ? motionTokens.duration.fast : motionTokens.duration.standard, ease: enter }}>
-          {chosen && <Check size={12} strokeWidth={2} />}{option.label}
+        {option && <motion.span key={`${option.id}:${chosen}`} className={styles.captionText} initial={reduced ? fadeIn : textIn} animate={rest} exit={reduced ? fadeOut : textOut} transition={{ duration: reduced ? 0 : motionTokens.duration.standard, ease: enter }}>
+          {chosen && <Glyph icon={Tick02Icon} size={14} />}{option.label}
         </motion.span>}
       </AnimatePresence>
     </div>
@@ -182,7 +143,6 @@ export function Reactions({ options, value, defaultValue = [], onValueChange, la
   const groupId = useId();
   const [own, setOwn] = useState(defaultValue);
   const list = value ?? own;
-  const [pops, setPops] = useState<Record<string, number>>({});
   const [announcement, setAnnouncement] = useState("");
   const [open, setOpen] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
@@ -217,65 +177,58 @@ export function Reactions({ options, value, defaultValue = [], onValueChange, la
         refocus.current = shown[index + 1]?.id ?? shown[index - 1]?.id ?? "add";
       }
     }
-    if (add) setPops(previous => ({ ...previous, [id]: (previous[id] ?? 0) + 1 }));
     if (value === undefined) setOwn(next);
     setAnnouncement(add ? `Added ${option.label}. ${count} ${count === 1 ? "reaction" : "reactions"}.` : count ? `Removed ${option.label}. ${count} ${count === 1 ? "reaction" : "reactions"}.` : `Removed ${option.label}.`);
     onValueChange?.(next, { id, reacted: add });
   }
 
-  function pick(id: string) {
-    setOpen(false);
-    trigger.current?.focus();
-    toggle(id);
-  }
-
   return <motion.div className={[styles.root, className].filter(Boolean).join(" ")} style={{ height }}>
     <div ref={bar} className={styles.bar} role="group" aria-label={label}>
       <LayoutGroup id={groupId}>
+        <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+          {/* The add button anchors the picker, so it answers a press with colour and never scales. */}
+          <PopoverPrimitive.Trigger asChild>
+            <Button variant="ghost" size="sm" ref={trigger} type="button" className={styles.add} aria-label="Add reaction">
+              <span className={styles.addIcon} aria-hidden="true">
+                <AnimatePresence initial={false}>
+                  <motion.span key={open ? "close" : "add"} className={styles.addGlyph} initial={reduced ? fadeIn : iconIn} animate={rest} exit={reduced ? fadeOut : iconOut} transition={reduced ? { duration: 0 } : iconEnter}>
+                    {open ? <Glyph icon={Cancel01Icon} /> : <Glyph icon={SmilePlusIcon} />}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              {!open && <span className={styles.tip} aria-hidden="true">Add reaction</span>}
+            </Button>
+          </PopoverPrimitive.Trigger>
+          <AnimatePresence>
+            {open && <PopoverPrimitive.Portal forceMount>
+              {/* Focus returns by hand: at once after Escape, and not at all when people click away. */}
+              <PopoverPrimitive.Content forceMount asChild side="top" align="center" sideOffset={8} collisionPadding={12} aria-label="Add a reaction"
+                onEscapeKeyDown={() => trigger.current?.focus()} onCloseAutoFocus={event => event.preventDefault()}>
+                <motion.div className={styles.picker} initial={reduced ? fadeIn : { opacity: 0, scale: .97, filter: blur(motionTokens.blur.subtle) }} animate={rest}
+                  exit={reduced ? fadeOut : { opacity: 0, scale: .97, filter: blur(motionTokens.blur.subtle), transition: { duration: motionTokens.duration.fast, ease: standard } }}
+                  transition={reduced ? { duration: 0 } : { scale: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: standard }, filter: { duration: motionTokens.duration.fast, ease: enter } }}>
+                  {/* An invisible arrow lets Radix place the transform origin on the trigger's centre, so the tray grows out of the button even when it shifts to stay on screen. */}
+                  <PopoverPrimitive.Arrow width={0} height={0} className={styles.arrow} />
+                  <Picker options={options} reacted={reacted} reduced={reduced} onPick={toggle} />
+                </motion.div>
+              </PopoverPrimitive.Content>
+            </PopoverPrimitive.Portal>}
+          </AnimatePresence>
+        </PopoverPrimitive.Root>
         <AnimatePresence mode="popLayout" initial={false}>
           {shown.map(reaction => {
             const option = byId.get(reaction.id)!;
             const noun = reaction.count === 1 ? "reaction" : "reactions";
             return <motion.button key={reaction.id} layout="position" type="button" className={styles.pill} data-reaction={reaction.id} aria-pressed={reaction.reacted}
               aria-label={`${option.label}, ${reaction.count} ${noun}${reaction.reacted ? ", including yours" : ""}`} onClick={() => toggle(reaction.id)}
-              initial={reduced ? fadeIn : pillIn} animate={rest} exit={reduced ? fadeOut : pillOut} whileTap={{ scale: reduced ? 1 : .97 }}
-              transition={reduced ? { duration: motionTokens.duration.fast, layout: { duration: 0 } } : pillTransition}>
-              <KickIcon icon={option.icon} pop={pops[reaction.id] ?? 0} reduced={reduced} />
-              <RollingCount value={reaction.count} reduced={reduced} />
+              initial={reduced ? fadeIn : pillIn} animate={rest} exit={reduced ? fadeOut : pillOut} whileTap={{ scale: reduced ? 1 : pressScale(.97) }}
+              transition={reduced ? { duration: 0, layout: { duration: 0 } } : pillTransition}>
+              <span className={styles.icon} aria-hidden="true"><option.icon size={16} /></span>
+              <span className={styles.count} aria-hidden="true">{reaction.count}</span>
               <span className={styles.tip} aria-hidden="true">{option.label}</span>
             </motion.button>;
           })}
         </AnimatePresence>
-        <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
-          {/* The add button anchors the picker, so it answers a press with colour and never scales. */}
-          <PopoverPrimitive.Trigger asChild>
-            <motion.button ref={trigger} layout="position" transition={reduced ? { layout: { duration: 0 } } : { layout: motionTokens.spring.morph }} type="button" className={styles.add} aria-label="Add reaction">
-              <span className={styles.addIcon} aria-hidden="true">
-                <AnimatePresence initial={false}>
-                  <motion.span key={open ? "close" : "add"} className={styles.addGlyph} initial={reduced ? fadeIn : iconIn} animate={rest} exit={reduced ? fadeOut : iconOut} transition={reduced ? { duration: motionTokens.duration.fast } : iconEnter}>
-                    {open ? <X size={16} strokeWidth={1.75} /> : <SmilePlus size={16} strokeWidth={1.75} />}
-                  </motion.span>
-                </AnimatePresence>
-              </span>
-              {!open && <span className={styles.tip} aria-hidden="true">Add reaction</span>}
-            </motion.button>
-          </PopoverPrimitive.Trigger>
-          <AnimatePresence>
-            {open && <PopoverPrimitive.Portal forceMount>
-              {/* Focus returns by hand: at once after a pick or Escape, and not at all when people click away. */}
-              <PopoverPrimitive.Content forceMount asChild side="top" align="center" sideOffset={8} collisionPadding={12} aria-label="Add a reaction"
-                onEscapeKeyDown={() => trigger.current?.focus()} onCloseAutoFocus={event => event.preventDefault()}>
-                <motion.div className={styles.picker} initial={reduced ? fadeIn : { opacity: 0, scale: .5, filter: blur(motionTokens.blur.soft) }} animate={rest}
-                  exit={reduced ? fadeOut : { opacity: 0, scale: .9, filter: blur(motionTokens.blur.subtle), transition: { duration: motionTokens.duration.fast, ease: standard } }}
-                  transition={reduced ? { duration: motionTokens.duration.fast } : { scale: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: standard }, filter: { duration: motionTokens.duration.fast, ease: enter } }}>
-                  {/* An invisible arrow lets Radix place the transform origin on the trigger's centre, so the tray grows out of the button even when it shifts to stay on screen. */}
-                  <PopoverPrimitive.Arrow width={0} height={0} className={styles.arrow} />
-                  <Picker options={options} reacted={reacted} reduced={reduced} onPick={pick} />
-                </motion.div>
-              </PopoverPrimitive.Content>
-            </PopoverPrimitive.Portal>}
-          </AnimatePresence>
-        </PopoverPrimitive.Root>
       </LayoutGroup>
     </div>
     <span className={styles.srOnly} role="status">{announcement}</span>

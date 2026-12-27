@@ -1,11 +1,14 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 import type { HTMLMotionProps, MotionProps, TargetAndTransition, Transition } from "motion/react";
-import { CircleCheck, CircleX, Info, TriangleAlert, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Tick02Icon as CircleCheck, Cancel01Icon as CircleX, InformationCircleIcon as Info, Alert02Icon as TriangleAlert, Cancel01Icon as X } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./toast-stack.module.css";
 
 export type ToastType = "success" | "info" | "warning" | "error" | "loading";
@@ -84,11 +87,11 @@ const standard = [...motionTokens.ease.standard] as [number, number, number, num
 const enterEase = [...motionTokens.ease.enter] as [number, number, number, number];
 const fade: Transition = { duration: motionTokens.duration.fast, ease: standard };
 const enterFade: Transition = { duration: motionTokens.duration.standard, ease: enterEase };
-const reducedFade: Transition = { duration: motionTokens.duration.fast, ease: standard };
+const reducedFade: Transition = { duration: 0 };
 const exitFast: Transition = { duration: motionTokens.duration.fast, ease: standard };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
-const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` };
+const textIn: TargetAndTransition = { opacity: 0 };
+const textOut: TargetAndTransition = { opacity: 0, transition: exitFast };
+const iconIn: TargetAndTransition = { opacity: 0, scale: .85, filter: `blur(${motionTokens.blur.subtle}px)` };
 const shown: TargetAndTransition = { opacity: 1, y: "0em", scale: 1, filter: "blur(0px)" };
 const fadeOnly: MotionProps = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: reducedFade }, transition: reducedFade };
 const textSwap: MotionProps = { initial: textIn, animate: shown, exit: textOut, transition: { duration: motionTokens.duration.standard, ease: enterEase } };
@@ -332,7 +335,7 @@ function ToastItem({ toast, target, expanded, front, hidden, paused, reduce, sto
     const offset = x.get();
     if (!cancelled && offset > 0 && velocity > -200 && offset + project(velocity) > width * .4) {
       swiped.current = true;
-      if (!reduce) animate(x, width + 40, { type: "spring", visualDuration: .32, bounce: 0, velocity: Math.max(velocity, 0) });
+      if (!reduce) animate(x, width + 40, { ...motionTokens.spring.smooth, velocity: Math.max(velocity, 0) });
       store.dismiss(id);
       return;
     }
@@ -369,7 +372,7 @@ function ToastItem({ toast, target, expanded, front, hidden, paused, reduce, sto
         {/* A new type morphs its icon in place: the old glyph shrinks into a blur while the new one grows out of it. */}
         <span className={styles.icon} data-type={toast.type} aria-hidden="true">
           <AnimatePresence mode="popLayout" initial={false}>
-            <Swap key={toast.type} className={styles.glyph} {...(reduce ? fadeOnly : iconSwap)}>{Icon ? <Icon width={18} height={18} strokeWidth={1.75} /> : <span className={styles.spinner} />}</Swap>
+            <Swap key={toast.type} className={styles.glyph} {...(reduce ? fadeOnly : iconSwap)}>{Icon ? <Glyph icon={Icon} size={18} /> : <span className={styles.spinner} />}</Swap>
           </AnimatePresence>
         </span>
         <div className={styles.copy}>
@@ -380,12 +383,12 @@ function ToastItem({ toast, target, expanded, front, hidden, paused, reduce, sto
         {/* The action folds its width away when an update removes it, so the copy widens instead of snapping. */}
         <AnimatePresence initial={false}>
           {toast.action ? <motion.div key="action" ref={actionRef} className={styles.actionSlot} initial={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }} transition={reduce ? reducedFade : { width: motionTokens.spring.smooth, opacity: fade }} onAnimationStart={() => markMoving(true)} onAnimationComplete={() => markMoving(false)}>
-            <button type="button" className={styles.action} onClick={runAction}>{toast.action.label}</button>
+            <Button type="button" variant="secondary" size="sm" onClick={runAction}>{toast.action.label}</Button>
           </motion.div> : null}
         </AnimatePresence>
-        <button ref={closeRef} type="button" className={styles.close} aria-label="Dismiss notification" onClick={() => store.dismiss(id)}>
-          <X width={16} height={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        <Button iconOnly variant="ghost" size="sm" ref={closeRef} type="button" className={styles.close} aria-label="Dismiss notification" onClick={() => store.dismiss(id)}>
+          <Glyph icon={X} />
+        </Button>
       </motion.div>
     </motion.div>
   </motion.li>;

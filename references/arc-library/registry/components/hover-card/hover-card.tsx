@@ -4,7 +4,8 @@ import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, use
 import type { FocusEvent, HTMLAttributes, PointerEvent, ReactElement, ReactNode } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
+import { v2Avatar } from "@/registry/lib/v2-avatars";
 import styles from "./hover-card.module.css";
 
 const OPEN_DELAY = 500;
@@ -81,12 +82,12 @@ const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface({ inst
     const unsubscribe = progress.on("change", apply);
     apply(progress.get());
     const controls = isPresent
-      ? animate(progress, 1, still ? { duration: .14, ease: enter } : motionTokens.spring.smooth)
-      : animate(progress, 0, { duration: .12, ease: standard });
+      ? animate(progress, 1, still ? { duration: reduced ? 0 : motionTokens.duration.fast, ease: enter } : motionTokens.spring.snappy)
+      : animate(progress, 0, { duration: motionTokens.duration.instant, ease: standard });
     // The fade leads the grow on the way in and runs alongside it on the way out; it starts from the current opacity either way.
     const fade = isPresent
-      ? animate(opacity, 1, { duration: reduced ? .15 : still ? .09 : .16, ease: enter })
-      : animate(opacity, 0, { duration: reduced ? .1 : .12, ease: standard });
+      ? animate(opacity, 1, { duration: reduced ? 0 : motionTokens.duration.fast, ease: enter })
+      : animate(opacity, 0, { duration: reduced ? 0 : motionTokens.duration.exit, ease: standard });
     if (!isPresent) fade.then(() => { if (!cancelled) safeToRemove?.(); });
     return () => { cancelled = true; unsubscribe(); controls.stop(); fade.stop(); };
   }, [isPresent, still, reduced, progress, x, y, scale, opacity, safeToRemove]);
@@ -164,12 +165,12 @@ export function HoverCard({ children, content, side = "bottom", align = "start",
 
 export interface HoverCardStat { label: string; value: string | number }
 
-/** A person preview for `HoverCard`: portrait, name, role, a short bio, a couple of numbers, and a quiet footer line. Its rows settle in with a tiny stagger. */
+/** A person preview for `HoverCard`: portrait, name, role, a short bio, a couple of numbers, and a quiet footer line. */
 export interface HoverCardProfileProps {
   name: string;
   /** Role and team, such as "Product designer, Payments". */
   role?: string;
-  /** A portrait URL, or your own image element such as next/image. Initials show when it is missing. */
+  /** A portrait URL, or your own image element such as next/image. A sphere seeded by name appears when it is missing. */
   avatar?: string | ReactNode;
   bio?: string;
   stats?: HoverCardStat[];
@@ -186,19 +187,16 @@ function Portrait({ src }: { src: string }) {
 }
 
 export function HoverCardProfile({ name, role, avatar, bio, stats = [], meta }: HoverCardProfileProps) {
-  const reduced = useReducedMotion() ?? false;
-  const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("");
-  const settle = (order: number) => reduced ? {} : { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, transition: { duration: motionTokens.duration.standard, ease: enter, delay: .04 + order * motionTokens.stagger.item } };
   return <div className={styles.profile}>
-    <motion.div className={styles.head} {...settle(0)}>
-      <span className={styles.avatar} aria-hidden="true">{typeof avatar === "string" ? <Portrait src={avatar} /> : avatar ?? <span className={styles.initials}>{initials}</span>}</span>
+    <div className={styles.head}>
+      <span className={styles.avatar} aria-hidden="true">{typeof avatar === "string" ? <Portrait src={avatar} /> : avatar ?? <Portrait src={v2Avatar(name)} />}</span>
       <span className={styles.identity}><span className={styles.name}>{name}</span>{role && <span className={styles.role}>{role}</span>}</span>
-    </motion.div>
-    {bio && <motion.p className={styles.bio} {...settle(1)}>{bio}</motion.p>}
-    {stats.length > 0 && <motion.dl className={styles.stats} {...settle(2)}>
+    </div>
+    {bio && <p className={styles.bio}>{bio}</p>}
+    {stats.length > 0 && <dl className={styles.stats}>
       {stats.map(stat => <div key={stat.label} className={styles.stat}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}
-    </motion.dl>}
-    {meta && <motion.div className={styles.meta} {...settle(3)}>{meta}</motion.div>}
+    </dl>}
+    {meta && <div className={styles.meta}>{meta}</div>}
   </div>;
 }
 

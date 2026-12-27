@@ -28,6 +28,8 @@ npx shadcn@latest add @magicui/animated-list
 
 <Steps>
 
+<InstallDependencies />
+
 <Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="animated-list" />
@@ -58,7 +60,8 @@ import { AnimatedList } from "@/components/ui/animated-list"
 
 ### Animated List
 
-| Prop        | Type     | Default | Description                       |
-| ----------- | -------- | ------- | --------------------------------- |
-| `className` | `string` | `-`     | The class name for the component  |
-| `delay`     | `number` | `1000`  | The delay between each item in ms |
+<PropsTable name="animated-list.AnimatedList" />
+
+### AnimatedListItem
+
+<PropsTable name="animated-list.AnimatedListItem" />

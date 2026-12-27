@@ -4,8 +4,10 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls, MotionValue, TargetAndTransition } from "motion/react";
-import { Trash2 } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
+import { Button } from "@/registry/components/button/button";
 import styles from "./hold-to-confirm.module.css";
 
 /**
@@ -34,19 +36,19 @@ export interface HoldToConfirmProps extends Omit<ButtonHTMLAttributes<HTMLButton
 const enter = [...motionTokens.ease.enter] as [number, number, number, number];
 const standard = [...motionTokens.ease.standard] as [number, number, number, number];
 const rest: TargetAndTransition = { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
-const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: standard } };
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` };
+const textIn: TargetAndTransition = { opacity: 0 };
+const textOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.fast, ease: standard } };
+const iconIn: TargetAndTransition = { opacity: 0, scale: .85, filter: `blur(${motionTokens.blur.subtle}px)` };
 const iconOut: TargetAndTransition = { ...iconIn, transition: { duration: motionTokens.duration.fast, ease: standard } };
 const fadeIn: TargetAndTransition = { opacity: 0 };
-const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
+const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: 0 } };
 /** Scale rides the spring; opacity and blur tween so the blur never overshoots below zero. */
 const iconEnter = { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter }, filter: { duration: motionTokens.duration.fast, ease: enter } };
 
 /** The tick draws itself from its short stroke, the way a hand would write it. */
 function DrawnCheck({ reduced }: { reduced: boolean }) {
   return <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <motion.path d="M4 12.5l5 5L20 6.5" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: .32, ease: enter, delay: .08 }, opacity: { duration: .05, delay: .08 } }} />
+    <motion.path d="M4 12.5l5 5L20 6.5" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: motionTokens.duration.considered, ease: enter }, opacity: { duration: motionTokens.duration.instant / 2 } }} />
   </svg>;
 }
 
@@ -57,7 +59,7 @@ function Face({ icon, text, done, width, reduced, measure }: FaceProps) {
   return <span className={styles.face}>
     <span className={styles.iconSlot}>
       <AnimatePresence initial={false}>
-        <motion.span key={done ? "done" : "idle"} className={styles.iconPhase} initial={reduced ? fadeIn : iconIn} animate={rest} exit={reduced ? fadeOut : iconOut} transition={reduced ? { duration: motionTokens.duration.fast } : iconEnter}>
+        <motion.span key={done ? "done" : "idle"} className={styles.iconPhase} initial={reduced ? fadeIn : iconIn} animate={rest} exit={reduced ? fadeOut : iconOut} transition={reduced ? { duration: 0 } : iconEnter}>
           {done ? <DrawnCheck reduced={reduced} /> : icon}
         </motion.span>
       </AnimatePresence>
@@ -65,7 +67,7 @@ function Face({ icon, text, done, width, reduced, measure }: FaceProps) {
     <motion.span className={styles.labelFrame} style={{ width }}>
       {measure && <span ref={measure} className={styles.measure}>{text}</span>}
       <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={text} className={styles.label} initial={reduced ? fadeIn : textIn} animate={rest} exit={reduced ? fadeOut : textOut} transition={{ duration: reduced ? motionTokens.duration.fast : motionTokens.duration.standard, ease: enter }}>{text}</motion.span>
+        <motion.span key={text} className={styles.label} initial={reduced ? fadeIn : textIn} animate={rest} exit={reduced ? fadeOut : textOut} transition={{ duration: reduced ? 0 : motionTokens.duration.standard, ease: enter }}>{text}</motion.span>
       </AnimatePresence>
     </motion.span>
   </span>;
@@ -95,7 +97,7 @@ function useLabelWidth(reduced: boolean) {
   return [width, setNode] as const;
 }
 
-export function HoldToConfirm({ label, confirmedLabel = "Done", onConfirm, duration = 1200, icon = <Trash2 strokeWidth={1.75} />, tone = "accent", confirmed, onHoldChange, className, disabled, ...props }: HoldToConfirmProps) {
+export function HoldToConfirm({ label, confirmedLabel = "Done", onConfirm, duration = 1200, icon = <Icon icon={Delete02Icon} size={16} />, tone = "accent", confirmed, onHoldChange, className, disabled, ...props }: HoldToConfirmProps) {
   const reduced = useReducedMotion() ?? false;
   const hintId = useId();
   const [ownDone, setOwnDone] = useState(false);
@@ -151,6 +153,7 @@ export function HoldToConfirm({ label, confirmedLabel = "Done", onConfirm, durat
     onHoldChange?.(true);
     pressTo(true);
     fill.current?.stop();
+    // motion: the fill runs for the hold duration, which is product logic.
     fill.current = animate(progress, 1, { duration: (1 - progress.get()) * duration / 1000, ease: "linear", onComplete: complete });
   }
 
@@ -169,7 +172,7 @@ export function HoldToConfirm({ label, confirmedLabel = "Done", onConfirm, durat
   useEffect(() => () => { fill.current?.stop(); press.current?.stop(); }, []);
 
   function onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || !event.pointerType) return;
     pointerType.current = event.pointerType;
     event.currentTarget.setPointerCapture(event.pointerId);
     begin("pointer");
@@ -192,15 +195,17 @@ export function HoldToConfirm({ label, confirmedLabel = "Done", onConfirm, durat
   }
 
   return <>
-    <motion.button {...props} ref={button} type="button" className={[styles.button, className].filter(Boolean).join(" ")} data-tone={tone} data-state={done ? "done" : holding ? "holding" : "idle"}
-      disabled={disabled} aria-disabled={done || undefined} aria-label={text} aria-describedby={done ? undefined : hintId} style={{ scale }}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
-      onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={release} onContextMenu={event => event.preventDefault()}>
-      <Face icon={icon} text={text} done={done} width={width} reduced={reduced} measure={measure} />
-      <motion.span className={styles.fill} style={{ clipPath }} aria-hidden="true">
-        <Face icon={icon} text={text} done={done} width={width} reduced={reduced} />
-      </motion.span>
-    </motion.button>
+    <motion.span className={styles.press} style={{ scale }}>
+      <Button variant="secondary" {...props} ref={button} type="button" className={[styles.button, className].filter(Boolean).join(" ")} data-tone={tone} data-state={done ? "done" : holding ? "holding" : "idle"}
+        disabled={disabled} aria-disabled={done || undefined} aria-label={text} aria-describedby={done ? undefined : hintId}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
+        onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={release} onContextMenu={event => event.preventDefault()}>
+        <Face icon={icon} text={text} done={done} width={width} reduced={reduced} measure={measure} />
+        <motion.span className={styles.fill} style={{ clipPath }} aria-hidden="true">
+          <Face icon={icon} text={text} done={done} width={width} reduced={reduced} />
+        </motion.span>
+      </Button>
+    </motion.span>
     <span id={hintId} className={styles.srOnly}>{`Press and hold for ${seconds} seconds to confirm. With a keyboard, hold Space or Enter.`}</span>
     <span className={styles.srOnly} role="status">{done ? confirmedLabel : ""}</span>
   </>;

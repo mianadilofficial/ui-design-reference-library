@@ -31,8 +31,6 @@
 
 /* Each digit is a clipped wheel whose window feathers out, so a turning digit fades at the edge instead of being cut. */
 .wheel { --feather: .16em; position: relative; display: inline-block; overflow: hidden; margin-block: calc(var(--feather) * -1); padding-block: var(--feather); mask-image: linear-gradient(to bottom, transparent, #000 calc(var(--feather) * 1.5), #000 calc(100% - var(--feather) * 1.5), transparent); }
-.sizer { visibility: hidden; }
-.glyph { position: absolute; inset: var(--feather) 0; text-align: center; }
 
 /* Finished: the digits give way to the label and a live mark. */
 .done { display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; }

@@ -15,6 +15,8 @@ Important notes for agents:
 - [Introduction](https://www.reactbits.dev/get-started/introduction): What React Bits is, its five categories, the four flavours (JS or TS, CSS or Tailwind), AI features, free tools and the license.
 - [Installation](https://www.reactbits.dev/get-started/installation): Manual copy and CLI commands (jsrepo, shadcn).
 - [MCP Setup](https://www.reactbits.dev/get-started/mcp): Set up a MCP server to help you with development.
+- [React Bits Skill](https://reactbits.dev/get-started/skill): Install the official skill for choosing, composing and optimizing free React Bits components.
+- [SKILL.md](https://reactbits.dev/skills/react-bits/SKILL.md): Read the complete skill as Markdown.
 - [Pro catalogue](https://www.reactbits.dev/pro): On-domain previews of React Bits Pro: components, blocks, app UI, templates, agent kit.
 
 ## Official ports
@@ -55,6 +57,7 @@ Notes:
 - [Glitch Text](https://www.reactbits.dev/text-animations/glitch-text): RGB split and distortion glitch effect with jitter effects. CLI: `GlitchText`.
 - [Gradient Text](https://www.reactbits.dev/text-animations/gradient-text): Living gradients inside your text: a sliding sweep, a drifting mesh or a swinging conic fan. CLI: `GradientText`.
 - [Masked Heading](https://www.reactbits.dev/text-animations/masked-heading): A headline with a drifting colour mesh or image showing through, revealed word by word. CLI: `MaskedHeading`.
+- [Neon Text](https://www.reactbits.dev/text-animations/neon-text): Any text as a realistic neon sign, with glowing glass tubes, flicker and an optional acrylic backing. CLI: `NeonText`.
 - [Particle Text](https://www.reactbits.dev/text-animations/particle-text): Text assembles from drifting particles that scatter and reform on demand. CLI: `ParticleText`.
 - [Rotating Text](https://www.reactbits.dev/text-animations/rotating-text): Cycles through multiple phrases with 3D rotate / flip transitions. CLI: `RotatingText`.
 - [Scrambled Text](https://www.reactbits.dev/text-animations/scrambled-text): Detects cursor position and applies a distortion effect to text. CLI: `ScrambledText`.
@@ -144,7 +147,7 @@ Notes:
 - [Flying Posters](https://www.reactbits.dev/components/flying-posters): 3D posters that twist and flip as you scroll or drag through an endless column. CLI: `FlyingPosters`.
 - [Folder](https://www.reactbits.dev/components/folder): Folder that drops its flap open or swings open like a book, with pages you can pick. CLI: `Folder`.
 - [Glass Icons](https://www.reactbits.dev/components/glass-icons): Liquid glass icons that bend the color behind them, for app grids, docks and social links. CLI: `GlassIcons`.
-- [Glass Surface](https://www.reactbits.dev/components/glass-surface): Apple-style liquid glass that bends what is behind it, in a rounded panel or any logo shape. CLI: `GlassSurface`.
+- [Glass Surface](https://www.reactbits.dev/components/glass-surface): Apple-style liquid glass that bends, blurs and lights up whatever is behind it, in any browser and any shape. CLI: `GlassSurface`.
 - [Gooey Nav](https://www.reactbits.dev/components/gooey-nav): A navigation bar whose active pill breaks into goo that flows over to the item you pick. CLI: `GooeyNav`.
 - [Holo Card](https://www.reactbits.dev/components/holo-card): Collectible trading card with a real holographic foil and glitter that sparkles as it tilts. CLI: `HoloCard`.
 - [Infinite Menu](https://www.reactbits.dev/components/infinite-menu): A draggable sphere of image tiles that snaps the nearest one forward and shows its title. CLI: `InfiniteMenu`.

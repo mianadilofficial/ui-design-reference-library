@@ -1,11 +1,12 @@
 "use client";
+import Button from "@/registry/components/button/button";
 
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
 import type { FocusEvent, InputHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { Transition } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./scrub-input.module.css";
 
 export type ScrubInputSource = "scrub" | "type" | "key" | "reset";
@@ -69,7 +70,7 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1, restDelta: .01, restSpeed: .5 };
 };
-const settle = physical(.34, 0), shake = physical(.3, 0);
+const settle = physical(spring.smooth.visualDuration, 0);
 
 const decimalsOf = (value: number) => {
   const text = String(value);
@@ -205,17 +206,10 @@ export const ScrubInput = forwardRef<HTMLInputElement, ScrubInputProps>(function
     return Math.min(max, Math.max(min, rounded));
   };
 
-  /** A velocity kick on the strain: the field leans toward the push and springs home. */
-  function bump(direction: number, kind: Transition = settle) {
-    if (reduced) return;
-    animate(strain, 0, { ...kind, velocity: direction * 260 } as Transition);
-  }
-
   function flagInvalid() {
     setInvalid(true);
     window.clearTimeout(invalidTimer.current);
     invalidTimer.current = window.setTimeout(() => setInvalid(false), 900);
-    bump(-1, shake);
   }
 
   function commitDraft(text: string | null = draft) {
@@ -231,7 +225,6 @@ export const ScrubInput = forwardRef<HTMLInputElement, ScrubInputProps>(function
       onUnitChange?.(nextUnit);
     }
     const next = constrain(parsed.value);
-    if (!canWrap && (parsed.value > max || parsed.value < min)) bump(parsed.value > max ? 1 : -1);
     emit(next, "type", true, nextUnit);
     return true;
   }
@@ -239,7 +232,7 @@ export const ScrubInput = forwardRef<HTMLInputElement, ScrubInputProps>(function
   function stepBy(direction: 1 | -1, event: { shiftKey: boolean; altKey: boolean }) {
     const amount = event.shiftKey ? coarse : event.altKey ? fine : step;
     const base = latest.current.current;
-    if (!canWrap && ((direction > 0 && base >= max) || (direction < 0 && base <= min))) { bump(direction); return; }
+    if (!canWrap && ((direction > 0 && base >= max) || (direction < 0 && base <= min))) return;
     // Coarse steps land on the coarse grid, so 13 with Shift goes to 20, not 23.
     const snapped = event.shiftKey ? (direction > 0 ? Math.floor(base / amount + 1e-9) + 1 : Math.ceil(base / amount - 1e-9) - 1) * amount : base + direction * amount;
     emit(constrain(snapped), "key", true);
@@ -431,14 +424,9 @@ export const ScrubInput = forwardRef<HTMLInputElement, ScrubInputProps>(function
         onKeyDown={onInputKeyDown}
       />
       {unit && (unitList.length > 1
-        ? <button type="button" className={styles.unit} data-cycle="" disabled={disabled} onClick={cycleUnit} aria-label={`Unit: ${unit}. Change unit`}>
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span key={unit} className={styles.unitText}
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(2px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(2px)", transition: { duration: duration.instant } }}
-                transition={reduced ? { duration: duration.instant } : spring.snappy}>{unit}</motion.span>
-            </AnimatePresence>
-          </button>
+        ? <Button variant="ghost" size="sm" type="button" className={styles.unit} data-cycle="" disabled={disabled} onClick={cycleUnit} aria-label={`Unit: ${unit}. Change unit`}>
+            {unit}
+          </Button>
         : <span className={styles.unit} aria-hidden="true">{unit}</span>)}
     </motion.div>
     <AnimatePresence>

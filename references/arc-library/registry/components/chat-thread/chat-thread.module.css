@@ -118,7 +118,7 @@
   transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
 }
 .emoji:focus-visible { background: var(--surface-muted); }
-.emoji:active { transform: scale(.9); }
+.emoji:active { transform: scale(var(--press-scale, .96)); }
 @media (hover: hover) and (pointer: fine) { .emoji:hover { background: var(--surface-muted); transform: scale(1.12); } }
 
 .reactionClip { overflow: hidden; margin: -2px -4px; padding: 2px 4px 2px 8px; }
@@ -132,10 +132,10 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
 }
-.reaction > span:first-child { font-size: 14px; }
+.reaction > span:first-child { font-size: var(--text-sm); }
 .reaction[aria-pressed="true"] { border-color: color-mix(in oklab, var(--accent) 28%, transparent); background: color-mix(in oklab, var(--accent) 8%, var(--surface)); color: var(--foreground); }
 @media (hover: hover) and (pointer: fine) { .reaction:hover { border-color: var(--border-strong); } }
-.reaction:active { transform: scale(.95); }
+.reaction:active { transform: scale(var(--press-scale-icon, .95)); }
 .countRoll { display: inline-grid; overflow: hidden; font-variant-numeric: tabular-nums; }
 .countRoll > span { grid-area: 1 / 1; }
 
@@ -159,7 +159,7 @@
 
 .typing { display: grid; height: 36px; box-sizing: border-box; place-items: center; padding: 0 14px; }
 .dots { display: inline-flex; gap: 4px; }
-.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); animation: breathe 1.2s var(--ease-in-out) infinite; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); animation: breathe 1.2s var(--ease-in-out) infinite; } /* motion: typing indicator loop */
 .dots i:nth-child(2) { animation-delay: .16s; }
 .dots i:nth-child(3) { animation-delay: .32s; }
 @keyframes breathe {
@@ -168,16 +168,8 @@
 }
 @media (prefers-reduced-motion: reduce) { .dots i { animation: none; opacity: .6; } }
 
-.pill {
-  position: absolute; z-index: 6; bottom: 12px; left: 50%; translate: -50% 0;
-  display: inline-flex; height: 32px; align-items: center; gap: 6px; padding: 0 14px 0 11px;
-  border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-floating); color: var(--foreground); cursor: pointer;
-  font: inherit; font-size: var(--text-xs); font-weight: 500; white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-}
-.pill > span { display: inline-flex; gap: .3em; }
-.pill > .pillIcon { display: inline-grid; place-items: center; }
-.pill:active { scale: .97; }
+.pill { position: absolute; z-index: 6; bottom: 12px; left: 50%; translate: -50% 0; }
+.pill button { border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); }
 
 /* Composer. */
 .composer { display: grid; padding: 10px 12px 12px; border-top: 1px solid var(--border-subtle); transition: background-color var(--duration-fast) var(--ease-standard); }
@@ -202,7 +194,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
 }
-.attach:active { transform: scale(.94); }
+.attach:active { transform: scale(var(--press-scale-icon, .94)); }
 @media (hover: hover) and (pointer: fine) { .attach:hover { background: var(--surface-muted); color: var(--foreground); } }
 
 /* The field and the send button share one rounded box; the button rides the bottom edge as the text grows. */
@@ -217,7 +209,7 @@
 .mirror,
 .textarea {
   box-sizing: border-box; width: 100%; margin: 0; padding: 9px 6px 9px 16px; border: 0;
-  font: inherit; font-size: var(--text-base); letter-spacing: var(--tracking-body); line-height: 22px;
+  font: inherit; font-size: max(var(--text-base), var(--text-field-floor, 0px)); letter-spacing: var(--tracking-body); line-height: 22px;
   overflow-wrap: break-word; white-space: pre-wrap; word-break: break-word;
 }
 .mirror { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
@@ -231,7 +223,7 @@
   transition: background-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
 }
 .send[data-ready] { background: var(--accent); color: var(--accent-foreground); cursor: pointer; }
-.send[data-ready]:active { transform: scale(.92); }
+.send[data-ready]:active { transform: scale(var(--press-scale, .96)); }
 .sendIcon { display: grid; grid-area: 1 / 1; place-items: center; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -240,3 +232,123 @@
   .content { padding-inline: 12px; }
   .stack { max-width: 84%; }
 }
+
+/* v2: denser thread. 16px bubbles with 4px joins, 6/12px bubble padding, 2px steps inside a run and 12px between authors,
+   24px reactions and react button, a 36px composer with a 28px send. Quiet weights, token timing, no hover pop. */
+:root .content { padding: 8px 16px 12px; }
+:root .day { gap: 8px; padding: 16px 4px 4px; font-weight: 400; }
+:root .day:first-child { padding-top: 4px; }
+:root .row[data-first] { margin-top: 12px; }
+:root .day + .row { margin-top: 8px; }
+:root .stack { gap: 2px; max-width: min(76%, 32rem); }
+:root .meta { margin: 0 0 2px; padding: 0 10px; }
+:root .author { font-weight: 500; }
+:root .parts { gap: 2px; }
+:root .line { gap: 4px; }
+
+:root .bubble { --r: var(--radius-surface); --tight: 8px; padding: 6px 12px 7px; line-height: 20px; }
+:global(:root[data-theme="dark"]:root) .row:not([data-mine]) .bubble { background: var(--surface-muted); }
+:root .row[data-failed] .bubble { opacity: .55; }
+
+:root .gallery { width: min(224px, 100%); gap: 2px; }
+:root .image { border-radius: var(--radius-panel); }
+:root .gallery:not([data-count="1"]) .image { border-radius: 8px; }
+:root .gallery:not([data-count="1"]) { border-radius: var(--radius-panel); }
+:root .more { font-size: var(--text-base); }
+
+:root .file { gap: 8px; padding: 8px 12px 8px 10px; border-radius: var(--radius-panel); }
+:root .file > svg { width: 16px; height: 16px; }
+:root .fileText { gap: 0; line-height: 18px; }
+
+:root .reactButton {
+  width: var(--control-height-xs); height: var(--control-height-xs);
+  transition: opacity var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+:root .reactButton svg { width: 15px; height: 15px; }
+:root .picker { bottom: calc(100% + 4px); padding: 3px; gap: 0; box-shadow: var(--shadow-raised); }
+:root .pickerWrap[data-below] .picker { top: calc(100% + 4px); }
+:root .emoji {
+  width: 30px; height: 30px; font-size: 17px;
+  transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+:root .emoji:active { transform: scale(var(--press-scale-icon)); }
+@media (hover: hover) and (pointer: fine) { :root .emoji:hover { transform: none; } }
+
+:root .reactions { gap: 4px; }
+:root .reaction {
+  height: var(--control-height-xs); gap: 4px; padding: 0 8px 0 6px; font-weight: 400;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+:root .reaction > span:first-child { font-size: var(--text-xs); }
+:root .reaction[aria-pressed="true"] { border-color: color-mix(in oklab, var(--accent) 22%, transparent); background: color-mix(in oklab, var(--accent) 6%, var(--surface)); }
+:root .reaction:active { transform: scale(var(--press-scale)); }
+
+:root .receipts { min-height: 16px; gap: 4px; padding: 0 4px; }
+:root .status[data-status="failed"] { gap: 6px; }
+:root .retry { gap: 4px; padding: 1px 8px; border-color: var(--border); font-weight: 400; }
+
+:root .typing { height: 32px; padding: 0 12px; }
+:root .dots i { width: 5px; height: 5px; }
+
+
+/* Composer: one 36px line (20px text, 8px padding), the send button 28px inside it and the attach button 32px beside it. */
+:root .composer { padding: 8px 12px 12px; }
+:root .tray { gap: 8px; padding: 8px 8px 8px 4px; }
+:root .pendingImage { width: 48px; height: 48px; border-radius: var(--radius-control); }
+:root .pendingFile { width: 160px; height: 48px; padding: 0 10px; border-radius: var(--radius-control); }
+:root .remove { width: 18px; height: 18px; }
+:root .inputRow { gap: 4px; }
+:root .attach {
+  width: var(--control-height-md); height: var(--control-height-md); margin-bottom: 2px;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+:root .attach svg { width: 16px; height: 16px; }
+:root .attach:active { transform: scale(var(--press-scale-icon)); }
+:root .box { border-radius: 18px; }
+:root .field { border-radius: 17px; }
+:root .mirror,
+:root .textarea { padding: 8px 6px 8px 14px; font-size: max(var(--text-field), var(--text-field-floor, 0px)); line-height: 20px; }
+:root .send {
+  width: var(--control-height-sm); height: var(--control-height-sm); margin: 0 3px 3px 0;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+:root .send svg { width: 14px; height: 14px; }
+:root .send[data-ready]:active { transform: scale(var(--press-scale)); }
+
+@media (max-width: 420px) {
+  :root .content { padding-inline: 12px; }
+  :root .stack { max-width: 84%; }
+}
+
+:root .composer :is(.attach, .remove, .send), :root .pickerWrap .reactButton { padding: 0; border-radius: var(--radius-pill); }
+:root .composer .send { min-height: var(--control-height-sm); }
+:root .composer .send:not([data-ready]) { opacity: .45; }
+:root .composer .remove { width: 32px; height: 32px; }
+@media (pointer: coarse) {
+  :root .picker .emoji, :root .reactions .reaction, :root .pickerWrap .reactButton { min-height: 44px; min-width: 44px; }
+  :root .pickerWrap .picker { flex-wrap: wrap; max-width: calc(100vw - 84px); }
+}
+
+/* v2 composer: attach and send live inside one rounded field, so the composer reads as a single calm control. */
+:root .composer { padding: 10px 12px 12px; border-top-color: transparent; }
+:root .inputRow {
+  --row-inset: 3px;
+  --row-radius: 21px;
+  align-items: flex-end;
+  gap: 0;
+  padding: var(--row-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--row-radius);
+  background: var(--surface);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+:root .inputRow:focus-within { border-color: var(--border-strong); }
+:root .composer[data-dragging] .inputRow { border-color: var(--accent); border-style: dashed; }
+:root .inputRow .box, :root .composer[data-dragging] .box { border: 0; border-radius: calc(var(--row-radius) - var(--row-inset)); background: transparent; }
+:root .inputRow .field { border-radius: calc(var(--row-radius) - var(--row-inset)); }
+:root .composer .inputRow .attach { width: var(--control-height-sm); height: var(--control-height-sm); min-height: var(--control-height-sm); margin: 0; color: var(--text-muted); }
+:root .inputRow .attach + input + .box .textarea,
+:root .inputRow .attach + input + .box .mirror { padding-left: 6px; }
+:root .inputRow .mirror, :root .inputRow .textarea { padding-block: 6px; }
+:root .composer .inputRow .send { margin: 0; }
+:root .composer .send:not([data-ready]) { opacity: 1; background: var(--surface-muted); color: var(--text-muted); border-color: transparent; }

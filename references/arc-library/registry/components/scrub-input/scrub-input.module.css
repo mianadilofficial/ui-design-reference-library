@@ -72,7 +72,8 @@
 .input::selection { background: color-mix(in oklab, var(--foreground) 16%, transparent); }
 .input:disabled { cursor: not-allowed; }
 
-.unit {
+.body .unit[data-cycle] { width: 32px; padding: 0; }
+span.unit {
   position: relative;
   display: inline-flex;
   flex: none;
@@ -82,16 +83,13 @@
   height: 22px;
   padding: 0 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-muted);
   font: inherit;
   font-size: var(--text-xs);
   -webkit-tap-highlight-color: transparent;
 }
-.unit[data-cycle] { cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
-.unit[data-cycle]:active { transform: scale(.94); }
-.unitText { display: block; }
 
 .tag {
   position: absolute;
@@ -120,7 +118,6 @@
   .root:not([data-disabled]):hover .shell { border-color: var(--border); }
   .root:not([data-disabled]):focus-within:hover .shell { border-color: var(--border-strong); }
   .handle:hover { color: var(--foreground); }
-  .unit[data-cycle]:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 7%, transparent); color: var(--foreground); }
 }
 
 /* The stand-in cursor while the pointer is locked. It lives on the body, so it uses literal colors that read on any page. */
@@ -131,5 +128,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .shell, .handle, .unit[data-cycle] { transition-duration: var(--duration-instant); }
-  .unit[data-cycle]:active { transform: none; }
+}
+
+:root .root { --scrub-fill: var(--accent-soft); --scrub-radius: var(--radius-control); }
+:root .root:not([data-invalid]):is(:focus-within, [data-scrubbing]) .shell { border-color: var(--link-accent); }
+:root .root[data-scrubbing] .handle { color: var(--link-accent); }
+@media (pointer: coarse) {
+  .root { min-height: 44px; }
+  .handle { min-width: 44px; padding: 0; }
+  .input { font-size: var(--text-field); padding: 0; }
+  .body { padding-right: 4px; }
+  .body .unit[data-cycle] { min-width: 44px; height: 44px; }
 }

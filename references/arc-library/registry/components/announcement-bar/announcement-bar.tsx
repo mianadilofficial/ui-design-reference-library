@@ -1,11 +1,14 @@
 "use client";
 
+import { RollingDigit } from "../animated-counter/animated-counter";
 import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls, Transition, Variants } from "motion/react";
-import { ArrowRight, ChevronDown, ChevronUp, Pause, Play, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowRight02Icon, ArrowDown01Icon, ArrowUp01Icon, PauseIcon, PlayIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
+import { Button } from "@/registry/components/button/button";
 import styles from "./announcement-bar.module.css";
 
 export interface AnnouncementAction {
@@ -69,36 +72,22 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const RISE = physical(.46, 0), HEIGHT = physical(.42, 0), COLLAPSE = physical(.44, 0);
+const { spring } = motionTokens;
+const RISE = physical(spring.smooth.visualDuration, 0), HEIGHT = physical(spring.smooth.visualDuration, 0), COLLAPSE = physical(spring.smooth.visualDuration, 0);
 
 /** Next rises from below and leaves upward; previous runs the other way. */
 const faceVariants: Variants = {
-  hidden: (direction: number) => ({ opacity: 0, y: `${direction * 70}%`, filter: `blur(${motionTokens.blur.soft}px)` }),
+  hidden: (direction: number) => ({ opacity: 0, y: `${direction * 8}%`, filter: `blur(${motionTokens.blur.subtle}px)` }),
   shown: { opacity: 1, y: "0%", filter: "blur(0px)", transition: { y: RISE, opacity: { duration: motionTokens.duration.standard, ease: enter }, filter: { duration: motionTokens.duration.standard, ease: enter } } },
-  gone: (direction: number) => ({ opacity: 0, y: `${direction * -60}%`, filter: `blur(${motionTokens.blur.soft}px)`, transition: { y: RISE, opacity: { duration: motionTokens.duration.fast, ease: standard }, filter: { duration: motionTokens.duration.fast, ease: standard } } }),
+  gone: (direction: number) => ({ opacity: 0, y: `${direction * -8}%`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { y: RISE, opacity: { duration: motionTokens.duration.fast, ease: standard }, filter: { duration: motionTokens.duration.fast, ease: standard } } }),
 };
-const fadeVariants: Variants = { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: motionTokens.duration.standard, ease: standard } }, gone: { opacity: 0, transition: { duration: motionTokens.duration.instant, ease: standard } } };
+const fadeVariants: Variants = { hidden: { opacity: 1 }, shown: { opacity: 1, transition: { duration: 0 } }, gone: { opacity: 0, transition: { duration: 0 } } };
 
 function parts(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
   return { d: Math.floor(total / 86400), h: Math.floor(total % 86400 / 3600), m: Math.floor(total % 3600 / 60), s: total % 60 };
 }
 const pad = (value: number) => String(value).padStart(2, "0");
-
-/**
- * One character cell. A changed digit drops in from above while the old one falls away, like a counter winding down.
- * The invisible sizer keeps the cell in the text flow, so it shares the baseline of the words around it.
- */
-function Digit({ char, reduced }: { char: string; reduced: boolean }) {
-  return <span className={styles.digit}>
-    <span className={styles.digitSizer} aria-hidden="true">0</span>
-    <AnimatePresence initial={false}>
-      <motion.span key={char} className={styles.digitFace}
-        initial={reduced ? { opacity: 0 } : { y: "-70%", opacity: 0 }} animate={{ y: "0%", opacity: 1 }} exit={reduced ? { opacity: 0 } : { y: "70%", opacity: 0 }}
-        transition={reduced ? { duration: motionTokens.duration.instant } : { y: physical(.32, 0), opacity: { duration: motionTokens.duration.fast, ease: standard } }}>{char}</motion.span>
-    </AnimatePresence>
-  </span>;
-}
 
 function Countdown({ to, label, reduced, onEnd }: { to: Date | string | number; label?: string; reduced: boolean; onEnd?: () => void }) {
   const target = new Date(to).getTime();
@@ -124,7 +113,12 @@ function Countdown({ to, label, reduced, onEnd }: { to: Date | string | number; 
   const { d, h, m, s } = parts(now === null ? 0 : target - now);
   const pending = now === null;
   const spoken = pending ? "" : `${d ? `${d} days ` : ""}${h} hours ${m} minutes`;
-  const digits = (value: string, key: string) => value.split("").map((char, index) => <Digit key={`${key}${value.length - index}`} char={pending ? "0" : char} reduced={reduced} />);
+  const digits = (value: string, key: string) => value.split("").map((char, index) => (
+    <span key={`${key}${value.length - index}`} className={styles.digit}>
+      <RollingDigit digit={Number(char)} direction={-1} reduced={reduced} armed={pending}
+        base={index === 0 && key !== "d" ? key === "h" ? 3 : 6 : 10} delay={0} />
+    </span>
+  ));
   return <span className={styles.countdown}>
     {label ? <span className={styles.countdownLabel}>{label}</span> : null}
     <span role="timer" aria-live="off" aria-label={spoken} className={styles.time} data-pending={pending || undefined}>
@@ -149,8 +143,8 @@ function Face({ announcement, direction, reduced, position, total, onSize, onAct
   }, [onSize, present]);
   const { action, countdown } = announcement;
   const cta = action ? action.href
-    ? <a className={styles.cta} href={action.href} onClick={() => { action.onClick?.(); onAction?.(announcement); }}>{action.label}<ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" /></a>
-    : <button type="button" className={styles.cta} onClick={() => { action.onClick?.(); onAction?.(announcement); }}>{action.label}<ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" /></button> : null;
+    ? <a className={styles.cta} href={action.href} onClick={() => { action.onClick?.(); onAction?.(announcement); }}>{action.label}<Icon icon={ArrowRight02Icon} size={14} /></a>
+    : <Button type="button" variant="ghost" size="sm" className={styles.cta} onClick={() => { action.onClick?.(); onAction?.(announcement); }}>{action.label}<Icon icon={ArrowRight02Icon} size={14} /></Button> : null;
   return <motion.div ref={ref} className={styles.face} custom={direction} variants={reduced ? fadeVariants : faceVariants} initial="hidden" animate="shown" exit="gone"
     role={total > 1 ? "group" : undefined} aria-roledescription={total > 1 ? "slide" : undefined} aria-label={total > 1 ? `${position} of ${total}` : undefined} inert={!present || undefined}>
     <p className={styles.message}>
@@ -249,8 +243,8 @@ export const AnnouncementBar = forwardRef<HTMLElement, AnnouncementBarProps>(fun
     {open ? <motion.section key="bar" ref={ref} className={[styles.collapse, className].filter(Boolean).join(" ")} aria-label={label}
       aria-roledescription={total > 1 ? "carousel" : undefined}
       initial={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
-      exit={reduced ? { opacity: 0, transition: { duration: motionTokens.duration.fast } } : { height: 0, opacity: 0, transition: { height: COLLAPSE, opacity: { duration: motionTokens.duration.exit, ease: standard } } }}
-      transition={reduced ? { duration: motionTokens.duration.fast } : { height: COLLAPSE, opacity: { duration: motionTokens.duration.standard, ease: enter } }}
+      exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { height: 0, opacity: 0, transition: { height: COLLAPSE, opacity: { duration: motionTokens.duration.exit, ease: standard } } }}
+      transition={reduced ? { duration: 0 } : { height: COLLAPSE, opacity: { duration: motionTokens.duration.standard, ease: enter } }}
       onPointerEnter={event => { if (event.pointerType === "mouse") setHovered(true); }} onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
       <div className={styles.bar} data-tone={tone} style={{ "--controls": controlCount } as CSSProperties}>
@@ -263,17 +257,17 @@ export const AnnouncementBar = forwardRef<HTMLElement, AnnouncementBarProps>(fun
         </motion.div>
         <div className={styles.controls}>
           {navigable ? <>
-            <button type="button" className={styles.icon} aria-label="Previous announcement" aria-controls={`${uid}-slides`} onClick={() => go(-1)}><ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" /></button>
-            {rotating ? <button type="button" className={styles.ring} aria-label={userPaused ? "Resume announcements" : "Pause announcements"} aria-pressed={userPaused} onClick={() => setUserPaused(paused => !paused)}>
+            <Button type="button" variant="ghost" size="sm" className={styles.icon} aria-label="Previous announcement" aria-controls={`${uid}-slides`} onClick={() => go(-1)}><Icon icon={ArrowUp01Icon} size={16} /></Button>
+            {rotating ? <Button type="button" variant="ghost" size="sm" className={styles.ring} aria-label={userPaused ? "Resume announcements" : "Pause announcements"} aria-pressed={userPaused} onClick={() => setUserPaused(paused => !paused)}>
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <circle cx="10" cy="10" r="8" className={styles.ringTrack} />
                 <motion.circle cx="10" cy="10" r="8" className={styles.ringFill} strokeDasharray={RING} style={{ strokeDashoffset: dash }} />
               </svg>
-              <span className={styles.ringIcon}>{userPaused ? <Play size={9} strokeWidth={2.4} aria-hidden="true" /> : <Pause size={9} strokeWidth={2.4} aria-hidden="true" />}</span>
-            </button> : null}
-            <button type="button" className={styles.icon} aria-label="Next announcement" aria-controls={`${uid}-slides`} onClick={() => go(1)}><ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+              <span className={styles.ringIcon}>{userPaused ? <Icon icon={PlayIcon} size={14} /> : <Icon icon={PauseIcon} size={14} />}</span>
+            </Button> : null}
+            <Button type="button" variant="ghost" size="sm" className={styles.icon} aria-label="Next announcement" aria-controls={`${uid}-slides`} onClick={() => go(1)}><Icon icon={ArrowDown01Icon} size={16} /></Button>
           </> : null}
-          {dismissible ? <button type="button" className={styles.icon} aria-label="Dismiss" onClick={dismiss}><X size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
+          {dismissible ? <Button type="button" variant="ghost" size="sm" className={styles.icon} aria-label="Dismiss" onClick={dismiss}><Icon icon={Cancel01Icon} size={16} /></Button> : null}
         </div>
       </div>
     </motion.section> : null}

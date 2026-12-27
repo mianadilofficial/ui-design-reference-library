@@ -60,10 +60,12 @@
 .handle { position: absolute; top: 50%; display: grid; width: 28px; height: 44px; place-items: center; margin-left: -14px; translate: 0 -50%; cursor: ew-resize; outline: none; touch-action: none; }
 .grip { width: 6px; height: 22px; border-radius: 3px; background: var(--surface-raised); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 26%, transparent), var(--shadow-resting); transition: transform var(--duration-instant) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
 .handle:active .grip { transform: scaleY(1.12); }
-@media (hover: hover) and (pointer: fine) { .handle:hover .grip { transform: scaleY(1.12); } }
+@media (hover: hover) and (pointer: fine) { .handle:hover .grip { background: var(--accent-soft-hover); } }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .crosshair, .dot, .tooltip, .eventRule, .eventLabel, .eventDot::before, .grip, .window { transition: none; }
 }
+
+@media (pointer: coarse) { :root .handle { width: 44px; margin-left: -22px; } }

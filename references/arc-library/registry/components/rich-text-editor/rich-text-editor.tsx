@@ -4,8 +4,10 @@ import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayo
 import type { ClipboardEvent as ReactClipboardEvent, CSSProperties, FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { Transition, Variants } from "motion/react";
-import { ArrowLeft, Bold, Check, Code, Heading1, Heading2, Heading3, Italic, Link, List, ListOrdered, Minus, Pilcrow, Quote, SquareCode, Strikethrough, Unlink } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Button } from "@/registry/components/button/button";
+import { ArrowLeft02Icon, TextBoldIcon, Tick02Icon, SourceCodeIcon, Heading01Icon, Heading02Icon, Heading03Icon, TextItalicIcon, Link02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, MinusSignIcon, ParagraphIcon, QuoteIcon, SourceCodeSquareIcon, TextStrikethroughIcon, Unlink02Icon } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./rich-text-editor.module.css";
 
 /* ------------------------------------------------------------------------------------------------
@@ -590,38 +592,34 @@ type SlashItem = { type: BlockType; label: string; hint: string; keywords: strin
 type Slash = { node: Text; offset: number; query: string; x: number; y: number; above: boolean; max: number };
 type Snapshot = { html: string; selection: Offsets | null; kind: "type" | "command"; at: number };
 
-const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 const SLASH_ITEMS: SlashItem[] = [
-  { type: "p", label: "Text", hint: "", keywords: "paragraph plain body", icon: <Pilcrow {...icon} /> },
-  { type: "h1", label: "Heading 1", hint: "#", keywords: "title h1 large", icon: <Heading1 {...icon} /> },
-  { type: "h2", label: "Heading 2", hint: "##", keywords: "subtitle h2 section", icon: <Heading2 {...icon} /> },
-  { type: "h3", label: "Heading 3", hint: "###", keywords: "h3 small", icon: <Heading3 {...icon} /> },
-  { type: "ul", label: "Bulleted list", hint: "-", keywords: "bullet unordered ul points", icon: <List {...icon} /> },
-  { type: "ol", label: "Numbered list", hint: "1.", keywords: "ordered ol steps numbers", icon: <ListOrdered {...icon} /> },
-  { type: "blockquote", label: "Quote", hint: ">", keywords: "blockquote citation callout", icon: <Quote {...icon} /> },
-  { type: "pre", label: "Code block", hint: "```", keywords: "pre snippet monospace", icon: <SquareCode {...icon} /> },
-  { type: "hr", label: "Divider", hint: "---", keywords: "rule hr line separator", icon: <Minus {...icon} /> },
+  { type: "p", label: "Text", hint: "", keywords: "paragraph plain body", icon: <Glyph icon={ParagraphIcon} /> },
+  { type: "h1", label: "Heading 1", hint: "#", keywords: "title h1 large", icon: <Glyph icon={Heading01Icon} /> },
+  { type: "h2", label: "Heading 2", hint: "##", keywords: "subtitle h2 section", icon: <Glyph icon={Heading02Icon} /> },
+  { type: "h3", label: "Heading 3", hint: "###", keywords: "h3 small", icon: <Glyph icon={Heading03Icon} /> },
+  { type: "ul", label: "Bulleted list", hint: "-", keywords: "bullet unordered ul points", icon: <Glyph icon={LeftToRightListBulletIcon} /> },
+  { type: "ol", label: "Numbered list", hint: "1.", keywords: "ordered ol steps numbers", icon: <Glyph icon={LeftToRightListNumberIcon} /> },
+  { type: "blockquote", label: "Quote", hint: ">", keywords: "blockquote citation callout", icon: <Glyph icon={QuoteIcon} /> },
+  { type: "pre", label: "Code block", hint: "```", keywords: "pre snippet monospace", icon: <Glyph icon={SourceCodeSquareIcon} /> },
+  { type: "hr", label: "Divider", hint: "---", keywords: "rule hr line separator", icon: <Glyph icon={MinusSignIcon} /> },
 ];
 
-const { spring, duration, ease, blur } = motionTokens;
+const { spring, duration, ease } = motionTokens;
 const enter = [...ease.enter] as [number, number, number, number];
 const standard = [...ease.standard] as [number, number, number, number];
 const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const MORPH = physical(spring.morph.visualDuration, .12), GLIDE = physical(.3, 0), GROW = physical(spring.smooth.visualDuration, 0);
-const TRAVEL = 18;
-
+const MORPH = physical(spring.morph.visualDuration, 0), GLIDE = physical(spring.morph.visualDuration, 0), GROW = physical(spring.smooth.visualDuration, 0);
 const faceVariants: Variants = {
-  hidden: (direction: number) => ({ opacity: 0, x: direction * TRAVEL, filter: `blur(${blur.subtle}px)` }),
-  shown: { opacity: 1, x: 0, filter: "blur(0px)", transition: { x: MORPH, opacity: { duration: .2, ease: enter, delay: .03 }, filter: { duration: .2, ease: enter, delay: .03 } } },
-  gone: (direction: number) => ({ opacity: 0, x: direction * -TRAVEL, filter: `blur(${blur.subtle}px)`, transition: { x: MORPH, opacity: { duration: .12, ease: standard }, filter: { duration: .12, ease: standard } } }),
+  hidden: { opacity: 0 },
+  shown: { opacity: 1, transition: { duration: duration.fast, ease: enter } },
+  gone: { opacity: 0, transition: { duration: duration.instant, ease: standard } },
 };
-const fadeVariants: Variants = { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: .14 } }, gone: { opacity: 0, transition: { duration: .1 } } };
 
 /** A toolbar face reports its natural size while current, so the shared surface can spring to it. */
-function Face({ direction, reduced, onSize, children }: { direction: number; reduced: boolean; onSize: (width: number, height: number) => void; children: ReactNode }) {
+function Face({ reduced, onSize, children }: { reduced: boolean; onSize: (width: number, height: number) => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const present = useIsPresent();
   useLayoutEffect(() => {
@@ -634,11 +632,11 @@ function Face({ direction, reduced, onSize, children }: { direction: number; red
     observer.observe(node);
     return () => observer.disconnect();
   }, [onSize, present]);
-  return <motion.div ref={ref} className={styles.face} custom={direction} variants={reduced ? fadeVariants : faceVariants} initial="hidden" animate="shown" exit="gone" inert={!present || undefined}>{children}</motion.div>;
+  return <motion.div ref={ref} className={styles.face} variants={faceVariants} initial={reduced ? false : "hidden"} animate="shown" exit={reduced ? undefined : "gone"} inert={!present || undefined}>{children}</motion.div>;
 }
 
 function ToolButton({ label, pressed, shortcut, onPress, children }: { label: string; pressed: boolean; shortcut?: string; onPress: () => void; children: ReactNode }) {
-  return <button type="button" className={styles.tool} aria-label={label} aria-pressed={pressed} title={shortcut ? `${label} (${shortcut})` : label} onMouseDown={event => event.preventDefault()} onClick={onPress}>{children}</button>;
+  return <Button variant="ghost" size="sm" type="button" className={styles.tool} aria-label={label} aria-pressed={pressed} title={shortcut ? `${label} (${shortcut})` : label} onMouseDown={event => event.preventDefault()} onClick={onPress}>{children}</Button>;
 }
 
 /**
@@ -656,6 +654,8 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
   const busy = useRef(false);
   const dragging = useRef(false);
   const lastInput = useRef("");
+  /** Slash menu: keyboard moves land the highlight instantly; only pointer moves glide. */
+  const slashKeyboard = useRef(false);
   const lastEmitted = useRef<string | null>(null);
   const history = useRef<{ stack: Snapshot[]; index: number }>({ stack: [], index: -1 });
   const callbacks = useRef({ onChange, onHistoryChange });
@@ -1233,6 +1233,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
     if (slashOpen) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
+        slashKeyboard.current = true;
         setSlashActive((slashIndex + (event.key === "ArrowDown" ? 1 : -1) + slashResults.length) % slashResults.length);
         return;
       }
@@ -1399,7 +1400,6 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
   }, [bar, place, reduced, tx, ty]);
   useEffect(() => { if (bar) place(); }, [bar, place]);
   useEffect(() => () => cancelAnimationFrame(placedFrame.current), []);
-  const direction = face === "link" ? 1 : -1;
 
   /* Slash menu geometry: the highlight glides between rows and the panel springs to its rows. */
   const listRef = useRef<HTMLUListElement>(null);
@@ -1413,8 +1413,8 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
     const row = listRef.current?.querySelector<HTMLElement>(`[data-index="${slashIndex}"]`);
     if (!row) return;
     if (reduced || !highlightPlaced.current || hh.get() === 0) { hy.jump(row.offsetTop); hh.jump(row.offsetHeight); highlightPlaced.current = true; return; }
-    animate(hy, row.offsetTop, GLIDE);
-    animate(hh, row.offsetHeight, GLIDE);
+    if (slashKeyboard.current) { hy.jump(row.offsetTop); hh.jump(row.offsetHeight); }
+    else { animate(hy, row.offsetTop, GLIDE); animate(hh, row.offsetHeight, GLIDE); }
     // A short panel scrolls to keep the active row in view.
     const panel = slashPanel.current;
     if (panel) {
@@ -1493,27 +1493,27 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .94, y: bar.below ? -4 : 4 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .96, transition: { duration: duration.exit * .8, ease: standard } }}
-        transition={reduced ? { duration: duration.fast } : { ...spring.snappy, opacity: { duration: duration.fast, ease: enter } }}
+        transition={reduced ? { duration: 0 } : { ...spring.snappy, opacity: { duration: duration.fast, ease: enter } }}
         onKeyDown={onToolbarKey}
       >
-        <AnimatePresence initial={false} custom={direction}>
-          {face === "format" ? <Face key="format" direction={direction} reduced={reduced} onSize={onFaceSize}>
+        <AnimatePresence initial={false}>
+          {face === "format" ? <Face key="format" reduced={reduced} onSize={onFaceSize}>
             <div className={styles.row}>
-              <ToolButton label="Bold" pressed={formats.bold} shortcut="⌘B" onPress={() => toggleMark("bold")}><Bold {...icon} /></ToolButton>
-              <ToolButton label="Italic" pressed={formats.italic} shortcut="⌘I" onPress={() => toggleMark("italic")}><Italic {...icon} /></ToolButton>
-              <ToolButton label="Strikethrough" pressed={formats.strike} shortcut="⌘⇧X" onPress={() => toggleMark("strike")}><Strikethrough {...icon} /></ToolButton>
-              <ToolButton label="Inline code" pressed={formats.code} shortcut="⌘E" onPress={() => toggleMark("code")}><Code {...icon} /></ToolButton>
-              <ToolButton label={formats.link ? "Edit link" : "Link"} pressed={!!formats.link} shortcut="⌘K" onPress={openLink}><Link {...icon} /></ToolButton>
+              <ToolButton label="Bold" pressed={formats.bold} shortcut="⌘B" onPress={() => toggleMark("bold")}><Glyph icon={TextBoldIcon} /></ToolButton>
+              <ToolButton label="Italic" pressed={formats.italic} shortcut="⌘I" onPress={() => toggleMark("italic")}><Glyph icon={TextItalicIcon} /></ToolButton>
+              <ToolButton label="Strikethrough" pressed={formats.strike} shortcut="⌘⇧X" onPress={() => toggleMark("strike")}><Glyph icon={TextStrikethroughIcon} /></ToolButton>
+              <ToolButton label="Inline code" pressed={formats.code} shortcut="⌘E" onPress={() => toggleMark("code")}><Glyph icon={SourceCodeIcon} /></ToolButton>
+              <ToolButton label={formats.link ? "Edit link" : "Link"} pressed={!!formats.link} shortcut="⌘K" onPress={openLink}><Glyph icon={Link02Icon} /></ToolButton>
               <span className={styles.blockTools}>
               <span className={styles.divider} aria-hidden="true" />
-              <ToolButton label="Heading 1" pressed={formats.block === "h1"} onPress={() => run(() => applyBlock("h1"))}><Heading1 {...icon} /></ToolButton>
-              <ToolButton label="Heading 2" pressed={formats.block === "h2"} onPress={() => run(() => applyBlock("h2"))}><Heading2 {...icon} /></ToolButton>
-              <ToolButton label="Quote" pressed={formats.block === "blockquote"} onPress={() => run(() => applyBlock("blockquote"))}><Quote {...icon} /></ToolButton>
+              <ToolButton label="Heading 1" pressed={formats.block === "h1"} onPress={() => run(() => applyBlock("h1"))}><Glyph icon={Heading01Icon} /></ToolButton>
+              <ToolButton label="Heading 2" pressed={formats.block === "h2"} onPress={() => run(() => applyBlock("h2"))}><Glyph icon={Heading02Icon} /></ToolButton>
+              <ToolButton label="Quote" pressed={formats.block === "blockquote"} onPress={() => run(() => applyBlock("blockquote"))}><Glyph icon={QuoteIcon} /></ToolButton>
               </span>
             </div>
-          </Face> : <Face key="link" direction={direction} reduced={reduced} onSize={onFaceSize}>
+          </Face> : <Face key="link" reduced={reduced} onSize={onFaceSize}>
             <form className={styles.linkRow} onSubmit={event => { event.preventDefault(); applyLink(); }}>
-              <button type="button" className={styles.tool} aria-label="Back to formatting" onClick={() => closeLink()}><ArrowLeft {...icon} /></button>
+              <Button variant="ghost" size="sm" type="button" className={styles.tool} aria-label="Back to formatting" onClick={() => closeLink()}><Glyph icon={ArrowLeft02Icon} /></Button>
               <input
                 ref={linkInputRef}
                 className={styles.linkInput}
@@ -1526,8 +1526,8 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                 autoComplete="off"
                 spellCheck={false}
               />
-              {formats.link && <button type="button" className={styles.tool} aria-label="Remove link" onClick={() => applyLink(true)}><Unlink {...icon} /></button>}
-              <button type="submit" className={styles.apply} aria-label="Apply link" data-ready={!!linkDraft.trim() || undefined}><Check size={16} strokeWidth={2} aria-hidden="true" /></button>
+              {formats.link && <Button variant="ghost" size="sm" type="button" className={styles.tool} aria-label="Remove link" onClick={() => applyLink(true)}><Glyph icon={Unlink02Icon} /></Button>}
+              <Button variant={linkDraft.trim() ? "primary" : "ghost"} size="sm" type="submit" className={styles.apply} aria-label="Apply link" data-ready={!!linkDraft.trim() || undefined}><Glyph icon={Tick02Icon} /></Button>
             </form>
           </Face>}
         </AnimatePresence>
@@ -1544,14 +1544,14 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .96, y: slash.above ? 4 : -4 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .97, transition: { duration: duration.exit * .8, ease: standard } }}
-        transition={reduced ? { duration: duration.fast } : { ...spring.snappy, opacity: { duration: duration.fast, ease: enter } }}
+        transition={reduced ? { duration: 0 } : { ...spring.snappy, opacity: { duration: duration.fast, ease: enter } }}
         onMouseDown={event => event.preventDefault()}
       >
         <div ref={panelBody} className={styles.slashBody}>
           <ul ref={listRef} id={`${uid}-slash`} role="listbox" aria-label="Blocks" className={styles.slashList}>
             <motion.li aria-hidden="true" className={styles.slashHighlight} style={{ y: hy, height: hh }} />
             {slashResults.map((item, index) => <li key={item.type} id={optionId(index)} role="option" aria-selected={index === slashIndex} data-index={index} className={styles.slashOption}
-              onPointerMove={() => { if (index !== slashIndex) setSlashActive(index); }} onClick={() => chooseSlash(item)}>
+              onPointerMove={() => { slashKeyboard.current = false; if (index !== slashIndex) setSlashActive(index); }} onClick={() => chooseSlash(item)}>
               <span className={styles.slashIcon}>{item.icon}</span>
               <span className={styles.slashLabel}>{item.label}</span>
               {item.hint && <kbd className={styles.slashHint}>{item.hint}</kbd>}

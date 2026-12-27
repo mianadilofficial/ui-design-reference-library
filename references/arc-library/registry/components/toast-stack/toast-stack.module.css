@@ -37,15 +37,6 @@
 /* Clips only while its width folds, so the focus ring stays whole at rest. */
 .actionSlot { display: flex; flex: none; justify-content: flex-end; margin-top: -4px; }
 .actionSlot[data-moving="true"] { overflow: hidden; }
-.action, .close { flex: none; border: 1px solid transparent; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: scale var(--duration-spring) var(--ease-spring), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
-.action { height: 28px; padding: 0 var(--space-3); border-color: var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--foreground); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
-.close { display: grid; width: 28px; height: 28px; margin: -4px -2px 0 0; place-items: center; border-radius: var(--radius-pill); background: transparent; color: var(--text-muted); }
-@media (hover: hover) and (pointer: fine) {
-  .action:hover { border-color: var(--border-strong); background: var(--surface-muted); }
-  .close:hover { background: var(--surface-muted); color: var(--foreground); }
-}
-/* Quick press, spring release. */
-.action:active, .close:active { scale: .96; transition-duration: var(--duration-instant); transition-timing-function: var(--ease-standard); }
 /* A narrow toast keeps its copy wide: the action drops under the copy instead of squeezing it. */
 @container (max-width: 21rem) {
   .content { flex-wrap: wrap; row-gap: var(--space-2); }
@@ -55,7 +46,12 @@
 
 @keyframes spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
-  .card, .icon, .action, .close { transition: none; }
-  .action:active, .close:active { scale: none; }
+  .card, .icon { transition: none; }
   .spinner { animation: none; }
+}
+
+.close.close { margin: -6px -4px -6px 0; }
+.copy { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .close.close { width: 44px; min-height: 44px; margin: -12px -8px -12px 0; }
 }

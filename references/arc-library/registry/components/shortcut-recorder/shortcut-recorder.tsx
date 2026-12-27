@@ -1,11 +1,13 @@
 "use client";
+import Button from "@/registry/components/button/button";
 
 import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { HTMLAttributes, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Variants } from "motion/react";
-import { RotateCcw, Search, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Icon } from "@/registry/lib/icons";
+import { KeyboardIcon, RotateCcwIcon, Search01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./shortcut-recorder.module.css";
 
 /* ================================================================================================
@@ -169,10 +171,6 @@ export const ShortcutKbd = forwardRef<HTMLElement, ShortcutKbdProps>(function Sh
   return <kbd ref={ref} {...props} className={[styles.kbd, className].filter(Boolean).join(" ")} data-size={size} data-pressed={pressed || undefined}>{children}</kbd>;
 });
 ShortcutKbd.displayName = "ShortcutKbd";
-/** @deprecated Renamed to `ShortcutKbd` so it never clashes with the `kbd` component's `Kbd` in a shared index.ts. */
-export const Kbd = ShortcutKbd;
-/** @deprecated Renamed to `ShortcutKbdProps`. */
-export type KbdProps = ShortcutKbdProps;
 
 export interface ShortcutKeysProps {
   shortcut: string;
@@ -230,11 +228,11 @@ const RESERVED: ShortcutBinding[] = [
 type Pending = { shortcut: string; conflict: ShortcutBinding; reserved: boolean };
 
 const chip: Variants = {
-  enter: { opacity: 0, scale: .72, y: 4, filter: `blur(${motionTokens.blur.subtle}px)` },
-  rest: (index: number) => ({ opacity: 1, scale: 1, y: 0, filter: "blur(0px)", transition: { ...motionTokens.spring.snappy, delay: index * motionTokens.stagger.item, opacity: { duration: .14, delay: index * motionTokens.stagger.item }, filter: { duration: .16, delay: index * motionTokens.stagger.item } } }),
-  exit: { opacity: 0, scale: .8, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: .1 } },
+  enter: { opacity: 0, scale: .9, y: 0, filter: `blur(${motionTokens.blur.subtle}px)` },
+  rest: () => ({ opacity: 1, scale: 1, y: 0, filter: "blur(0px)", transition: { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast }, filter: { duration: motionTokens.duration.fast } } }),
+  exit: { opacity: 0, scale: .8, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.instant } },
 };
-const chipFade: Variants = { enter: { opacity: 0 }, rest: { opacity: 1, scale: 1, y: 0, filter: "none", transition: { duration: .1 } }, exit: { opacity: 0, transition: { duration: .06 } } };
+const chipFade: Variants = { enter: { opacity: 0 }, rest: { opacity: 1, scale: 1, y: 0, filter: "none", transition: { duration: motionTokens.duration.instant } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
 
 /**
  * A field that records a keyboard shortcut. Press it, then press the combination: held modifiers light up as caps while you
@@ -367,7 +365,7 @@ export function ShortcutRecorder({
         onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={() => { if (recording) { stop(); setNudge(null); } }}>
         <span className={styles.srOnly}>{recording ? "Recording" : shown ? spoken(shown) : placeholder}</span>
         <span className={styles.row} aria-hidden="true">
-          {recording && <span className={styles.dot} data-reduced={reduced || undefined} />}
+          {recording && <Icon icon={KeyboardIcon} className={styles.recording} />}
           <AnimatePresence initial={false} mode="popLayout">
             {tokens.map((token, index) => <motion.span key={`${token.id}`} layout={reduced ? false : "position"} custom={recording ? 0 : index} variants={reduced ? chipFade : chip} initial="enter" animate="rest" exit="exit"
               transition={reduced ? { duration: 0 } : { layout: motionTokens.spring.snappy }} className={styles.chipSlot}>
@@ -375,7 +373,7 @@ export function ShortcutRecorder({
             </motion.span>)}
             {tokens.length === 0 && <motion.span key={recording ? "prompt" : "placeholder"} className={styles.placeholder} data-recording={recording || undefined}
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: 4, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, transition: { duration: .08 } }} transition={reduced ? { duration: .1 } : { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] }}>
+              exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant } }} transition={reduced ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] }}>
               {recording ? "Press keys" : placeholder}
             </motion.span>}
           </AnimatePresence>
@@ -384,32 +382,32 @@ export function ShortcutRecorder({
 
       <span className={styles.actions}>
         <AnimatePresence initial={false}>
-          {canReset && <motion.button key="reset" type="button" className={styles.action} aria-label={`Reset to ${restoreTo ? formatShortcut(restoreTo, platform).spoken : "none"}`}
+          {canReset && <Button iconOnly variant="ghost" size="sm" key="reset" type="button" className={styles.action} aria-label={`Reset to ${restoreTo ? formatShortcut(restoreTo, platform).spoken : "none"}`}
             onClick={() => { commit(restoreTo ?? null); buttonRef.current?.focus(); }}
-            initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6, transition: { duration: .1 } }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}>
-            <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
-          </motion.button>}
-          {canClear && <motion.button key="clear" type="button" className={styles.action} aria-label="Clear shortcut" onClick={() => { commit(null); buttonRef.current?.focus(); }}
-            initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6, transition: { duration: .1 } }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}>
-            <X size={16} strokeWidth={1.75} aria-hidden="true" />
-          </motion.button>}
+>
+            <Icon icon={RotateCcwIcon} size={16} />
+          </Button>}
+          {canClear && <Button iconOnly variant="ghost" size="sm" key="clear" type="button" className={styles.action} aria-label="Clear shortcut" onClick={() => { commit(null); buttonRef.current?.focus(); }}
+>
+            <Icon icon={Cancel01Icon} size={16} />
+          </Button>}
         </AnimatePresence>
       </span>
     </div>
 
     <AnimatePresence initial={false}>
       {message && <motion.div key="slot" className={styles.messageSlot} initial={reduced ? false : { height: 0, opacity: 0 }} animate={{ height: messageHeight ?? "auto", opacity: 1 }}
-        exit={{ height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: .1 } } }}
+        exit={{ height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.instant } } }}
         transition={reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast } }}>
         <div ref={measureMessage}>
           <AnimatePresence initial={false} mode="popLayout">
             <motion.div key={message.key} id={messageId} className={styles.message} data-tone={message.tone}
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: "0.35em", filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, transition: { duration: .08 } }} transition={{ duration: reduced ? .1 : motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 0, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant } }} transition={{ duration: reduced ? motionTokens.duration.instant : motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>
               <span className={styles.messageText}>{message.body}</span>
               {pending && <span className={styles.messageActions}>
-                <button type="button" className={styles.link} onClick={() => { const taken = pending; commit(taken.shortcut, taken.reserved ? undefined : taken.conflict); buttonRef.current?.focus(); }}>Use anyway</button>
-                <button type="button" className={styles.link} data-quiet="" onClick={() => { setPending(null); setAnnouncement("Kept the previous shortcut"); buttonRef.current?.focus(); }}>Cancel</button>
+                <Button variant="primary" size="sm" type="button" onClick={() => { const taken = pending; commit(taken.shortcut, taken.reserved ? undefined : taken.conflict); buttonRef.current?.focus(); }}>Use anyway</Button>
+                <Button variant="ghost" size="sm" type="button" onClick={() => { setPending(null); setAnnouncement("Kept the previous shortcut"); buttonRef.current?.focus(); }}>Cancel</Button>
               </span>}
             </motion.div>
           </AnimatePresence>
@@ -469,15 +467,15 @@ export function ShortcutList({ groups, label = "Keyboard shortcuts", searchable 
 
   return <section className={[styles.list, className].filter(Boolean).join(" ")} aria-label={label}>
     {searchable && <div className={styles.searchRow}>
-      <Search className={styles.searchIcon} size={16} strokeWidth={1.75} aria-hidden="true" />
+      <Icon icon={Search01Icon} className={styles.searchIcon} size={16} />
       <input ref={searchRef} className={styles.search} type="search" placeholder={searchPlaceholder} value={query} aria-label={searchPlaceholder} onChange={event => setQuery(event.target.value)}
         onKeyDown={event => { if (event.key === "Escape" && query) { event.preventDefault(); setQuery(""); } }} autoComplete="off" spellCheck={false} />
       <span className={styles.count} aria-live="polite">{query ? `${total} ${total === 1 ? "match" : "matches"}` : ""}</span>
       <AnimatePresence initial={false}>
-        {query && <motion.button key="clear" type="button" className={styles.clear} aria-label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}
-          initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6, transition: { duration: .1 } }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}>
-          <X size={14} strokeWidth={1.75} aria-hidden="true" />
-        </motion.button>}
+        {query && <Button iconOnly variant="ghost" size="sm" key="clear" type="button" className={styles.clear} aria-label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}
+>
+          <Icon icon={Cancel01Icon} size={14} />
+        </Button>}
       </AnimatePresence>
     </div>}
 

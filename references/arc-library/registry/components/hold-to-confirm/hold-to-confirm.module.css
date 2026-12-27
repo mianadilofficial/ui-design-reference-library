@@ -1,10 +1,12 @@
 /* The button hugs its label; the fill is a second, inverted copy of the face revealed by clip-path, so the text flips colour exactly at the edge. */
 /* The default tone follows the selected accent; danger stays available for a truly irreversible action. */
-.button { --hold-ink: var(--foreground); --hold-fill: var(--accent); --hold-on-fill: var(--accent-foreground); --hold-border: var(--border-strong); position: relative; display: inline-flex; min-height: var(--control-height-md); align-items: center; justify-content: center; padding: 0 var(--space-5); border: 1px solid var(--hold-border); border-radius: var(--radius-control); background: var(--surface); color: var(--hold-ink); font: inherit; font-size: var(--text-sm); font-weight: 500; line-height: var(--leading-body); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
-.button[data-tone="danger"] { --hold-ink: var(--danger); --hold-fill: var(--danger); --hold-on-fill: var(--background); --hold-border: color-mix(in oklab, var(--danger) 32%, var(--border)); }
-.button[data-tone="neutral"] { --hold-ink: var(--foreground); --hold-fill: var(--foreground); --hold-on-fill: var(--background); --hold-border: var(--border-strong); }
-@media (hover: hover) and (pointer: fine) { .button:not(:disabled):not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--hold-fill) 6%, var(--surface)); } }
-.button[aria-disabled="true"] { cursor: default; }
+.press { display: inline-flex; max-width: 100%; }
+.press .button { --hold-fill: var(--accent); --hold-on-fill: var(--accent-foreground); -webkit-touch-callout: none; }
+.press .button > span { position: static; }
+@media (pointer: coarse) { .press .button { min-height: 44px; } }
+.button[data-tone="danger"] { color: var(--danger); --hold-fill: var(--danger); --hold-on-fill: var(--background); border-color: color-mix(in oklab, var(--danger) 32%, var(--border)); }
+.button[data-tone="neutral"] { --hold-fill: var(--foreground); --hold-on-fill: var(--background); --hold-border: var(--border-strong); }
+.press .button[aria-disabled="true"] { cursor: default; opacity: 1; }
 .button:disabled { cursor: not-allowed; opacity: .5; }
 .face { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 /* Covers the border too, and keeps its own rounded corners; the clip only ever cuts a straight leading edge. */

@@ -13,7 +13,7 @@
   color: var(--foreground);
   box-shadow: var(--shadow-floating);
   transform-origin: var(--radix-popover-content-transform-origin);
-  transition: opacity var(--duration-fast) var(--ease-enter), transform var(--duration-spring) var(--ease-spring);
+  transition: opacity var(--duration-fast) var(--ease-enter), transform var(--duration-fast) var(--ease-enter);
 }
 /* The panel starts a few pixels toward its trigger and settles on a spring; it leaves faster than it arrives.
    Transitions instead of keyframes, so a close that interrupts the open, or a reopen during the close, reverses from where the panel is. */
@@ -30,3 +30,9 @@
 @media (prefers-reduced-motion: reduce) {
   .content, .content[data-state="closed"] { transform: none; transition: opacity var(--duration-instant) var(--ease-standard); }
 }
+
+:root .content { font-size: var(--text-sm); line-height: var(--leading-body); box-shadow: var(--shadow-raised); overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 640px) {
+  :root .anchor, :root .content button { min-height: 44px; min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .content[data-state] { transition: none; animation: none; } }

@@ -1,11 +1,14 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+import { RollingDigit } from "../animated-counter/animated-counter";
 import { useEffect, useId, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import type { Transition, Variants } from "motion/react";
-import { ArrowRight, ChevronUp } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowRight02Icon as ArrowRight, ArrowUp01Icon as ChevronUp } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./onboarding-checklist.module.css";
 
 export interface OnboardingStep {
@@ -93,23 +96,18 @@ function reducer(state: State, action: Action): State {
 /** Rows open and close their height on a spring that never overshoots; closing is a little quicker than opening. */
 const collapse = (reduced: boolean) => ({
   initial: { height: 0, opacity: 0 },
-  animate: { height: "auto", opacity: 1, transition: reduced ? { height: { duration: 0 }, opacity: { duration: .15 } } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: enter, delay: .04 } } },
-  exit: { height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: { ...motionTokens.spring.smooth, visualDuration: .32 }, opacity: { duration: motionTokens.duration.fast, ease: standard } } },
+  animate: { height: "auto", opacity: 1, transition: reduced ? { height: { duration: 0 }, opacity: { duration: motionTokens.duration.fast } } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: enter } } },
+  exit: { height: 0, opacity: 0, transition: reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast, ease: standard } } },
 });
 const rise: Variants = {
-  enter: (direction: number) => ({ opacity: 0, y: `${.3 * direction}em`, filter: `blur(${motionTokens.blur.soft}px)` }),
-  center: { opacity: 1, y: "0em", filter: "blur(0px)", transition: { duration: .22, ease: enter } },
-  exit: (direction: number) => ({ opacity: 0, y: `${-.3 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: .15, ease: standard } }),
+  enter: (direction: number) => ({ opacity: 0, y: `${.3 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)` }),
+  center: { opacity: 1, y: "0em", filter: "blur(0px)", transition: { duration: motionTokens.duration.standard, ease: enter } },
+  exit: (direction: number) => ({ opacity: 0, y: `${-.3 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: standard } }),
 };
-const fade: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: .15 } }, exit: { opacity: 0, transition: { duration: .1 } } };
-const roll: Variants = {
-  enter: (direction: number) => ({ opacity: 0, y: `${.45 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)` }),
-  center: { opacity: 1, y: "0em", filter: "blur(0px)", transition: { y: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast }, filter: { duration: motionTokens.duration.fast } } },
-  exit: (direction: number) => ({ opacity: 0, y: `${-.45 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: .14, ease: standard } }),
-};
+const fade: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: motionTokens.duration.fast } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
 const iconSwap = (reduced: boolean) => reduced
-  ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: .15 } }, exit: { opacity: 0, transition: { duration: .1 } } }
-  : { initial: { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` }, animate: { opacity: 1, scale: 1, filter: "blur(0px)", transition: { scale: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter }, filter: { duration: motionTokens.duration.fast, ease: enter } } }, exit: { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: .12, ease: standard } } };
+  ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: motionTokens.duration.fast } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } }
+  : { initial: { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` }, animate: { opacity: 1, scale: 1, filter: "blur(0px)", transition: { scale: motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter }, filter: { duration: motionTokens.duration.fast, ease: enter } } }, exit: { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.instant, ease: standard } } };
 
 /** Every label the slot can show sits invisibly underneath, so a swap never changes the slot's size. */
 function SwapText({ text, options, reduced }: { text: string; options: string[]; reduced: boolean }) {
@@ -129,9 +127,7 @@ function RollingNumber({ value, reduced }: { value: number; reduced: boolean }) 
   return <span className={styles.number} aria-hidden="true">
     <AnimatePresence initial={false} custom={track.direction}>
       {digits.map((digit, index) => <motion.span key={digits.length - 1 - index} className={styles.place} initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={reduced ? { duration: 0 } : { width: motionTokens.spring.morph, opacity: { duration: motionTokens.duration.fast } }}>
-        <AnimatePresence mode="popLayout" initial={false} custom={track.direction}>
-          <motion.span key={digit} className={styles.digit} custom={track.direction} variants={reduced ? fade : roll} initial="enter" animate="center" exit="exit">{digit}</motion.span>
-        </AnimatePresence>
+        <RollingDigit digit={Number(digit)} direction={track.direction} reduced={reduced} />
       </motion.span>)}
     </AnimatePresence>
   </span>;
@@ -148,7 +144,7 @@ function ProgressRing({ done, total, reduced }: { done: number; total: number; r
     </svg>
     <AnimatePresence initial={false}>
       {complete ? <motion.svg key="tick" className={styles.ringTick} viewBox="0 0 40 40" fill="none" aria-hidden="true" {...iconSwap(reduced)}>
-        <motion.path d="M13.5 20.5 18 25l8.5-9.5" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionTokens.duration.standard, ease: enter, delay: .12 }} />
+        <motion.path d="M13.5 20.5 18 25l8.5-9.5" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionTokens.duration.standard, ease: enter }} />
       </motion.svg> : null}
     </AnimatePresence>
   </span>;
@@ -161,7 +157,7 @@ function CheckButton({ checked, labelledBy, onToggle, reduced }: { checked: bool
     <span className={styles.checkVisual} aria-hidden="true">
       <motion.span className={styles.checkFill} initial={false} animate={{ scale: checked ? 1 : .6, opacity: checked ? 1 : 0 }} transition={reduced ? { duration: 0 } : { scale: motionTokens.spring.snappy, opacity: { duration: checked ? motionTokens.duration.instant : motionTokens.duration.fast } }} />
       <svg className={styles.checkMark} viewBox="0 0 22 22" fill="none">
-        <motion.path d="M6.75 11.25 9.75 14.25 15.25 8.25" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" initial={false} animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }} transition={reduced ? { duration: 0 } : checked ? { pathLength: { duration: motionTokens.duration.standard, ease: enter, delay: .05 }, opacity: { duration: .05, delay: .05 } } : { pathLength: quick, opacity: quick }} />
+        <motion.path d="M6.75 11.25 9.75 14.25 15.25 8.25" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" initial={false} animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }} transition={reduced ? { duration: 0 } : checked ? { pathLength: { duration: motionTokens.duration.standard, ease: enter }, opacity: { duration: .05 } } : { pathLength: quick, opacity: quick }} />
       </svg>
     </span>
   </button>;
@@ -169,8 +165,8 @@ function CheckButton({ checked, labelledBy, onToggle, reduced }: { checked: bool
 
 function ActionIcon({ state, reduced }: { state: "idle" | "pending" | "done"; reduced: boolean }) {
   const icon: ReactNode = state === "pending" ? <span className={styles.spinner} /> : state === "done"
-    ? <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionTokens.duration.standard, ease: enter, delay: .05 }} /></svg>
-    : <ArrowRight size={16} strokeWidth={1.75} />;
+    ? <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionTokens.duration.standard, ease: enter }} /></svg>
+    : <Icon icon={ArrowRight} size={16} />;
   return <span className={styles.actionIcon} aria-hidden="true">
     <AnimatePresence initial={false}><motion.span key={state} className={styles.actionGlyph} {...iconSwap(reduced)}>{icon}</motion.span></AnimatePresence>
   </span>;
@@ -195,9 +191,9 @@ function StepItem({ step, baseId, done, expanded, pending, error, reduced, onTog
               <AnimatePresence initial={false}>
                 {error ? <motion.div key="error" className={styles.errorSlot} {...collapse(reduced)}><p className={styles.error} role="alert">{error}</p></motion.div> : null}
               </AnimatePresence>
-              {step.actionLabel ? <button type="button" className={styles.action} data-primary="" data-state={actionState} aria-disabled={actionState !== "idle" || undefined} aria-busy={pending || undefined} onClick={onRun}>
+              {step.actionLabel ? <Button type="button" size="sm" className={styles.action} data-primary="" data-state={actionState} aria-disabled={actionState !== "idle" || undefined} aria-busy={pending || undefined} onClick={onRun}>
                 {step.actionLabel}<ActionIcon state={actionState} reduced={reduced} />
-              </button> : null}
+              </Button> : null}
             </div>
           </motion.div> : null}
         </AnimatePresence>
@@ -298,8 +294,8 @@ export function OnboardingChecklist({ title, doneTitle = "You’re all set", ste
   const completed = steps.filter(step => state.settled.includes(step.id));
   const titleId = `${baseId}-title`, bodyId = `${baseId}-body`, groupId = `${baseId}-completed`;
   const bodyTransition: Transition = reduced ? { duration: 0 } : state.hidden
-    ? { height: { ...motionTokens.spring.smooth, visualDuration: .34 }, opacity: { duration: motionTokens.duration.fast, ease: standard } }
-    : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: enter, delay: .05 } };
+    ? { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast, ease: standard } }
+    : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: enter } };
 
   return <section ref={root} className={[styles.card, className].filter(Boolean).join(" ")} aria-labelledby={titleId} data-complete={allDone || undefined} data-hidden={state.hidden || undefined}>
     <div className={styles.header}>
@@ -308,11 +304,11 @@ export function OnboardingChecklist({ title, doneTitle = "You’re all set", ste
         <h3 id={titleId} className={styles.title}><span className={styles.srOnly}>{allDone ? doneTitle : title}</span><SwapText text={allDone ? doneTitle : title} options={[title, doneTitle]} reduced={reduced} /></h3>
         <p className={styles.count}><span className={styles.srOnly}>{doneCount} of {total} done</span><span className={styles.countVisual} aria-hidden="true"><RollingNumber value={doneCount} reduced={reduced} />&nbsp;of {total} done</span></p>
       </div>
-      <button type="button" className={styles.hide} aria-expanded={!state.hidden} aria-controls={bodyId} onClick={toggleHidden}>
+      <Button variant="ghost" size="sm" type="button" className={styles.hide} aria-expanded={!state.hidden} aria-controls={bodyId} onClick={toggleHidden}>
         <span className={styles.hideLabel}><SwapText text={state.hidden ? "Show" : "Hide"} options={["Hide", "Show"]} reduced={reduced} /></span>
         <span className={styles.srOnly}>{state.hidden ? "Show" : "Hide"} checklist</span>
-        <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: state.hidden ? 180 : 0 }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}><ChevronUp size={16} strokeWidth={1.75} /></motion.span>
-      </button>
+        <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: state.hidden ? 180 : 0 }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}><Icon icon={ChevronUp} size={16} /></motion.span>
+      </Button>
     </div>
     <motion.div id={bodyId} className={styles.body} initial={false} animate={state.hidden ? { height: 0, opacity: 0 } : { height: "auto", opacity: 1 }} transition={bodyTransition} inert={state.hidden}>
       <div className={styles.bodyInner}>
@@ -327,7 +323,7 @@ export function OnboardingChecklist({ title, doneTitle = "You’re all set", ste
             <button type="button" className={styles.groupToggle} data-group-toggle="" aria-expanded={state.groupOpen} aria-controls={groupId} onClick={() => dispatch({ type: "group" })}>
               <span className={styles.srOnly}>{completed.length} completed</span>
               <span className={styles.groupLabel} aria-hidden="true"><RollingNumber value={completed.length} reduced={reduced} />&nbsp;completed</span>
-              <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: state.groupOpen ? 0 : 180 }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}><ChevronUp size={16} strokeWidth={1.75} /></motion.span>
+              <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: state.groupOpen ? 0 : 180 }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}><Icon icon={ChevronUp} size={16} /></motion.span>
             </button>
             <AnimatePresence initial={false}>
               {state.groupOpen ? <motion.div key="list" id={groupId} className={styles.groupPanel} {...collapse(reduced)}>

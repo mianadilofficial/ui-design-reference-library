@@ -19,19 +19,19 @@
 .barInner[data-stack] .barActions { display: grid; grid-template-columns: auto 1fr 1fr; }
 .barInner[data-stack] { padding-right: 8px; }
 
-.policy { padding: 0; border: 0; background: none; color: var(--foreground); cursor: pointer; font: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; transition: text-decoration-color var(--duration-fast) var(--ease-standard); }
+a.policy { padding: 0; border: 0; background: none; color: var(--foreground); cursor: pointer; font: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; transition: text-decoration-color var(--duration-fast) var(--ease-standard); }
 
 .panel { container-type: inline-size; display: grid; gap: var(--space-3); padding: 18px; }
 .panelHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-block: -4px -6px; }
 .title { margin: 0; font-size: var(--text-base); font-weight: 500; line-height: var(--leading-body); }
 .description { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); text-wrap: pretty; }
-.iconButton { display: inline-grid; width: 32px; height: 32px; flex: none; place-items: center; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
-.iconButton:active { background: var(--surface-muted); color: var(--foreground); }
+.panelHead .iconButton { padding: 0; width: 32px; flex: none; }
+.categoryIcon { flex: none; color: var(--text-secondary); }
 
 .list { display: grid; max-height: var(--cookie-consent-list-max, min(46vh, 300px)); margin: 0 -6px; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; scrollbar-width: thin; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: 10px 6px; border-top: 1px solid var(--border-subtle); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--border-subtle); }
 .row:first-child { border-top: 0; }
-.rowText { display: grid; min-width: 0; gap: 2px; }
+.rowText { flex: 1; display: grid; min-width: 0; gap: 2px; }
 .rowLabel { color: var(--foreground); font-size: var(--text-sm); font-weight: 500; line-height: var(--leading-body); }
 .rowLabel[for] { cursor: pointer; }
 .rowHint { margin: 0; color: var(--text-muted); font-size: var(--text-xs); line-height: var(--leading-body); }
@@ -41,15 +41,12 @@
 .save { grid-column: 1 / -1; }
 
 .chipFace { height: 44px; }
-.chip { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--foreground); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard); }
-.chip:active { background: var(--surface-muted); }
+.chipFace .chip { width: 44px; height: 44px; padding: 0; border-radius: var(--radius-pill); }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (hover: hover) and (pointer: fine) {
   .policy:hover { text-decoration-color: currentColor; }
-  .iconButton:hover { background: var(--surface-muted); color: var(--foreground); }
-  .chip:hover { background: var(--surface-muted); }
 }
 
 /* Below about 340px the three bar buttons no longer fit one row: refusing and accepting share it, and Customize takes the row under them. */
@@ -65,4 +62,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .policy, .iconButton, .chip { transition: none; }
+}
+
+@media (pointer: coarse) {
+  .panelActions button, .barActions button, .panelHead .iconButton { min-height: 44px; }
+  .panelHead .iconButton { width: 44px; }
 }

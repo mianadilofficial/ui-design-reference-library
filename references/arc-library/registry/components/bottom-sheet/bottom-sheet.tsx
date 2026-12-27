@@ -4,8 +4,10 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, WheelEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
-import { X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
+import { Button } from "@/registry/components/button/button";
 import styles from "./bottom-sheet.module.css";
 
 /**
@@ -48,8 +50,8 @@ const STRETCH = 120;
 const LOW_DIM = .78;
 
 const settle = motionTokens.spring.smooth;
-/** Leaving is shorter than arriving; a flick keeps its velocity through the same spring. */
-const leave = { ...motionTokens.spring.smooth, visualDuration: .3 };
+/** Leaving runs on the same panel spring, so a flick keeps its velocity through it. */
+const leave = motionTokens.spring.smooth;
 const fade = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] as [number, number, number, number] };
 
 /** iOS-style resistance: follows the finger at first, then approaches STRETCH. */
@@ -370,9 +372,9 @@ function Sheet({ title, description, detents = [.45, .92], initialDetent = 0, on
               <DialogPrimitive.Title className={styles.title}>{title}</DialogPrimitive.Title>
               {description ? <DialogPrimitive.Description className={styles.description}>{description}</DialogPrimitive.Description> : null}
             </div>
-            <DialogPrimitive.Close className={styles.close} aria-label={closeLabel}>
-              <X size={16} strokeWidth={1.75} aria-hidden="true" />
-            </DialogPrimitive.Close>
+            <DialogPrimitive.Close asChild><Button variant="ghost" size="sm" type="button" className={styles.close} aria-label={closeLabel}>
+              <Icon icon={Cancel01Icon} size={16} />
+            </Button></DialogPrimitive.Close>
           </div>
         </div>
         <div ref={bodyRef} className={styles.body} onWheel={bodyWheel} onFocus={bodyFocus}>{children}</div>

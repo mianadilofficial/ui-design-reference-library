@@ -4,7 +4,7 @@ import { forwardRef, useCallback, useId, useImperativeHandle, useLayoutEffect, u
 import type { CSSProperties, HTMLAttributes, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { Transition } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./radio-cards.module.css";
 
 export interface RadioCardOption {
@@ -47,7 +47,7 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const GLIDE = physical(.42, 0);
+const GLIDE = physical(motionTokens.spring.morph.visualDuration, 0);
 
 const subscribe = () => () => {};
 function useReducedFlag() {
@@ -92,15 +92,16 @@ export const RadioCards = forwardRef<HTMLDivElement, RadioCardsProps>(function R
   }, [h, o, reduced, selectedIndex, w, x, y]);
 
   const placeRef = useRef(place);
-  useLayoutEffect(() => { placeRef.current = place; place(true); }, [place]);
+  useLayoutEffect(() => { placeRef.current = place; place(!rootRef.current?.querySelector("[data-card]:focus-visible")); }, [place]);
   // A resize only snaps the ring to the new layout; it never replays the glide.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => placeRef.current(false));
     observer.observe(root);
+    root.querySelectorAll("[data-card]").forEach(card => observer.observe(card));
     return () => observer.disconnect();
-  }, []);
+  }, [options.length]);
 
   const cards = () => Array.from(rootRef.current?.querySelectorAll<HTMLElement>("[data-card]") ?? []);
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, index: number) => {

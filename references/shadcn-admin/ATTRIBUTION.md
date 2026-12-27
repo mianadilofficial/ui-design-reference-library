@@ -3,8 +3,8 @@
 - **Original repository:** https://github.com/satnaing/shadcn-admin
 - **Author:** Sat Naing (satnaing)
 - **License:** MIT (original LICENSE file preserved untouched)
-- **Mirrored snapshot commit:** de00d9aecf83d50a2aba9770fdf25c4811b39281
-- **Mirrored on:** 2026-12-06
+- **Mirrored snapshot commit:** 48a317ff4a5a098ca9a7cb78005509526cc356bc
+- **Mirrored on:** 2026-12-27
 
 ## Why it was picked
 

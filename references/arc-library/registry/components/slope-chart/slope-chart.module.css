@@ -49,3 +49,6 @@
 @media (prefers-reduced-motion: reduce) {
   .item, .line, .dot, .labels, .tooltip { transition: none; }
 }
+
+:root .item:is([data-accent], [data-on]) { --ink: var(--link-accent); }
+:root .labels[data-on] .name { color: var(--link-accent); }

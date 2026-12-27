@@ -41,7 +41,7 @@
 .selectMark { position: absolute; inset: -1px; width: 18px; height: 18px; overflow: visible; }
 /* The native checkbox is hidden, so its keyboard focus outline is drawn on the visible box. */
 .selectInput:focus-visible + .selectBox { outline: var(--focus-outline-width, 2px) solid var(--focus-outline, color-mix(in oklab, var(--accent-strong) 72%, transparent)); outline-offset: 2px; }
-.selectInput:active + .selectBox { transform: scale(.95); transition: border-color var(--duration-fast) var(--ease-standard), transform 110ms var(--ease-standard); }
+.selectInput:active + .selectBox { transform: scale(var(--press-scale-icon, .95)); transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
 
 .footer { display: flex; height: 44px; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-2) 0 var(--space-4); border-top: 1px solid var(--border); color: var(--text-muted); font-size: var(--text-sm); line-height: var(--leading-body); letter-spacing: var(--tracking-body); }
 .count { display: inline-flex; min-width: 0; align-items: baseline; gap: .28em; white-space: nowrap; transition: color var(--duration-standard) var(--ease-standard); }
@@ -50,7 +50,6 @@
 .swapInner { position: relative; display: inline-flex; width: max-content; }
 .swapText { display: inline-block; white-space: nowrap; }
 .number { font-variant-numeric: tabular-nums; }
-.clear { height: 30px; flex: none; border: 0; border-radius: var(--radius-control); padding: 0 var(--space-3); background: transparent; color: var(--foreground); font: inherit; font-weight: 500; letter-spacing: inherit; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard); -webkit-tap-highlight-color: transparent; }
 
 .empty { height: 120px !important; color: var(--text-muted) !important; text-align: center !important; }
 
@@ -111,8 +110,48 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .table th, .table td, .table tbody tr, .sortInner, .sortHint, .selectBox, .count, .clear, .table th .sortButton { transition: none !important; }
+  .table th, .table td, .table tbody tr, .sortInner, .sortHint, .selectBox, .count, .table th .sortButton { transition: none !important; }
   .selectInput:active + .selectBox { transform: none; }
 }
 
 @keyframes stripFade { to { opacity: 1; } }
+
+/* v2: 36px header, 40px rows, 12px cell inset, 16px checkboxes, panel corners. */
+:root .wrapper { border-radius: var(--radius-panel); }
+:root .table th { height: 36px; padding: 0 var(--space-3); font-size: var(--text-xs); }
+:root .table th[data-sortable] { padding: 0; }
+:root .table td { height: 40px; padding: 0 var(--space-3); }
+:root .sortButton { height: 36px; padding: 0 var(--space-3); }
+:root .selectCol, :root .selectCell { width: 36px; }
+:root .table .selectCell { padding-left: var(--space-3); }
+:root .selectHit { height: 36px; }
+:root .selectBox, :root .selectMark { width: 16px; height: 16px; border-radius: 5px; }
+:root .footer { height: 40px; padding-left: var(--space-3); font-size: var(--text-xs); }
+@media (hover: hover) and (pointer: fine) { :root .table tbody tr:hover td { --cell-fill: color-mix(in oklab, var(--foreground) 2.5%, var(--cell-base)); } }
+
+:root .wrapper { --column-tint: var(--accent-soft); }
+:root .table th[data-sorted] .sortInner { color: var(--link-accent); }
+@media (pointer: coarse) {
+  :root .table th, :root .table td, :root .table .sortButton, :root .table .selectHit, :root .footer { height: 44px; }
+  :root .table .selectCell { width: 44px; padding: 0; }
+  :root .table .selectHit { justify-content: center; }
+}
+@media (max-width: 620px) {
+  :root .table thead tr { flex-wrap: wrap; gap: 0; padding: 4px 0; }
+  :root .table th.selectCell { position: static; margin: 0; padding: 0; }
+  :root .table th.selectCell::after { display: none; }
+  :root .table th, :root .table th.selectCell .selectHit, :root .table th .sortButton { height: 44px; }
+  :root .table th[data-sorted] .sortButton { background: var(--accent-soft); }
+  :root .table tbody td { height: auto; padding: 0; }
+  :root .table td.selectCell { left: 0; width: 44px; }
+  :root .table tbody tr { align-items: center; row-gap: 4px; }
+  :root .table td[data-primary] { white-space: normal; overflow-wrap: anywhere; }
+  :root .table thead tr { justify-content: space-between; }
+  :root .table[data-selectable] th[data-primary] .sortButton, :root .table th .sortButton { min-width: 44px; height: 44px; justify-content: center; padding-inline: 0; }
+  :root .table th .sortInner { position: relative; gap: 0; }
+  :root .table th .sortIcon { position: absolute; top: 100%; left: calc(50% - 8px); }
+  :root .table th .sortArrow { color: var(--link-accent); }
+  :root .table th .sortArrow svg { width: 12px; height: 12px; }
+  :root .table th[data-sorted] .sortInner { transform: translateY(-4px); }
+  :root .table th[data-sorted] .sortIcon { top: calc(100% - 2px); }
+}

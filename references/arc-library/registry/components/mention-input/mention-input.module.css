@@ -27,7 +27,7 @@
   padding: 11px 14px;
   border: 0;
   font: inherit;
-  font-size: var(--text-base);
+  font-size: var(--text-field);
   letter-spacing: var(--tracking-body);
   line-height: 24px;
   overflow-wrap: break-word;
@@ -132,3 +132,12 @@
 .empty { margin: 0; padding: 10px 10px; color: var(--text-secondary); font-size: var(--text-sm); }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+:root .field[data-focused] { border-color: var(--accent); }
+:root .token { border-radius: 8px; }
+:root .highlight { background: var(--accent-soft); border-radius: max(8px, calc(var(--radius-panel) - 6px)); }
+:root .popover { border-radius: var(--radius-panel); }
+:root .option[aria-selected="true"] .optionLabel { color: var(--link-accent); }
+@media (pointer: coarse), (max-width: 640px) {
+  :root .option { min-height: 44px; }
+}

@@ -10,12 +10,19 @@ import { FileIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface CodeComparisonProps {
+  /** The code snippet to display in the "before" section. */
   beforeCode: string
+  /** The code snippet to display in the "after" section. */
   afterCode: string
+  /** The language of the code snippets (e.g., "typescript"). */
   language: string
+  /** The filename to display for the code snippets. */
   filename: string
+  /** The theme to use for light mode. */
   lightTheme: string
+  /** The theme to use for dark mode. */
   darkTheme: string
+  /** The color to use for highlighting the code snippets. */
   highlightColor?: string
 }
 
@@ -34,6 +41,8 @@ export function CodeComparison({
   const hasRightFocus = highlightedAfter.includes('class="line focused"')
 
   useEffect(() => {
+    let isStale = false
+
     async function highlightCode() {
       try {
         const { codeToHtml } = await import("shiki")
@@ -58,15 +67,21 @@ export function CodeComparison({
             transformerNotationFocus({ matchAlgorithm: "v3" }),
           ],
         })
+        if (isStale) return
         setHighlightedBefore(before)
         setHighlightedAfter(after)
       } catch (error) {
+        if (isStale) return
         console.error("Error highlighting code:", error)
-        setHighlightedBefore(`<pre>${beforeCode}</pre>`)
-        setHighlightedAfter(`<pre>${afterCode}</pre>`)
+        setHighlightedBefore("")
+        setHighlightedAfter("")
       }
     }
     highlightCode()
+
+    return () => {
+      isStale = true
+    }
   }, [beforeCode, afterCode, language, lightTheme, darkTheme])
 
   const renderCode = (code: string, highlighted: string) => {

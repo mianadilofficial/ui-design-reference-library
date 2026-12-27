@@ -9,7 +9,9 @@ interface Position {
 }
 
 export interface SmoothCursorProps {
+  /** Custom cursor component to replace the default cursor. */
   cursor?: React.ReactNode
+  /** Configuration object for the spring animation behavior. */
   springConfig?: {
     damping: number
     stiffness: number
@@ -18,7 +20,8 @@ export interface SmoothCursorProps {
   }
 }
 
-const DESKTOP_POINTER_QUERY = "(any-hover: hover) and (any-pointer: fine)"
+const DESKTOP_POINTER_QUERY =
+  "(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)"
 
 function isTrackablePointer(pointerType: string) {
   return pointerType !== "touch"

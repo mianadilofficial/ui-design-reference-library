@@ -13,7 +13,7 @@
 @media (hover: hover) and (pointer: fine) { .tag button:hover { background: var(--surface); color: var(--foreground); } }
 .tag button:focus-visible { background: var(--surface); color: var(--foreground); outline: none; box-shadow: inset 0 0 0 1.5px var(--focus-ring); }
 /* Quick press, spring release. */
-.tag button:active { transform: scale(.96); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
+.tag button:active { transform: scale(var(--press-scale, .96)); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
 .content input { flex: 1 1 100px; min-width: 80px; min-height: 28px; box-sizing: border-box; border: 0; padding: 0 5px; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-sm); }
 .content input:focus, .content input:focus-visible { outline: none; }
 .content input::placeholder { color: transparent; }
@@ -32,3 +32,16 @@
 .word { display: inline-block; white-space: pre; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .control, .tag button { transition: none; } .tag button:active { transform: none; } }
+
+:root .tag { min-width: 0; max-width: 100%; font-size: var(--text-xs); }
+:root .tagLabel { overflow-wrap: anywhere; white-space: normal; }
+:root .tag button { flex: none; }
+:root .control:focus-within { border-color: var(--accent); box-shadow: none; }
+:root .content input { font-size: var(--text-field); }
+@media (pointer: coarse) {
+  :root .tag { padding-inline: 12px 0; gap: 0; }
+  :root .tag button { width: 44px; height: 44px; }
+  :root .content input { min-height: 44px; }
+}
+
+:root .tag[data-duplicate] { color: var(--link-accent); background: var(--accent-soft); }

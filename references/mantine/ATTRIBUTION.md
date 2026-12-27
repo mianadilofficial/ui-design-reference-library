@@ -4,7 +4,7 @@
 - **Author:** Vitaly Rtishchev
 - **Original URL:** https://github.com/mantinedev/mantine
 - **License:** MIT License — see `LICENSE` in this folder (Copyright (c) 2021 Vitaly Rtishchev)
-- **Mirrored snapshot:** commit `329678955eb93f1ef686a62d70afb6cfed502113` (2026-12-20), shallow sparse clone (`--depth 1`, `packages/` only — docs site excluded for size)
+- **Mirrored snapshot:** commit `25622f303f15f04abc2a9a26f1fcb9dcd6e622ec` (2026-12-27), shallow sparse clone (`--depth 1`, `packages/` only — docs site excluded for size)
 - **What it is:** A full-featured React component library — 100+ components plus hooks, forms, notifications, charts, data tables, and a powerful theming system with dark mode.
 - **Why it's here:** The batteries-included design-system reference — agents study its theming architecture, compound-component patterns, and hooks library as an alternative to shadcn/heroui-style builds.
 

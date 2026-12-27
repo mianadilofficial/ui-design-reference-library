@@ -1,8 +1,9 @@
 "use client";
 
+import { RollingDigit, useRollDirection } from "../animated-counter/animated-counter";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
-import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion } from "motion/react";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./countdown.module.css";
 
 export type CountdownUnit = "days" | "hours" | "minutes" | "seconds";
@@ -33,7 +34,7 @@ export interface CountdownProps {
   className?: string;
 }
 
-const { spring, stagger } = motionTokens;
+const { spring } = motionTokens;
 const DEFAULT_UNITS: CountdownUnit[] = ["days", "hours", "minutes", "seconds"];
 const SECONDS: Record<CountdownUnit, number> = { days: 86_400, hours: 3_600, minutes: 60, seconds: 1 };
 /** How far each unit counts before carrying into the next, when a larger unit is shown. */
@@ -78,35 +79,9 @@ function basesFor(unit: CountdownUnit, largest: boolean, length: number) {
 const subscribeNothing = () => () => {};
 const subscribeVisibility = (notify: () => void) => { document.addEventListener("visibilitychange", notify); return () => document.removeEventListener("visibilitychange", notify); };
 
-/** One digit on a wheel. Its offset from the wheel position decides where it sits and how clearly it shows. */
-function Glyph({ position, digit, base }: { position: MotionValue<number>; digit: number; base: number }) {
-  const offset = useTransform(position, current => ((((digit - current) % base) + base * 1.5) % base) - base / 2);
-  const y = useTransform(offset, current => `${current}em`);
-  const opacity = useTransform(offset, current => Math.max(0, 1 - Math.abs(current)));
-  const visibility = useTransform(offset, current => Math.abs(current) >= 1 ? "hidden" : "visible");
-  const filter = useTransform(offset, current => Math.abs(current) < .02 || Math.abs(current) >= 1 ? "none" : `blur(${(Math.abs(current) * motionTokens.blur.subtle).toFixed(2)}px)`);
-  return <motion.span className={styles.glyph} style={{ y, opacity, filter, visibility }}>{digit}</motion.span>;
-}
-
-/** A digit wheel that takes the short way round, so a countdown ticks downward and a wrap such as 00 → 59 is one step. */
-function Wheel({ digit, base, delay, reduced }: { digit: number; base: number; delay: number; reduced: boolean }) {
-  const position = useMotionValue(0);
-  const wheel = useRef({ digit: 0, target: 0, revealed: false });
-  useEffect(() => {
-    const state = wheel.current;
-    if (state.digit === digit) { state.revealed = true; return; }
-    const up = (digit - state.digit + base) % base, down = base - up;
-    state.target += down <= up ? -down : up;
-    state.digit = digit;
-    const first = !state.revealed;
-    state.revealed = true;
-    // A new animation on the same value takes over from the one in flight, keeping its velocity; no cleanup, so a re-run never strands a wheel mid-turn.
-    if (reduced) position.jump(state.target);
-    else animate(position, state.target, first ? { ...spring.smooth, delay } : spring.snappy);
-  }, [base, delay, digit, position, reduced]);
+function Wheel({ digit, base, reduced, direction, pending }: { direction: number; pending: boolean; digit: number; base: number; reduced: boolean }) {
   return <motion.span className={styles.wheel} initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={reduced ? { duration: 0 } : spring.morph}>
-    <span className={styles.sizer}>0</span>
-    {Array.from({ length: base }, (_, value) => <Glyph key={value} position={position} digit={value} base={base} />)}
+    <RollingDigit digit={digit} direction={direction} reduced={reduced} base={base} armed={pending} />
   </motion.span>;
 }
 
@@ -163,6 +138,7 @@ export function Countdown({ target, timeZone, units = DEFAULT_UNITS, variant = "
   const seconds = left === null ? 0 : Math.ceil(left / 1000);
   const parts = partsFor(seconds, shownUnits);
   const pending = left === null;
+  const direction = useRollDirection(seconds);
   const compact = variant === "compact";
 
   // The shell springs to the size of whatever it holds, so the digits can morph into the finished label without a jump.
@@ -183,9 +159,7 @@ export function Countdown({ target, timeZone, units = DEFAULT_UNITS, variant = "
   }, [height, reduced, width]);
 
   const spoken = complete ? (typeof completeLabel === "string" ? completeLabel : "Complete") : pending ? "" : parts.filter((part, index) => part.value > 0 || index === parts.length - 1).filter(part => seconds < 60 || part.unit !== "seconds").map(part => `${part.value} ${part.value === 1 ? NAMES[part.unit][2] : `${NAMES[part.unit][2]}s`}`).join(", ");
-  const swap = reduced
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: motionTokens.duration.fast } }
-    : { initial: { opacity: 0, scale: .92, filter: `blur(${motionTokens.blur.soft}px)` }, animate: { opacity: 1, scale: 1, filter: "blur(0px)" }, exit: { opacity: 0, scale: .92, filter: `blur(${motionTokens.blur.soft}px)`, transition: { duration: motionTokens.duration.fast } }, transition: spring.morph };
+  const swap = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: reduced ? 0 : motionTokens.duration.fast } };
 
   return <div ref={root} className={[styles.countdown, className].filter(Boolean).join(" ")} data-variant={variant} data-complete={complete || undefined} data-pending={pending || undefined} role="timer" aria-label={label}>
     <motion.div className={styles.shell} style={{ width, height }}>
@@ -201,7 +175,7 @@ export function Countdown({ target, timeZone, units = DEFAULT_UNITS, variant = "
                   {!compact && group > 0 && <span className={styles.colon}>:</span>}
                   <span className={styles.group}>
                     <span className={styles.number}><AnimatePresence initial={false}>
-                      {[...text].map((char, index) => <Wheel key={`${part.unit}${text.length - index}`} digit={Number(char)} base={bases[index]!} delay={Math.min((group * 2 + index) * stagger.item, .3)} reduced={reduced} />)}
+                      {[...text].map((char, index) => <Wheel direction={direction} pending={pending} key={`${part.unit}${text.length - index}`} digit={Number(char)} base={bases[index]!} reduced={reduced} />)}
                     </AnimatePresence></span>
                     <span className={styles.name}>{NAMES[part.unit][compact ? 1 : 0]}</span>
                   </span>

@@ -2,7 +2,7 @@
 
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./range-histogram-slider.module.css";
 
 export interface RangeHistogramSliderProps {
@@ -40,9 +40,8 @@ const { spring } = motionTokens;
 /** Motion drops velocity on time-defined springs, so anything a gesture hands off to runs the same spring written as stiffness and damping. */
 const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: number }) => { const root = (2 * Math.PI) / (visualDuration * 1.2); return { type: "spring" as const, stiffness: root * root, damping: 2 * (1 - bounce) * root, restDelta: .002, restSpeed: .02 }; };
 const thumbSpring = physical(spring.snappy);
-const kickSpring = physical(spring.morph);
 /** Pixels of rubber-band travel past a limit, pixel reach of a bar edge on release, and the speed a key press at a limit strains with. */
-const STRETCH = 10, BIN_SNAP_PX = 9, BUMP_PX = 150;
+const STRETCH = 10, BIN_SNAP_PX = 9;
 const rubber = (distance: number, limit = STRETCH) => Math.sign(distance) * (1 - 1 / (Math.abs(distance) * .55 / limit + 1)) * limit;
 /** Where a release is heading, from a scroll-like deceleration (rate .99), in the same units as the velocity. */
 const project = (velocity: number) => velocity * .099;
@@ -215,7 +214,7 @@ export function RangeHistogramSlider({ label, data, value, defaultValue, onValue
     thumb.lag.jump(0);
     thumb.pos.jump(from);
     goal.current[index] = goalPct;
-    if (reduced) thumb.pos.jump(goalPct); else animate(thumb.pos, goalPct, { ...thumbSpring, velocity });
+    if (reduced) thumb.pos.jump(goalPct); else animate(thumb.pos, goalPct, { ...thumbSpring, velocity: 0 });
     commit(index, next);
     setDragging(null);
     onValueCommit?.(latest.current);
@@ -235,11 +234,7 @@ export function RangeHistogramSlider({ label, data, value, defaultValue, onValue
     event.preventDefault();
     setLastActive(index);
     const next = settle(index, wanted, current);
-    if (next === now) {
-      const toward = Math.sign(wanted - now);
-      if (toward && !reduced) animate(thumbs[index]!.pos, goal.current[index]!, { ...kickSpring, velocity: (toward * BUMP_PX / trackWidth()) * 100 });
-      return;
-    }
+    if (next === now) return;
     commit(index, next);
     onValueCommit?.(latest.current);
   }
@@ -277,7 +272,7 @@ function Thumb({ index, shown, value, text, low, high, label, active, lifted, di
   return <motion.div className={styles.layer} style={{ x, zIndex: active ? 2 : 1 }}>
     <span className={styles.guide} data-on={lifted || undefined} aria-hidden="true" />
     <motion.div role="slider" data-thumb="" data-index={index} className={styles.thumb} tabIndex={disabled ? -1 : 0} aria-label={label} aria-valuemin={low} aria-valuemax={high} aria-valuenow={value} aria-valuetext={text} aria-orientation="horizontal" aria-disabled={disabled || undefined}
-      initial={false} animate={{ scale: lifted ? 1.18 : 1 }} transition={reduced ? { duration: 0 } : spring.snappy} onKeyDown={onKeyDown} />
+      initial={false} animate={{ scale: lifted && !reduced ? .97 : 1 }} transition={reduced ? { duration: 0 } : spring.snappy} onKeyDown={onKeyDown} />
   </motion.div>;
 }
 

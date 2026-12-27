@@ -13,6 +13,7 @@ export function ComponentPreviewTabs({
   name,
   align = "center",
   hideCode = false,
+  compact = false,
   component,
   source,
   ...props
@@ -20,6 +21,7 @@ export function ComponentPreviewTabs({
   name: string
   align?: "center" | "start" | "end"
   hideCode?: boolean
+  compact?: boolean
   component: React.ReactNode
   source: React.ReactNode
 }) {
@@ -62,7 +64,7 @@ export function ComponentPreviewTabs({
         <div
           data-slot="preview"
           data-active={tab === "preview"}
-          className="invisible overflow-hidden data-[active=true]:visible"
+          className="invisible overflow-hidden data-[active=false]:max-h-[min(40rem,75svh)] data-[active=true]:visible"
         >
           <div className="flex items-center justify-end gap-2 p-4">
             <OpenInV0Button url={`https://magicui.design/r/${name}.json`} />
@@ -78,7 +80,8 @@ export function ComponentPreviewTabs({
             key={key}
             data-align={align}
             className={cn(
-              "preview flex min-h-[450px] w-full justify-center p-10 data-[align=center]:items-center data-[align=end]:items-end data-[align=start]:items-start"
+              "preview flex w-full justify-center data-[align=center]:items-center data-[align=end]:items-end data-[align=start]:items-start",
+              compact ? "min-h-64 px-5 py-8 sm:px-10" : "min-h-[450px] p-10"
             )}
           >
             {component}
@@ -87,7 +90,7 @@ export function ComponentPreviewTabs({
         <div
           data-slot="code"
           data-active={tab === "code"}
-          className="absolute inset-0 hidden overflow-hidden rounded-md data-[active=true]:block **:[figure]:!m-0 **:[figure]:h-full **:[pre]:h-full **:[pre]:max-h-full"
+          className="absolute inset-0 hidden overflow-hidden rounded-md data-[active=true]:block **:[figure]:!m-0 **:[figure]:grid **:[figure]:grid-cols-1 **:[figure]:grid-rows-[auto_minmax(0,1fr)] **:[pre]:h-full"
         >
           {source}
         </div>

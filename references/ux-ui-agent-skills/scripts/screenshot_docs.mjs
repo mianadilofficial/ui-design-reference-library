@@ -39,8 +39,13 @@ const SHOTS = [
   ['examples/component-states/button.html',   'button-states-light.png',  'light', [1280, 520],  false],
   ['examples/component-states/button.html',   'button-states-dark.png',   'dark',  [1280, 520],  false],
   // the before/after pair: the statistical defaults, and the same screen built to the rules
-  ['tests/fixtures/bad/slop-screen.html',     'before-slop.png',          'light', [1280, 760],  false],
+  ['tests/fixtures/bad/slop-screen.html',     'before-slop.png',          'light', [1280, 1000], false],
   ['examples/terminal/index.html',            'terminal-dark.png',        'dark',  [1600, 1750], false],
+  // the same reference app with only its token layer swapped for three library
+  // specs (.github/brand/apply/build.mjs), at the reference app's own size
+  ['.github/brand/apply/linear-app.html',     'applied-linear-app.png',   'dark',  [1280, 1000], true],
+  ['.github/brand/apply/stripe.html',         'applied-stripe.png',       'light', [1280, 1000], true],
+  ['.github/brand/apply/vercel.html',         'applied-vercel.png',       'light', [1280, 1000], true],
   // GitHub's social preview: 2:1, uploaded by hand in Settings -> General.
   // It is never shown inline in the README, so --check exempts it below. Its
   // source is a real card built from the token theme and three screens that
@@ -115,6 +120,16 @@ const NOT_INLINE = new Set(['social-preview.png']);
 function check() {
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   const referenced = new Set([...readme.matchAll(/\.github\/images\/([\w.-]+\.png)/g)].map(m => m[1]));
+  /* The README shows most shots inside a plate (.github/brand/plates), one
+     composed image per figure, so a shot a plate the README shows uses counts
+     as shown. */
+  const PLATES = join(ROOT, '.github', 'brand', 'plates');
+  if (existsSync(PLATES)) {
+    for (const f of readdirSync(PLATES).filter(f => f.endsWith('.html'))) {
+      if (!referenced.has(`plate-${f.slice(0, -5)}-dark.png`)) continue;
+      for (const m of readFileSync(join(PLATES, f), 'utf8').matchAll(/images\/([\w.-]+\.png)/g)) referenced.add(m[1]);
+    }
+  }
   const onDisk = existsSync(OUT) ? new Set(readdirSync(OUT).filter(f => f.endsWith('.png'))) : new Set();
   const declared = new Set([...SHOTS.map(s => s[1]), ...COPIES.map(c => c[1])]);
   const issues = [];

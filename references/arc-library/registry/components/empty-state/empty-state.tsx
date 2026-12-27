@@ -2,8 +2,9 @@
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type HTMLMotionProps, type MotionProps, type TargetAndTransition, type Transition } from "motion/react";
-import { Folder } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Folder01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./empty-state.module.css";
 
 export interface EmptyStateProps {
@@ -17,11 +18,11 @@ export interface EmptyStateProps {
 }
 
 const exitFast: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
-const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` };
+const textIn: TargetAndTransition = { opacity: 0 };
+const textOut: TargetAndTransition = { opacity: 0, transition: exitFast };
+const iconIn: TargetAndTransition = { opacity: 0, scale: .9, filter: `blur(${motionTokens.blur.subtle}px)` };
 const shown: TargetAndTransition = { opacity: 1, y: "0em", scale: 1, filter: "blur(0px)" };
-const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
+const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: 0 } };
 
 /** Outgoing copies are hidden from assistive tech while they fade. */
 function Swap(props: HTMLMotionProps<"span">) {
@@ -71,8 +72,8 @@ function HeightFrame({ reduce, morphKey, children }: { reduce: boolean | null; m
 
 export function EmptyState({ title, description, action, icon, className, label }: EmptyStateProps) {
   const reduce = useReducedMotion();
-  const glyph = icon ?? <Folder width={24} height={24} strokeWidth={1.5} />;
-  const enter: Transition = reduce ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
+  const glyph = icon ?? <Icon icon={Folder01Icon} size={20} />;
+  const enter: Transition = reduce ? { duration: 0 } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
   const swap: MotionProps = { initial: reduce ? { opacity: 0 } : textIn, animate: shown, exit: reduce ? fadeOut : textOut, transition: enter };
   // The result of an action morphs in place: the icon crossfades and the copy rises in while the old copy leaves.
   return <section className={[styles.root, className].filter(Boolean).join(" ")} aria-label={label}>

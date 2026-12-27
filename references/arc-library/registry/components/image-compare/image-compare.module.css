@@ -23,3 +23,5 @@
 .chevrons { display: flex; align-items: center; }
 .chevron { display: grid; margin-inline: -2.5px; place-items: center; }
 @media (prefers-reduced-motion: reduce) { .handle { transition: none; } }
+
+:root .handle { color: var(--link-accent); }

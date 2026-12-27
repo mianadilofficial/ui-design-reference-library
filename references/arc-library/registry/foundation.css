@@ -1,3 +1,5 @@
+/* Arc design tokens: colour, type, spacing, radius, shadow, motion and focus, for light and dark.
+   Import once at the root of the app. Override any token on :root after the import. */
 :root {
   color-scheme: light;
   --neutral-0: oklch(100% 0 0);
@@ -12,16 +14,16 @@
   --neutral-9: oklch(34% 0 0);
   --neutral-10: oklch(23% 0 0);
   --neutral-11: oklch(15% 0 0);
-  --background: var(--neutral-0);
-  --surface: var(--neutral-0);
-  --surface-raised: var(--neutral-0);
-  --surface-muted: var(--neutral-2);
-  --foreground: var(--neutral-11);
-  --text-secondary: var(--neutral-8);
-  --text-muted: var(--neutral-7);
-  --border: oklch(93.5% 0 0);
-  --border-subtle: oklch(96.5% 0 0);
-  --border-strong: oklch(82% 0 0);
+  --background: oklch(99.2% 0 0);
+  --surface: oklch(100% 0 0);
+  --surface-raised: oklch(100% 0 0);
+  --surface-muted: oklch(97.2% 0 0);
+  --foreground: oklch(20.5% 0 0);
+  --text-secondary: oklch(44% 0 0);
+  --text-muted: oklch(52% 0 0);
+  --border: oklch(94.4% 0 0);
+  --border-subtle: oklch(96.8% 0 0);
+  --border-strong: oklch(88.5% 0 0);
   --accent: oklch(33% 0 0);
   --accent-strong: oklch(24% 0 0);
   --accent-subtle: oklch(33% 0 0 / .1);
@@ -30,16 +32,14 @@
      thumbs stay white in both states so they always read against the track. Tuned per accent below so white thumbs hold on every hue. */
   --control-on: oklch(23% 0 0);
   --control-glyph: oklch(100% 0 0);
-  --control-track: oklch(89.5% 0 0);
-  --control-track-hover: oklch(86% 0 0);
+  --control-track: oklch(91% 0 0);
+  --control-track-hover: oklch(88% 0 0);
   --control-thumb: oklch(100% 0 0);
   --control-thumb-on: oklch(100% 0 0);
   --control-thumb-shadow: 0 0 0 .5px oklch(0% 0 0 / .07), 0 1px 2px oklch(0% 0 0 / .14), 0 2px 6px oklch(0% 0 0 / .06);
   --control-on-subtle: color-mix(in oklab, var(--control-on) 10%, transparent);
   /* Slider fills. Same as --control-on except neutral dark, where a mid grey keeps the white thumb distinct. */
   --control-fill: var(--control-on);
-  /* Pointer focus draws no ring (product decision). --focus-ring is the halo a few fields drew for any input method, so it stays transparent.
-     Keyboard focus uses the outline at the end of this file; tune it with --focus-outline, --focus-outline-width and --focus-outline-offset. */
   --focus-ring: transparent;
   /* Categorical palette: one cool pastel family for tags, method labels, chart series and status. Light values are deepened so text
      reads at AA on a soft tint of itself; dark values are the bright pastels. Tint them with color-mix(in oklab, …), never oklch. */
@@ -49,15 +49,14 @@
   --tone-violet: oklch(51% .16 290);
   --tone-rose: oklch(53% .18 10);
   --tone-amber: oklch(55% .12 68);
-  --tone-green: oklch(50% .12 162);
-  /* Status roles sit in the same family: success leans teal green, danger rose, warning a soft amber, info sky. */
-  --success: var(--tone-green);
-  --warning: var(--tone-amber);
-  --danger: var(--tone-rose);
-  --info: var(--tone-sky);
-  --shadow-resting: 0 1px 2px oklch(0% 0 0 / .035);
-  --shadow-raised: 0 6px 18px oklch(0% 0 0 / .065), 0 1px 3px oklch(0% 0 0 / .035);
-  --shadow-floating: 0 20px 48px oklch(0% 0 0 / .105), 0 3px 10px oklch(0% 0 0 / .045);
+  --tone-green: var(--v2-green);
+  --success: var(--v2-green);
+  --warning: var(--v2-amber);
+  --danger: var(--v2-red);
+  --info: var(--v2-blue);
+  --shadow-resting: 0 1px 2px oklch(0% 0 0 / .04);
+  --shadow-raised: 0 8px 24px -8px oklch(0% 0 0 / .1), 0 1px 3px oklch(0% 0 0 / .035);
+  --shadow-floating: 0 16px 36px -10px oklch(0% 0 0 / .16), 0 2px 6px -2px oklch(0% 0 0 / .05);
   /* Brand gradient: soft lavender to warm peach. Light enough for dark text (--arc-gradient-foreground, >12:1). */
   --arc-gradient-from: oklch(90% .045 300);
   --arc-gradient-to: oklch(92% .045 65);
@@ -70,39 +69,78 @@
   /* Text-safe stops for gradient text and small marks (>4.5:1 on the surface). */
   --arc-gradient-ink: linear-gradient(100deg, oklch(47% .1 300), oklch(50% .09 55));
   --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem;
-  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
-  --space-12: 3rem; --space-16: 4rem; --space-20: 5rem; --space-24: 6rem;
-  --radius-control: 1.125rem; --radius-panel: 1.625rem; --radius-surface: 2.125rem; --radius-pill: 9999px;
-  --control-height-sm: 2.25rem; --control-height-md: 2.75rem; --control-height-lg: 3.125rem;
+  --space-5: 1.125rem; --space-6: 1.25rem; --space-8: 1.5rem; --space-10: 2rem;
+  --space-12: 2.5rem; --space-16: 3rem; --space-20: 3.5rem; --space-24: 4rem;
+  --radius-control: .875rem; --radius-panel: 1.25rem; --radius-surface: 1.5rem; --radius-pill: 9999px;
+  --control-height-sm: 2rem; --control-height-md: 2.375rem; --control-height-lg: 2.625rem;
   --font-display: var(--font-geist, "Geist Variable"), sans-serif;
   --font-body: var(--font-inter, "Inter Variable"), sans-serif;
-  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem;
-  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
-  --text-4xl: 3.25rem; --text-5xl: 4.5rem;
-  --tracking-display: -.03em; --tracking-body: -.01em;
-  --leading-display: 1.1; --leading-body: 1.4;
+  --text-xs: .75rem; --text-sm: .8125rem; --text-base: .875rem; --text-lg: .9375rem;
+  --text-xl: 1.125rem; --text-2xl: 1.25rem; --text-3xl: 1.5rem;
+  --text-4xl: 2rem; --text-5xl: 2.5rem;
+  --text-field: max(var(--text-sm), var(--text-field-floor, 0px));
+  --text-field-floor: 0px;
+  --tracking-display: -.03em; --tracking-body: -.005em;
+  --leading-display: 1.1; --leading-body: 1.45;
   --ease-enter: cubic-bezier(.16,1,.3,1);
   --ease-standard: cubic-bezier(.22,1,.36,1);
   --ease-exit: cubic-bezier(.7,0,.84,0);
   --ease-in-out: cubic-bezier(.65,0,.35,1);
   /* Critically damped spring: fast start, smooth settle, never overshoots (no jitter). Pair with --duration-spring for transform transitions. */
   --ease-spring: linear(0, 0.0213, 0.0739, 0.1443, 0.2235, 0.305, 0.3849, 0.4606, 0.5305, 0.594, 0.6508, 0.7011, 0.7452, 0.7836, 0.8168, 0.8454, 0.8699, 0.8907, 0.9084, 0.9234, 0.9361, 0.9467, 0.9557, 0.9632, 0.9694, 0.9747, 0.979, 0.9826, 0.9857, 0.9882, 0.9902, 0.992, 0.9934, 0.9946, 0.9955, 0.9963, 1);
-  --duration-instant: 120ms; --duration-fast: 160ms; --duration-standard: 240ms; --duration-considered: 480ms; --duration-spring: 580ms;
+  --duration-instant: 80ms; --duration-fast: 140ms; --duration-standard: 180ms; --duration-considered: 280ms; --duration-spring: 240ms;
+  --scrim: oklch(12% 0 0 / .22);
+  --control-height-xs: 1.75rem;
+  --duration-exit: 120ms;
+  --press-scale: .97;
+  --press-scale-icon: .97;
+  --link-accent: oklch(54% .2 259);
+  --accent-soft: color-mix(in oklab, var(--link-accent) 8%, var(--surface));
+  --accent-soft-hover: color-mix(in oklab, var(--link-accent) 13%, var(--surface));
+  --copy-done: var(--foreground);
+  --accent-soft-lit: linear-gradient(180deg, color-mix(in oklab, var(--link-accent) 5%, var(--surface)), color-mix(in oklab, var(--link-accent) 10%, var(--surface)));
+  --accent-soft-ring: inset 0 1px 0 rgb(255 255 255 / .7), inset 0 0 0 1px color-mix(in oklab, var(--link-accent) 14%, transparent), 0 1px 1px color-mix(in oklab, var(--link-accent) 10%, transparent);
+  --v2-text-display: var(--text-4xl);
+  --v2-text-title: var(--text-2xl);
+  --v2-text-heading: var(--text-lg);
+  --v2-text-body: var(--text-sm);
+  --v2-text-label: var(--text-sm);
+  --v2-text-caption: var(--text-xs);
+  --v2-text-numeric: var(--text-base);
+  --v2-neutral: var(--text-secondary);
+  --v2-blue: var(--link-accent);
+  --v2-green: oklch(52% .165 150);
+  --v2-amber: oklch(57% .15 68);
+  --v2-red: oklch(54% .21 25);
+  --v2-tint: 7%;
+  --v2-edge: 18%;
+}
+@media (max-width: 640px) {
+  :root { --text-field: 1rem; --text-field-floor: 1rem; }
+}
+[data-arc-density="comfortable"] {
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem;
+  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
+  --text-4xl: 3.25rem; --text-5xl: 4.5rem; --text-field: .875rem;
+  --control-height-sm: 2.25rem; --control-height-md: 2.75rem; --control-height-lg: 3.125rem;
+  --radius-control: 1.125rem; --radius-panel: 1.625rem; --radius-surface: 2.125rem;
+  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+  --space-12: 3rem; --space-16: 4rem; --space-20: 5rem; --space-24: 6rem;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: oklch(19% 0 0);
-  --surface: oklch(21.5% 0 0);
-  --surface-raised: oklch(24% 0 0);
+  --background: oklch(16.5% .002 286);
+  --surface: oklch(19.5% .002 286);
+  --surface-raised: oklch(21.5% .002 286);
   /* Keep muted surfaces and hover states distinct from the base surface in dark mode. */
-  --surface-muted: oklch(26% 0 0);
-  --foreground: oklch(96% 0 0);
+  --surface-muted: oklch(23.5% .002 286);
+  --foreground: oklch(94% 0 0);
   --text-secondary: oklch(77% 0 0);
-  --text-muted: oklch(64% 0 0);
-  --border: oklch(29% 0 0);
-  --border-subtle: oklch(25% 0 0);
-  --border-strong: oklch(40% 0 0);
+  --text-muted: oklch(67% 0 0);
+  --border: oklch(26.5% .002 286);
+  --border-subtle: oklch(23% .002 286);
+  --border-strong: oklch(33% .002 286);
   --focus-ring: transparent;
   --accent: oklch(80% 0 0);
   --accent-strong: oklch(91% 0 0);
@@ -110,8 +148,8 @@
   /* Neutral dark inverts: a near-white track carries a dark thumb, so on and off never read alike. */
   --control-on: oklch(93% 0 0);
   --control-glyph: oklch(19% 0 0);
-  --control-track: oklch(33% 0 0);
-  --control-track-hover: oklch(37% 0 0);
+  --control-track: oklch(31% 0 0);
+  --control-track-hover: oklch(35% 0 0);
   --control-thumb: oklch(97% 0 0);
   --control-thumb-on: oklch(19% 0 0);
   --control-fill: oklch(62% 0 0);
@@ -122,25 +160,57 @@
   --tone-violet: oklch(74% .125 290);
   --tone-rose: oklch(71% .155 8);
   --tone-amber: oklch(83% .12 78);
-  --tone-green: oklch(79% .14 162);
-  --success: var(--tone-green);
-  --warning: var(--tone-amber);
-  --danger: var(--tone-rose);
-  --info: var(--tone-sky);
-  --shadow-resting: 0 1px 2px oklch(0% 0 0 / .18);
-  --shadow-raised: 0 8px 22px oklch(0% 0 0 / .22);
-  --shadow-floating: 0 22px 55px oklch(0% 0 0 / .34);
+  --tone-green: var(--v2-green);
+  --success: var(--v2-green);
+  --warning: var(--v2-amber);
+  --danger: var(--v2-red);
+  --info: var(--v2-blue);
+  --shadow-resting: 0 1px 2px oklch(0% 0 0 / .24);
+  --shadow-raised: 0 10px 28px -8px oklch(0% 0 0 / .45);
+  --shadow-floating: 0 18px 44px -10px oklch(0% 0 0 / .6), 0 0 0 1px oklch(100% 0 0 / .04);
   --arc-gradient-from: oklch(38% .05 300);
   --arc-gradient-to: oklch(40% .045 60);
   --arc-gradient-foreground: oklch(96% .005 300);
   --arc-gradient-soft: linear-gradient(135deg, oklch(23.5% .016 300), oklch(24% .014 65));
   --arc-gradient-line: linear-gradient(100deg, oklch(48% .06 300), oklch(52% .055 65));
   --arc-gradient-ink: linear-gradient(100deg, oklch(82% .07 300), oklch(86% .065 70));
+  --scrim: oklch(0% 0 0 / .5);
+  --link-accent: oklch(72% .17 257);
+  --accent-soft: color-mix(in oklab, var(--link-accent) 14%, var(--surface));
+  --accent-soft-hover: color-mix(in oklab, var(--link-accent) 20%, var(--surface));
+  --accent-soft-lit: linear-gradient(180deg, color-mix(in oklab, var(--link-accent) 16%, var(--surface)), color-mix(in oklab, var(--link-accent) 11%, var(--surface)));
+  --accent-soft-ring: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 0 0 1px color-mix(in oklab, var(--link-accent) 18%, transparent), 0 1px 1px rgb(0 0 0 / .4);
+  --v2-green: oklch(78% .175 150);
+  --v2-amber: oklch(84% .16 78);
+  --v2-red: oklch(72% .18 23);
+  --v2-tint: 12%;
+  --v2-edge: 24%;
+}
+
+/* Default accent: the Arc blue. Set data-accent on <html> for another preset, or override --accent on :root. */
+:root:where(:not([data-accent]), [data-accent="blue"]) {
+  --accent: var(--link-accent);
+  --accent-strong: color-mix(in oklab, var(--link-accent) 86%, black);
+  --accent-subtle: color-mix(in oklab, var(--link-accent) 12%, transparent);
+  --accent-foreground: oklch(100% 0 0);
+  --control-on: var(--link-accent);
+  --control-fill: var(--link-accent);
+  --control-thumb-on: oklch(100% 0 0);
+  --control-glyph: oklch(100% 0 0);
+}
+:root[data-theme="dark"]:where(:not([data-accent]), [data-accent="blue"]) {
+  --accent: oklch(60% .19 258);
+  --accent-strong: oklch(66% .18 258);
+  --accent-subtle: color-mix(in oklab, oklch(60% .19 258) 22%, transparent);
+  --accent-foreground: oklch(100% 0 0);
+  --control-on: oklch(60% .19 258);
+  --control-fill: oklch(60% .19 258);
+  --control-thumb-on: oklch(100% 0 0);
+  --control-glyph: oklch(100% 0 0);
 }
 
 :root[data-accent="neutral"] { --accent: oklch(33% 0 0); --accent-strong: oklch(24% 0 0); --accent-subtle: oklch(33% 0 0 / .1); }
 :root[data-accent="violet"] { --accent: #7747ff; --accent-strong: #5528ce; --accent-subtle: rgb(119 71 255 / .13); }
-:root[data-accent="blue"] { --accent: #0562ef; --accent-strong: #074db7; --accent-subtle: rgb(5 98 239 / .12); }
 :root[data-accent="green"] { --accent: #0db879; --accent-strong: #087c54; --accent-subtle: rgb(13 184 121 / .13); --accent-foreground: #102016; }
 :root[data-accent="amber"] { --accent: #f3ad20; --accent-strong: #9c6300; --accent-subtle: rgb(243 173 32 / .16); --accent-foreground: #20190d; }
 :root[data-accent="orange"] { --accent: #f48120; --accent-strong: #aa4700; --accent-subtle: rgb(244 129 32 / .13); --accent-foreground: #17130f; }
@@ -148,7 +218,6 @@
 :root[data-accent="rose"] { --accent: #ed4e9d; --accent-strong: #ae2570; --accent-subtle: rgb(237 78 157 / .14); --accent-foreground: #250f1b; }
 :root[data-theme="dark"][data-accent="neutral"] { --accent: oklch(80% 0 0); --accent-strong: oklch(91% 0 0); --accent-subtle: oklch(80% 0 0 / .13); }
 :root[data-theme="dark"][data-accent="violet"] { --accent: #a78bff; --accent-strong: #c7b7ff; --accent-subtle: rgb(119 71 255 / .22); }
-:root[data-theme="dark"][data-accent="blue"] { --accent: #6ba3ff; --accent-strong: #a4c7ff; --accent-subtle: rgb(5 98 239 / .22); }
 :root[data-theme="dark"][data-accent="green"] { --accent: #53dca6; --accent-strong: #93efd0; --accent-subtle: rgb(13 184 121 / .2); }
 :root[data-theme="dark"][data-accent="amber"] { --accent: #ffcb62; --accent-strong: #ffe0a1; --accent-subtle: rgb(243 173 32 / .2); }
 :root[data-theme="dark"][data-accent="orange"] { --accent: #ffad5e; --accent-strong: #ffd0a0; --accent-subtle: rgb(244 129 32 / .2); --accent-foreground: #17130f; }
@@ -159,7 +228,6 @@
    text accent, so white thumbs and checks keep contrast without a neon track. Amber keeps a dark glyph because white on yellow washes out. */
 :root[data-accent="neutral"] { --control-on: oklch(23% 0 0); --control-thumb-on: oklch(100% 0 0); --control-glyph: oklch(100% 0 0); }
 :root[data-accent="violet"] { --control-on: #7747ff; --control-thumb-on: #fff; --control-glyph: #fff; }
-:root[data-accent="blue"] { --control-on: #0562ef; --control-thumb-on: #fff; --control-glyph: #fff; }
 :root[data-accent="green"] { --control-on: #10a870; --control-thumb-on: #fff; --control-glyph: #fff; }
 :root[data-accent="amber"] { --control-on: #eda11a; --control-thumb-on: #fff; --control-glyph: #2a1c03; }
 :root[data-accent="orange"] { --control-on: #f07818; --control-thumb-on: #fff; --control-glyph: #fff; }
@@ -167,7 +235,6 @@
 :root[data-accent="rose"] { --control-on: #e64494; --control-thumb-on: #fff; --control-glyph: #fff; }
 :root[data-theme="dark"][data-accent="neutral"] { --control-on: oklch(93% 0 0); --control-thumb-on: oklch(19% 0 0); --control-glyph: oklch(19% 0 0); }
 :root[data-theme="dark"][data-accent="violet"] { --control-on: #8a66ff; --control-thumb-on: #fff; --control-glyph: #fff; --control-fill: #8a66ff; }
-:root[data-theme="dark"][data-accent="blue"] { --control-on: #3b82f6; --control-thumb-on: #fff; --control-glyph: #fff; --control-fill: #3b82f6; }
 :root[data-theme="dark"][data-accent="green"] { --control-on: #1fae78; --control-thumb-on: #fff; --control-glyph: #fff; --control-fill: #1fae78; }
 :root[data-theme="dark"][data-accent="amber"] { --control-on: #e8a52a; --control-thumb-on: #fff; --control-glyph: #241803; --control-fill: #e8a52a; }
 :root[data-theme="dark"][data-accent="orange"] { --control-on: #ef873a; --control-thumb-on: #fff; --control-glyph: #fff; --control-fill: #ef873a; }
@@ -208,4 +275,46 @@
 :focus-visible:not(input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"]), textarea, [contenteditable]:not([contenteditable="false"]), [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [tabindex="-1"]) {
   outline: var(--focus-outline-width, 2px) solid var(--focus-outline, color-mix(in oklab, var(--accent-strong) 72%, transparent)) !important;
   outline-offset: var(--focus-outline-offset, 2px) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1; --press-scale-icon: 1;
+    --duration-instant: 0ms; --duration-fast: 0ms; --duration-exit: 0ms;
+    --duration-standard: 0ms; --duration-considered: 0ms; --duration-spring: 0ms;
+  }
+}
+:where(:root) {
+  & .v2-display { font: 500 var(--v2-text-display)/1.125 var(--font-display); letter-spacing: -.03em; }
+  & .v2-title { font: 500 var(--v2-text-title)/1.3 var(--font-body); letter-spacing: -.02em; }
+  & .v2-heading { font: 500 var(--v2-text-heading)/calc(20 / 15) var(--font-body); letter-spacing: -.01em; }
+  & .v2-body { font: 400 var(--v2-text-body)/calc(19 / 13) var(--font-body); letter-spacing: var(--tracking-body); }
+  & .v2-label { font: 500 var(--v2-text-label)/calc(18 / 13) var(--font-body); letter-spacing: var(--tracking-body); }
+  & .v2-caption { font: 400 var(--v2-text-caption)/calc(16 / 12) var(--font-body); letter-spacing: 0; }
+  & .v2-numeric { font: 500 var(--v2-text-numeric)/calc(20 / 14) var(--font-body); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  & .v2-display:is(h1,h2,h3,h4,h5,h6) { line-height: 1.125 !important; }
+  & .v2-title:is(h1,h2,h3,h4,h5,h6) { line-height: 1.3 !important; }
+  & .v2-heading:is(h1,h2,h3,h4,h5,h6) { line-height: calc(20 / 15) !important; }
+}
+:is(.v2-status, .v2-badge) {
+  --v2-ink: var(--v2-neutral);
+  &[data-tone="blue"] { --v2-ink: var(--v2-blue); }
+  &[data-tone="green"] { --v2-ink: var(--v2-green); }
+  &[data-tone="amber"] { --v2-ink: var(--v2-amber); }
+  &[data-tone="red"] { --v2-ink: var(--v2-red); }
+  --v2-bg: color-mix(in oklab, var(--v2-ink) var(--v2-tint), var(--surface));
+  --v2-border: color-mix(in oklab, var(--v2-ink) var(--v2-edge), var(--surface));
+}
+.v2-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--radius-pill);
+  background: var(--v2-bg);
+  color: var(--v2-ink);
+  font: 500 var(--v2-text-caption)/calc(16 / 12) var(--font-body);
+  letter-spacing: 0;
+  white-space: nowrap;
 }

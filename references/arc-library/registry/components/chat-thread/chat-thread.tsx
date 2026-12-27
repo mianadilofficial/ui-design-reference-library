@@ -1,11 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ClipboardEvent as ReactClipboardEvent, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { Transition } from "motion/react";
-import { ArrowDown, ArrowUp, FileText, Paperclip, RotateCw, SmilePlus, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowDown02Icon, ArrowUp02Icon, File02Icon, Attachment01Icon, RotateCwIcon, SmilePlusIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./chat-thread.module.css";
 
 export interface ChatParticipant {
@@ -175,11 +177,12 @@ type Row =
 const { spring, duration, ease, blur } = motionTokens;
 const enter = [...ease.enter] as [number, number, number, number];
 const standard = [...ease.standard] as [number, number, number, number];
+/** Spring tokens restated as stiffness and damping, so a retarget keeps its velocity. */
 const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const SETTLE = physical(.44, 0), GROW = physical(spring.smooth.visualDuration, 0), POP = physical(.3, 0), ARRIVE = physical(.46, 0);
+const SETTLE = physical(spring.morph.visualDuration, 0), GROW = physical(spring.smooth.visualDuration, 0), POP = physical(spring.morph.visualDuration, 0), ARRIVE = physical(spring.smooth.visualDuration, 0);
 const DEFAULT_REACTIONS = ["👍", "❤️", "😂", "🎉", "👀", "🙏"];
 const STICK_DISTANCE = 48, FAR_DISTANCE = 180;
 
@@ -356,8 +359,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
               {entry.url
                 // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
                 ? <img className={styles.pendingImage} src={entry.url} alt="" />
-                : <span className={styles.pendingFile}><FileText size={16} strokeWidth={1.75} aria-hidden="true" /><span className={styles.pendingName}>{entry.file.name}</span><span className={styles.pendingSize}>{formatBytes(entry.file.size)}</span></span>}
-              <button type="button" className={styles.remove} aria-label={t.removeFile(entry.file.name)} onClick={() => remove(entry.id)}><X size={12} strokeWidth={2.25} /></button>
+                : <span className={styles.pendingFile}><Icon icon={File02Icon} size={16} /><span className={styles.pendingName}>{entry.file.name}</span><span className={styles.pendingSize}>{formatBytes(entry.file.size)}</span></span>}
+              <Button variant="ghost" size="sm" type="button" className={styles.remove} aria-label={t.removeFile(entry.file.name)} onClick={() => remove(entry.id)}><Icon icon={Cancel01Icon} size={14} /></Button>
             </motion.li>)}
           </AnimatePresence>
         </ul>
@@ -365,7 +368,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     </AnimatePresence>
     <div className={styles.inputRow}>
       {allowAttachments && <>
-        <button type="button" className={styles.attach} aria-label={t.attach} disabled={disabled} onClick={() => pickerRef.current?.click()}><Paperclip size={18} strokeWidth={1.75} /></button>
+        <Button variant="ghost" size="sm" type="button" className={styles.attach} aria-label={t.attach} disabled={disabled} onClick={() => pickerRef.current?.click()}><Icon icon={Attachment01Icon} size={18} /></Button>
         <input ref={pickerRef} type="file" multiple accept={accept} hidden onChange={event => { add(event.target.files); event.target.value = ""; }} />
       </>}
       <div className={styles.box}>
@@ -374,15 +377,15 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
         <textarea ref={areaRef} className={styles.textarea} value={text} rows={1} placeholder={placeholder} disabled={disabled} aria-label={placeholder}
           onChange={event => setText(event.target.value)} onKeyDown={onKeyDown} onPaste={onPaste} />
       </motion.div>
-      <button type="button" className={styles.send} data-ready={ready || undefined} aria-label={t.send} aria-disabled={!ready} onClick={send}>
+      <Button variant="primary" type="button" className={styles.send} data-ready={ready || undefined} aria-label={t.send} aria-disabled={!ready} onClick={send}>
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span key={sent} className={styles.sendIcon}
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: -18, transition: { duration: duration.fast, ease: standard } }}
             transition={reduced ? { duration: duration.fast } : spring.snappy}>
-            <ArrowUp size={16} strokeWidth={2.25} />
+            <Icon icon={ArrowUp02Icon} size={16} />
           </motion.span>
         </AnimatePresence>
-      </button>
+      </Button>
       </div>
     </div>
   </div>;
@@ -582,7 +585,7 @@ export const ChatThread = forwardRef<ChatThreadHandle, ChatThreadProps>(function
                             </a>)}
                           </div>}
                           {files.map(file => <a key={file.id} className={styles.file} href={file.url} download={file.name} target="_blank" rel="noreferrer">
-                            <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
+                            <Icon icon={File02Icon} size={18} />
                             <span className={styles.fileText}><span className={styles.fileName}>{file.name}</span>{file.size !== undefined && <span className={styles.fileSize}>{formatBytes(file.size)}</span>}</span>
                           </a>)}
                           {message.text && <div className={styles.bubble} title={hydrated ? date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) : undefined}>{message.text}</div>}
@@ -596,7 +599,7 @@ export const ChatThread = forwardRef<ChatThreadHandle, ChatThreadProps>(function
                           <ul className={styles.reactions} aria-label={t.reactions}>
                             <AnimatePresence initial={false} mode="popLayout">
                               {message.reactions.map(reaction => <motion.li key={reaction.emoji} layout={!reduced}
-                                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .6 }} transition={POP}>
+                                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .7 }} animate={{ opacity: 1, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .7 }} transition={POP}>
                                 <button type="button" className={styles.reaction} aria-pressed={!!reaction.mine} aria-label={t.reactionCount(reaction.emoji, reaction.count, !!reaction.mine)} onClick={() => react(message.id, reaction.emoji)}>
                                   <span aria-hidden="true">{reaction.emoji}</span><Count value={reaction.count} reduced={reduced} />
                                 </button>
@@ -607,7 +610,7 @@ export const ChatThread = forwardRef<ChatThreadHandle, ChatThreadProps>(function
                       </AnimatePresence>
                       {(showStatus || seenBy.length > 0) && <div className={styles.receipts}>
                         {showStatus && <span className={styles.status} data-status={status}>
-                          {status === "failed" ? <>{t.failed}{onRetry && <button type="button" className={styles.retry} onClick={() => onRetry(message.id)}><RotateCw size={12} strokeWidth={2} aria-hidden="true" />{t.retry}</button>}</>
+                          {status === "failed" ? <>{t.failed}{onRetry && <Button variant="ghost" size="sm" type="button" className={styles.retry} onClick={() => onRetry(message.id)}><Icon icon={RotateCwIcon} size={14} />{t.retry}</Button>}</>
                             : t[status]}
                         </span>}
                         {seenBy.length > 0 && <span className={styles.readers} aria-label={t.readBy(seenBy.map(entry => entry.name))}>
@@ -632,17 +635,14 @@ export const ChatThread = forwardRef<ChatThreadHandle, ChatThreadProps>(function
       </div>
       <span className={styles.srOnly} role="status">{typingLabel}</span>
       <AnimatePresence>
-        {pill && <motion.button key="pill" type="button" className={styles.pill} onClick={() => scrollToBottom()} layout={!reduced} style={{ borderRadius: 16 }}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: .94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: .94, transition: { duration: duration.exit, ease: standard } }}
-          transition={reduced ? { duration: duration.fast } : { ...spring.morph, opacity: { duration: duration.fast } }}>
-          {/* Icon and label hold their own size while the pill's width morphs, so the text never stretches. */}
-          <motion.span className={styles.pillIcon} layout={reduced ? false : "position"} transition={spring.morph}><ArrowDown size={14} strokeWidth={2} aria-hidden="true" /></motion.span>
-          <AnimatePresence initial={false} mode="popLayout">
-            <motion.span key={unread > 0 ? "new" : "latest"} layout={reduced ? false : "position"} initial={{ opacity: 0, filter: `blur(${blur.subtle}px)` }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0, filter: `blur(${blur.subtle}px)` }} transition={{ duration: duration.fast }}>
-              {unread > 0 ? withCount(t.newMessages(unread), unread, <Count value={unread} reduced={reduced} />) : t.jumpToLatest}
-            </motion.span>
-          </AnimatePresence>
-        </motion.button>}
+        {pill && <motion.div key="pill" className={styles.pill}
+          initial={reduced ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : duration.fast }}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => scrollToBottom()}>
+            <Icon icon={ArrowDown02Icon} size={14} />
+            {unread > 0 ? withCount(t.newMessages(unread), unread, <Count value={unread} reduced={reduced} />) : t.jumpToLatest}
+          </Button>
+        </motion.div>}
       </AnimatePresence>
     </div>
     {composer && <ChatComposer ref={composerRef} onSend={send} placeholder={placeholder} allowAttachments={allowAttachments} accept={accept} labels={t} />}
@@ -682,15 +682,15 @@ function ReactionPicker({ open, mine, reactions, reduced, labels, id, onToggle, 
   };
 
   return <div ref={wrapRef} className={styles.pickerWrap} data-open={open || undefined} data-below={below || undefined}>
-    <button ref={triggerRef} type="button" className={styles.reactButton} aria-label={labels.addReaction} aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}>
-      <SmilePlus size={16} strokeWidth={1.75} />
-    </button>
+    <Button variant="ghost" size="sm" ref={triggerRef} type="button" className={styles.reactButton} aria-label={labels.addReaction} aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}>
+      <Icon icon={SmilePlusIcon} size={16} />
+    </Button>
     <AnimatePresence>
       {open && <motion.div id={id} role="group" aria-label={labels.reactions} className={styles.picker} data-mine={mine || undefined} onKeyDown={onKeyDown}
-        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .85, y: below ? -6 : 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .9, y: below ? -4 : 4, transition: { duration: duration.exit, ease: standard } }}
+        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .9, y: below ? -6 : 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .9, y: below ? -4 : 4, transition: { duration: duration.exit, ease: standard } }}
         transition={reduced ? { duration: duration.fast } : POP}>
         {reactions.map((emoji, index) => <motion.button key={emoji} type="button" className={styles.emoji} aria-label={labels.reactWith(emoji)} data-emoji-index={index} tabIndex={index === active ? 0 : -1}
-          initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ ...POP, delay: reduced ? 0 : index * .025 }}
+          initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ ...POP }}
           onFocus={() => setActive(index)} onClick={() => onPick(emoji)}>{emoji}</motion.button>)}
       </motion.div>}
     </AnimatePresence>

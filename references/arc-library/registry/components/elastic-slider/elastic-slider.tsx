@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity, type MotionStyle } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./elastic-slider.module.css";
 
 export interface ElasticSliderMark { value: number; label?: string; }
@@ -43,8 +43,8 @@ const exitEase = [...motionTokens.ease.standard] as [number, number, number, num
 /** Motion drops velocity on time-defined springs, so anything a gesture hands off to runs the same spring written as stiffness and damping. */
 const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: number }, restDelta = .002) => { const root = (2 * Math.PI) / (visualDuration * 1.2); return { type: "spring" as const, stiffness: root * root, damping: 2 * (1 - bounce) * root, restDelta, restSpeed: restDelta * 10 }; };
 const thumbSpring = physical(spring.snappy);
-/** The stretch lets go with more life than anything else here: it is the one thing the user threw. */
-const snapBack = physical({ visualDuration: .5, bounce: .42 }, .05);
+/** Return the stretched rail to rest without oscillating. */
+const snapBack = physical(spring.smooth, .05);
 /** Pixels the track may stretch past a limit, the pixel reach of a detent, and the speed a key press at a limit hits the wall with. */
 const STRETCH = 26, DETENT_PX = 7, BUMP_PX = 260;
 /** iOS style resistance: each pixel past the limit gives less, and never more than `limit`. */
@@ -104,7 +104,8 @@ export function ElasticSlider({ label, value, defaultValue, onValueChange, onVal
   const startShift = useTransform(over, px => Math.min(0, px));
   const endShift = useTransform(over, px => Math.max(0, px));
   // The tag trails the thumb on a soft spring, so it lags more the faster the thumb moves, and swings on its tail with that speed.
-  const trailed = useSpring(shown, { stiffness: 420, damping: 30, mass: .7 });
+  // motion: the tag's lag and swing are a physical effect driven by the thumb's speed
+  const trailed = useSpring(shown, { stiffness: 420, damping: 36, mass: .7 });
   const bubbleAt = reduced ? shown : trailed;
   const bubbleX = useTransform(bubbleAt, at => `${at - 100}%`);
   const speed = useVelocity(trailed);
@@ -140,7 +141,7 @@ export function ElasticSlider({ label, value, defaultValue, onValueChange, onVal
   /** A detent answers with a small pop of its tick and, where the device supports it, a short tap of vibration. */
   function pulse(mark: number, haptic: boolean) {
     const node = tickRefs.current.get(mark);
-    if (node && !reduced) animate(node, { scale: [1, 2.1, 1] }, { duration: .34, ease: enterEase });
+    if (node && !reduced) animate(node, { scale: [1, 2.1, 1] }, { duration: duration.considered, ease: enterEase });
     if (haptic && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(6);
   }
   /** Moves the thumb to a new resting spot through a spring on the catch-up offset, so the jump reads as travel. */
@@ -272,7 +273,7 @@ export function ElasticSlider({ label, value, defaultValue, onValueChange, onVal
         <div className={styles.thumbs}>
           <motion.div className={styles.layer} style={{ x: bubbleX }}>
             <motion.span className={styles.bubbleAnchor} style={{ x: over, "--at": bubbleAt } as MotionStyle}>
-              <AnimatePresence>{bubble && <motion.span key="bubble" className={styles.bubble} aria-hidden="true" style={{ rotate }} initial={reduced ? { opacity: 0 } : bubbleIn} animate={bubbleRest} exit={reduced ? { opacity: 0, transition: { duration: duration.instant } } : bubbleOut} transition={reduced ? { duration: .15 } : bubbleEnter}>{text}</motion.span>}</AnimatePresence>
+              <AnimatePresence>{bubble && <motion.span key="bubble" className={styles.bubble} aria-hidden="true" style={{ rotate }} initial={reduced ? { opacity: 0 } : bubbleIn} animate={bubbleRest} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : bubbleOut} transition={reduced ? { duration: 0 } : bubbleEnter}>{text}</motion.span>}</AnimatePresence>
             </motion.span>
           </motion.div>
           <motion.div className={styles.layer} style={{ x: thumbX }}>

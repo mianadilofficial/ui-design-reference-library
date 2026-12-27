@@ -56,3 +56,6 @@
   .ridge, .lens, .crosshair, .tooltip, .rowLabel { transition: none; }
   .tick { animation: none; }
 }
+
+:root .rowLabel[data-active] { color: var(--link-accent); }
+:root .fill { transition-duration: var(--duration-fast); }

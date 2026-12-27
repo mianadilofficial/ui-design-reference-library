@@ -4,8 +4,9 @@ import { Children, Fragment, isValidElement, useEffect, useRef, useState } from 
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from "react";
 import { AnimatePresence, animate, motion, motionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls, MotionValue, TargetAndTransition, Transition } from "motion/react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./resizable-panels.module.css";
 
 /** One pane of a `ResizablePanels` group. It only carries configuration; the group renders it. */
@@ -367,7 +368,7 @@ function Handle({ before, after, share, available, limits, mode, active, reduced
     <span className={styles.grip} aria-hidden="true" />
     <AnimatePresence initial={false}>
       {mode !== "open" && <motion.span key={mode} className={styles.restore} data-side={mode} aria-hidden="true" initial={reduced ? { opacity: 0 } : tabIn} animate={tabRest} exit={reduced ? { opacity: 0, transition: { duration: motionTokens.duration.instant } } : tabOut} transition={reduced ? { duration: motionTokens.duration.instant } : tabEnter}>
-        {mode === "before" ? <ChevronRight size={14} strokeWidth={1.75} /> : <ChevronLeft size={14} strokeWidth={1.75} />}
+        {mode === "before" ? <Glyph icon={ArrowRight01Icon} size={14} /> : <Glyph icon={ArrowLeft01Icon} size={14} />}
       </motion.span>}
     </AnimatePresence>
   </div>;

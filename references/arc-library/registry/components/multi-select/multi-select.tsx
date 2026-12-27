@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Variants } from "motion/react";
-import { ChevronDown, X } from "lucide-react";
+import { ArrowDown01Icon as ChevronDown, Cancel01Icon as X } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./multi-select.module.css";
 
 export interface MultiSelectOption {
@@ -36,7 +38,7 @@ const slot: Variants = {
 };
 /** The chip itself grows in from .9 with a soft blur and shrinks back as it leaves. */
 const chip: Variants = {
-  hidden: { scale: 0.9, filter: `blur(${motionTokens.blur.soft}px)` },
+  hidden: { scale: 0.9, filter: `blur(${motionTokens.blur.subtle}px)` },
   shown: { scale: 1, filter: "blur(0px)", transition: { ...motionTokens.spring.snappy, filter: { duration: motionTokens.duration.standard, ease: enter } } },
   gone: { scale: 0.9, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.instant, ease: standard } },
 };
@@ -89,13 +91,13 @@ export function MultiSelect({ label, options, value, defaultValue = [], onValueC
     if (disabled || option.disabled) return;
     update(selectedSet.has(option.value) ? selected.filter((item) => item !== option.value) : [...selected, option.value]);
   };
-  const clear = () => { update([]); setOpen(false); };
+  const clear = () => { update([]); rootRef.current?.querySelector<HTMLButtonElement>("[aria-haspopup]")?.focus(); };
   const enabled = options.map((option, index) => option.disabled ? -1 : index).filter((index) => index >= 0);
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
-    if (event.key === "Enter" && open && activeIndex >= 0) { event.preventDefault(); toggle(options[activeIndex]!); return; }
-    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen((current) => !current); return; }
-    if (event.key === "Escape") { setOpen(false); return; }
+    if ((event.key === "Enter" || event.key === " ") && open && enabled.includes(activeIndex)) { event.preventDefault(); toggle(options[activeIndex]!); return; }
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen(!open); setActiveIndex(enabled[0] ?? -1); return; }
+    if (event.key === "Escape" || event.key === "Tab") { setOpen(false); return; }
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && enabled.length) {
       event.preventDefault(); setOpen(true);
       const current = enabled.indexOf(activeIndex);
@@ -107,28 +109,24 @@ export function MultiSelect({ label, options, value, defaultValue = [], onValueC
 
   return <div ref={rootRef} className={[styles.field, className].filter(Boolean).join(" ")}>
     <span id={labelId} className={styles.label}>{label}</span>
-    <div className={styles.control}><button type="button" className={`${styles.trigger} ${selected.length ? styles.hasClear : ""}`} disabled={disabled} aria-labelledby={`${labelId} ${valueId}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={`${id}-listbox`} onClick={() => setOpen((current) => !current)} onKeyDown={onKeyDown}>
+    <div className={styles.control}><button type="button" role="combobox" className={`${styles.trigger} ${selected.length ? styles.hasClear : ""}`} disabled={disabled} aria-labelledby={`${labelId} ${valueId}`} aria-haspopup="listbox" aria-expanded={open} aria-activedescendant={open && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined} aria-controls={`${id}-listbox`} onClick={() => setOpen((current) => !current)} onKeyDown={onKeyDown}>
       <span id={valueId} className={styles.srOnly}>{selected.length ? selected.map(labelFor).join(", ") : placeholder}</span>
       <span className={styles.value} aria-hidden="true">
         <AnimatePresence initial={false}>
-          {visible.map((item) => <motion.span key={`chip-${item.value}`} className={styles.slot} variants={reduce ? slotFade : slot} initial="hidden" animate="shown" exit="gone"><motion.span className={styles.chip} variants={reduce ? chipStill : chip}>{item.label}</motion.span></motion.span>)}
-          {remaining > 0 && <motion.span key="more" className={styles.slot} variants={reduce ? slotFade : slot} initial="hidden" animate="shown" exit="gone"><motion.span className={styles.more} variants={reduce ? chipStill : chip}>+<span className={styles.count}><AnimatePresence initial={false} custom={countDirection}><motion.span key={remaining} custom={countDirection} variants={reduce ? fade : roll} initial="hidden" animate="shown" exit="gone">{remaining}</motion.span></AnimatePresence></span></motion.span></motion.span>}
+          {visible.map((item) => <motion.span key={`chip-${item.value}`} className={styles.slot} variants={reduce ? slotFade : slot} initial="hidden" animate="shown" exit="gone"><motion.span className={`v2-badge ${styles.chip}`} data-tone="blue" variants={reduce ? chipStill : chip}>{item.label}</motion.span></motion.span>)}
+          {remaining > 0 && <motion.span key="more" className={styles.slot} variants={reduce ? slotFade : slot} initial="hidden" animate="shown" exit="gone"><motion.span className={`v2-badge ${styles.more}`} data-tone="neutral" variants={reduce ? chipStill : chip}>+<span className={styles.count}><AnimatePresence initial={false} custom={countDirection}><motion.span key={remaining} custom={countDirection} variants={reduce ? fade : roll} initial="hidden" animate="shown" exit="gone">{remaining}</motion.span></AnimatePresence></span></motion.span></motion.span>}
           {!selected.length && <motion.span key="placeholder" className={styles.placeholder} variants={fade} initial="hidden" animate="shown" exit="gone">{placeholder}</motion.span>}
         </AnimatePresence>
       </span>
-      <ChevronDown className={styles.chevron} size={16} aria-hidden="true" />
+      <Icon icon={ChevronDown} size={16} className={styles.chevron} />
     </button>
-    <AnimatePresence initial={false}>{selected.length > 0 && !disabled && <motion.button type="button" aria-label="Clear selections" className={styles.clear} onClick={clear}
-      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, filter: `blur(${motionTokens.blur.subtle}px)` }}
-      animate={{ opacity: 1, scale: 1, filter: "blur(0px)", transition: reduce ? { duration: motionTokens.duration.instant } : { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast } } }}
-      exit={{ opacity: 0, ...(reduce ? {} : { scale: 0.6, filter: `blur(${motionTokens.blur.subtle}px)` }), transition: { duration: motionTokens.duration.instant, ease: standard } }}
-      whileTap={{ scale: reduce ? 1 : 0.96, transition: { duration: motionTokens.duration.instant, ease: standard } }}><X size={14} aria-hidden="true" /></motion.button>}</AnimatePresence>
+    {selected.length > 0 && !disabled && <Button type="button" size="sm" variant="ghost" aria-label="Clear selections" className={styles.clear} onClick={clear}><Icon icon={X} size={14} /></Button>}
     <AnimatePresence initial={false}>
       {open && <motion.div id={`${id}-listbox`} className={styles.menu} role="listbox" aria-label={label} aria-multiselectable="true"
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: .97 }}
         animate={{ opacity: 1, y: 0, scale: 1, transition: reduce ? { duration: motionTokens.duration.instant } : { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: enter } } }}
         exit={{ opacity: 0, ...(reduce ? {} : { y: -4, scale: .98 }), transition: { duration: motionTokens.duration.instant, ease: standard } }}>
-        {options.map((option, index) => <button type="button" role="option" aria-selected={selectedSet.has(option.value)} aria-disabled={option.disabled || undefined} key={option.value} className={styles.option} data-active={activeIndex === index} disabled={option.disabled} onPointerMove={() => { if (activeIndex !== index) setActiveIndex(index); }} onClick={() => toggle(option)}>
+        {options.map((option, index) => <button type="button" role="option" id={`${id}-option-${index}`} tabIndex={-1} onMouseDown={event => event.preventDefault()} aria-selected={selectedSet.has(option.value)} aria-disabled={option.disabled || undefined} key={option.value} className={styles.option} data-active={activeIndex === index} disabled={option.disabled} onPointerMove={() => { if (activeIndex !== index) setActiveIndex(index); }} onClick={() => toggle(option)}>
           <span>{option.label}</span><AnimatePresence initial={false}>{selectedSet.has(option.value) && <CheckMark key="check" reduce={reduce} />}</AnimatePresence>
         </button>)}
       </motion.div>}

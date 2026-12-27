@@ -1,18 +1,21 @@
 "use client";
+
+import { Button } from "@/registry/components/button/button";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type HTMLMotionProps, type MotionProps, type PanInfo, type TargetAndTransition, type Transition, type Variants } from "motion/react";
-import { X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Tick02Icon, Cancel01Icon as X } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./toast.module.css";
 export interface ToastProps { title: string; description?: string; open?: boolean; onOpenChange?: (open: boolean) => void; duration?: number; }
 
 const subscribeHydration = () => () => {};
 const exitFast: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
-const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
+const textIn: TargetAndTransition = { opacity: 0 };
+const textOut: TargetAndTransition = { opacity: 0, transition: exitFast };
 const textShown: TargetAndTransition = { opacity: 1, y: "0em", filter: "blur(0px)" };
-const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
+const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: 0 } };
 /** A swipe past this distance (px) or speed (px/s) dismisses the toast in the direction it was thrown. */
 const swipe = { distance: 80, velocity: 480 };
 
@@ -96,7 +99,7 @@ export default function Toast({ title, description, open = true, onOpenChange, d
 
   const variants: Variants = reduce ? {
     hidden: { opacity: 0 },
-    shown: { opacity: 1, transition: { duration: motionTokens.duration.instant } },
+    shown: { opacity: 1, transition: { duration: 0 } },
     exit: fadeOut,
   } : {
     // x resets here because the drag value outlives a thrown toast; the next one must rise from the center.
@@ -106,10 +109,10 @@ export default function Toast({ title, description, open = true, onOpenChange, d
     // A thrown toast keeps its release velocity; a closed one sinks back toward the edge it came from.
     // The throw settles loosely: it is invisible once the fade ends, so no long unseen tail keeps it mounted.
     exit: (to: number) => to
-      ? { x: to, opacity: 0, transition: { x: { type: "spring", visualDuration: .3, bounce: 0, velocity: releaseVelocity.current, restDelta: 2, restSpeed: 40 }, opacity: { duration: motionTokens.duration.exit } } }
+      ? { x: to, opacity: 0, transition: { x: { ...motionTokens.spring.smooth, velocity: releaseVelocity.current, restDelta: 2, restSpeed: 40 }, opacity: { duration: motionTokens.duration.exit } } }
       : { opacity: 0, y: 8, scale: .97, transition: { duration: motionTokens.duration.exit, ease: [...motionTokens.ease.standard] } },
   };
-  const swap: MotionProps = { initial: reduce ? { opacity: 0 } : textIn, animate: textShown, exit: reduce ? fadeOut : textOut, transition: reduce ? { duration: motionTokens.duration.instant } : enter };
+  const swap: MotionProps = { initial: reduce ? { opacity: 0 } : textIn, animate: textShown, exit: reduce ? fadeOut : textOut, transition: reduce ? { duration: 0 } : enter };
 
   return (
     <AnimatePresence initial={enterOnMount} custom={throwX}>
@@ -132,23 +135,21 @@ export default function Toast({ title, description, open = true, onOpenChange, d
         onDragEnd={handleDragEnd}
       >
         <span className={styles.icon} aria-hidden="true">
-          <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round">
-            <motion.path d="M4 12.5l5 5L20 6.5" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter], delay: .12 }} />
-          </svg>
+          <Glyph icon={Tick02Icon} />
         </span>
         {/* The copy column follows its content height, so a longer message grows the toast instead of snapping it. */}
         <HeightFrame reduce={reduce} morphKey={`${title}\n${description ?? ""}`}>
           <strong className={styles.title}><AnimatePresence mode="popLayout" initial={false}><Swap key={title} className={styles.line} {...swap}>{title}</Swap></AnimatePresence></strong>
           <AnimatePresence mode="popLayout" initial={false}>{description ? <Swap key={description} className={styles.description} {...swap}>{description}</Swap> : null}</AnimatePresence>
         </HeightFrame>
-        <button
+        <Button iconOnly variant="ghost" size="sm"
           className={styles.close}
           type="button"
           aria-label="Dismiss notification"
           onClick={() => dismiss(0)}
         >
-          <X width={16} height={16} strokeWidth={2} aria-hidden="true" />
-        </button>
+          <Glyph icon={X} />
+        </Button>
       </motion.div>}
     </AnimatePresence>
   );

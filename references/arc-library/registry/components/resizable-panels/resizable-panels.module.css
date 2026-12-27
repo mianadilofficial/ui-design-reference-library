@@ -38,3 +38,7 @@
 @media (prefers-reduced-motion: reduce) {
   .handle, .grip, .restore { transition: none; }
 }
+
+:root .handle:not([data-collapsed]) .grip { opacity: 1; transform: translate(-50%, -50%); height: 24px; }
+:root .handle:is([data-active], :focus-visible, :hover) .grip { background: var(--accent); }
+@media (pointer: coarse) { :root .handle:not([data-collapsed])::before { inset: 0 -22px; } }

@@ -31,18 +31,6 @@
 .emptyTitle { margin: 0; font-size: var(--text-base); font-weight: 500; }
 
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
-.control { display: inline-flex; min-height: var(--control-height-md); align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--foreground); font: inherit; font-size: var(--text-sm); font-weight: 500; line-height: var(--leading-body); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
-.control svg { flex: none; }
-/* The approving action follows the selected accent. */
-.control[data-tone="primary"] { border-color: var(--accent); background: var(--accent); color: var(--accent-foreground); }
-.control[data-tone="quiet"] { border-color: transparent; background: transparent; color: var(--text-secondary); }
-@media (hover: hover) and (pointer: fine) {
-  .control:not([aria-disabled]):hover { background: var(--surface-muted); }
-  .control[data-tone="primary"]:not([aria-disabled]):hover { border-color: var(--accent-strong); background: var(--accent-strong); }
-  .control[data-tone="quiet"]:not([aria-disabled]):hover { color: var(--foreground); }
-}
-.control:not([aria-disabled]):active { background: var(--surface-muted); }
-.control[data-tone="primary"]:not([aria-disabled]):active { border-color: var(--accent-strong); background: var(--accent-strong); }
 .control[aria-disabled] { cursor: default; opacity: .42; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -60,4 +48,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card::before, .control { transition: none; }
+}
+
+:root .root { --card-height: 15.5rem; }
+:root .controls .control { padding-inline: 12px; }
+@media (max-width: 390px) {
+  :root .controls .control { padding-inline: 9px; }
+  :root .controls { gap: 4px; }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./waffle-chart.module.css";
 
 export interface WaffleCategory {
@@ -123,15 +123,13 @@ export function WaffleChart({ data, label, unit = "", formatValue, rows = 10, co
   // Cells are persistent objects; each data change reassigns them so they travel instead of repainting.
   const signature = `${count}|${data.map(item => `${item.key}:${item.value}`).join(",")}`;
   const counts = useMemo(() => allocate(data, total, count), [signature]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [layout, setLayout] = useState(() => ({ cells: reassign(Array.from({ length: count }, (_, id) => ({ id, key: null, slot: id })), data, counts), moved: new Set<number>(), version: 0 }));
+  const [cells, setCells] = useState(() => reassign(Array.from({ length: count }, (_, id) => ({ id, key: null, slot: id })), data, counts));
   const [seen, setSeen] = useState(signature);
   if (seen !== signature) {
     setSeen(signature);
-    const base = Array.from({ length: count }, (_, id) => layout.cells[id] ?? { id, key: null, slot: id });
-    const next = reassign(base, data, counts);
-    setLayout({ cells: next, moved: new Set(next.filter(cell => base[cell.id]!.slot !== cell.slot || base[cell.id]!.key !== cell.key).map(cell => cell.id)), version: layout.version + 1 });
+    const base = Array.from({ length: count }, (_, id) => cells[id] ?? { id, key: null, slot: id });
+    setCells(reassign(base, data, counts));
   }
-  const { cells, moved, version } = layout;
 
   const [ownActive, setOwnActive] = useState<string | null>(defaultActiveKey);
   const pinned = activeKey !== undefined ? activeKey : ownActive;
@@ -175,7 +173,7 @@ export function WaffleChart({ data, label, unit = "", formatValue, rows = 10, co
 
   // The tooltip glides between cells on its own spring and stays inside the figure.
   const tipX = useMotionValue(0), tipY = useMotionValue(0);
-  const follow = { stiffness: 520, damping: 44, restDelta: .01 };
+  const follow = { ...motionTokens.spring.responsive, restDelta: .01 };
   const glideX = useSpring(tipX, follow), glideY = useSpring(tipY, follow);
   const wasShown = useRef(false);
   useLayoutEffect(() => {
@@ -250,21 +248,16 @@ export function WaffleChart({ data, label, unit = "", formatValue, rows = 10, co
         onKeyDown={onKeyDown} onBlur={() => setPointer(null)} onFocus={event => { if (event.currentTarget.matches(":focus-visible") && !empty) setPointer(current => current ?? pointAt(0)); }}>
         {size > 0 && cells.map(cell => {
           const { x, y } = place(cell.slot);
-          const travel = moved.has(cell.id) && !reduced;
-          const delay = reduced ? 0 : (cell.slot / count) * .32;
           const on = cell.key !== null && cell.key === active;
           const shown = inView || reduced;
-          // A travelling cell dips while it flies, so the flow reads as cells lifting out of one block and landing in another.
-          const dip = travel ? [1, .62 + (version % 2) * .001, 1] : 1;
           return <motion.span key={cell.id} className={styles.cell} aria-hidden="true"
             data-on={on || undefined} data-cursor={pointer?.slot === cell.slot || undefined} data-empty={cell.key === null || undefined} data-shape={shapeOf(cell.key)}
-            style={{ width: size, height: size, "--cell": colorOf(cell.key), "--delay": `${delay}s` } as CSSProperties}
-            initial={reduced ? false : { x, y, scale: .4, opacity: 0 }}
-            animate={shown ? { x, y, scale: dip, opacity: cell.key === null ? 0 : 1 } : { x, y, scale: .4, opacity: 0 }}
+            style={{ width: size, height: size, "--cell": colorOf(cell.key) } as CSSProperties}
+            initial={reduced ? false : { x, y, scale: .94, opacity: 0 }}
+            animate={shown ? { x, y, scale: 1, opacity: cell.key === null ? 0 : 1 } : { x, y, scale: .94, opacity: 0 }}
             transition={reduced ? { duration: 0 } : {
-              x: { ...settle, delay }, y: { ...settle, delay },
-              scale: travel ? { duration: .62, times: [0, .42, 1], ease: motionTokens.ease.inOut, delay } : { ...spring.snappy, delay: delay * .6 },
-              opacity: { duration: motionTokens.duration.standard, ease: motionTokens.ease.standard, delay: delay * .6 },
+              x: settle, y: settle, scale: spring.snappy,
+              opacity: { duration: motionTokens.duration.standard, ease: motionTokens.ease.standard },
             }} />;
         })}
       </div>

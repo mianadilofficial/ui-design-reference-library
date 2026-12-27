@@ -1,11 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import type { MotionValue } from "motion/react";
-import { Check, RotateCcw, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Tick02Icon, RotateCcwIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./card-stack.module.css";
 
 export type CardDecision = "left" | "right";
@@ -37,7 +39,7 @@ export interface CardStackProps<T> {
 
 type Point = { x: number; y: number };
 type Exit = Point & { tilt: number };
-type Return = Exit & { delay: number };
+type Return = Exit;
 
 /** Cards rendered in the stack. The last one waits invisibly one step behind and fades in as it rises. */
 const VISIBLE = 4;
@@ -69,9 +71,10 @@ const unresistY = (shown: number) => {
   return Math.sign(shown) * (FREE_Y + (1 / (1 - stretch / STRETCH_Y) - 1) * STRETCH_Y / .55);
 };
 const clampUnit = (value: number) => Math.min(1, Math.max(0, value));
-const throwSpring = { type: "spring", visualDuration: .5, bounce: 0 } as const;
-const fadeOut = { duration: .22, delay: .12, ease: [...motionTokens.ease.standard] } as const;
-const reducedFade = { duration: .15, ease: "linear" } as const;
+// motion: a thrown card's follow-through carries the gesture's velocity off screen, a physical effect
+const throwSpring = motionTokens.spring.smooth;
+const fadeOut = { duration: motionTokens.duration.standard, delay: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } as const;
+const reducedFade = { duration: 0, ease: "linear" } as const;
 
 function velocityOf(samples: { t: number; x: number; y: number }[], now: number): Point {
   const recent = samples.filter(sample => now - sample.t <= 80);
@@ -166,12 +169,11 @@ function StackCard({ id, depth, decision, returnFrom, interactive, zIndex, label
     if (!wasDecided.current && settled.current) return;
     wasDecided.current = false;
     settled.current = true;
-    const delay = returnFrom?.delay ?? 0;
-    if (reduced) { x.jump(0); y.jump(0); animate(opacity, 1, { ...reducedFade, delay }); return; }
+    if (reduced) { x.jump(0); y.jump(0); animate(opacity, 1, { ...reducedFade }); return; }
     homing.current = true;
-    animate(x, 0, { ...motionTokens.spring.smooth, delay, onComplete: () => { homing.current = false; } });
-    animate(y, 0, { ...motionTokens.spring.smooth, delay });
-    animate(opacity, 1, { duration: motionTokens.duration.fast, delay, ease: [...motionTokens.ease.enter] });
+    animate(x, 0, { ...motionTokens.spring.smooth, onComplete: () => { homing.current = false; } });
+    animate(y, 0, { ...motionTokens.spring.smooth });
+    animate(opacity, 1, { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] });
     // Only the decision drives this effect; the return position is read once at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [decision]);
@@ -231,15 +233,15 @@ function StackCard({ id, depth, decision, returnFrom, interactive, zIndex, label
         {children}
         <motion.span className={styles.shade} style={{ opacity: shade }} aria-hidden="true" />
       </div>
-      <motion.span className={styles.stamp} data-side="right" style={{ opacity: keep }} aria-hidden="true"><Check size={16} strokeWidth={2} />{labels.right}</motion.span>
-      <motion.span className={styles.stamp} data-side="left" style={{ opacity: pass }} aria-hidden="true"><X size={16} strokeWidth={2} />{labels.left}</motion.span>
+      <motion.span className={styles.stamp} data-side="right" style={{ opacity: keep }} aria-hidden="true"><Icon icon={Tick02Icon} size={16} />{labels.right}</motion.span>
+      <motion.span className={styles.stamp} data-side="left" style={{ opacity: pass }} aria-hidden="true"><Icon icon={Cancel01Icon} size={16} />{labels.left}</motion.span>
     </motion.div>
   </motion.div>;
 }
 
-function Control({ children, onClick, disabled, reduced, tone }: { children: ReactNode; onClick: () => void; disabled: boolean; reduced: boolean; tone?: "primary" | "quiet" }) {
+function Control({ children, onClick, disabled, tone }: { children: ReactNode; onClick: () => void; disabled: boolean; tone?: "primary" | "quiet" }) {
   // aria-disabled keeps focus on the button when the stack runs out, instead of dropping it to the page.
-  return <motion.button type="button" className={styles.control} data-tone={tone} aria-disabled={disabled || undefined} onClick={() => { if (!disabled) onClick(); }} whileTap={{ scale: reduced || disabled ? 1 : .97 }} transition={motionTokens.spring.snappy}>{children}</motion.button>;
+  return <Button variant={tone === "primary" ? "primary" : tone === "quiet" ? "ghost" : "secondary"} type="button" className={styles.control} data-tone={tone} aria-disabled={disabled || undefined} onClick={() => { if (!disabled) onClick(); }}>{children}</Button>;
 }
 
 /** Renders a custom empty state; the reset handler travels as a prop so render never touches the stack's refs. */
@@ -283,19 +285,18 @@ export function CardStack<T>({ items, getKey, getLabel, renderCard, onDecide, on
     setPosition(position - 1);
     setHistory(history.slice(0, -1));
     setFlying(current => current.filter(key => key !== last.key));
-    setReturning(exit ? { [last.key]: { ...exit, delay: 0 } } : {});
+    setReturning(exit ? { [last.key]: exit } : {});
     setMessage(`${getLabel(item)} restored.`);
     onUndo?.(item, last.decision);
   }
 
   function reset() {
     if (!history.length) return;
-    // The deck deals itself back: the card that will sit deepest returns first, the top card last.
     const count = Math.min(VISIBLE, items.length);
     const back: Record<string, Return> = {};
     items.slice(0, count).forEach((item, index) => {
       const key = getKey(item), exit = exits.current[key];
-      if (exit && index < position) back[key] = { ...exit, delay: (count - 1 - index) * .06 };
+      if (exit && index < position) back[key] = exit;
     });
     setPosition(0);
     setHistory([]);
@@ -351,18 +352,18 @@ export function CardStack<T>({ items, getKey, getLabel, renderCard, onDecide, on
         >{renderCard(item)}</StackCard>;
       })}
       <AnimatePresence initial={false}>
-        {empty && <motion.div key="empty" className={styles.empty} initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8, filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant } }} transition={reduced ? reducedFade : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>
+        {empty && <motion.div key="empty" className={styles.empty} initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant } }} transition={reduced ? reducedFade : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>
           {renderEmpty ? <EmptySlot render={renderEmpty} onReset={reset} /> : <>
             <p className={styles.emptyTitle}>All cards reviewed</p>
-            <button type="button" className={styles.control} onClick={reset}><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />Start over</button>
+            <Button variant="secondary" size="sm" type="button" className={styles.control} onClick={reset}><Icon icon={RotateCcwIcon} size={16} />Start over</Button>
           </>}
         </motion.div>}
       </AnimatePresence>
     </div>
     <div className={styles.controls}>
-      <Control onClick={() => decide("left")} disabled={!top} reduced={reduced}><X size={16} strokeWidth={1.75} aria-hidden="true" />{labels.left}</Control>
-      <Control onClick={undo} disabled={!history.length} reduced={reduced} tone="quiet"><RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" /><span className={styles.controlLabel}>Undo</span></Control>
-      <Control onClick={() => decide("right")} disabled={!top} reduced={reduced} tone="primary"><Check size={16} strokeWidth={1.75} aria-hidden="true" />{labels.right}</Control>
+      <Control onClick={() => decide("left")} disabled={!top}><Icon icon={Cancel01Icon} size={16} />{labels.left}</Control>
+      <Control onClick={undo} disabled={!history.length} tone="quiet"><Icon icon={RotateCcwIcon} size={16} /><span className={styles.controlLabel}>Undo</span></Control>
+      <Control onClick={() => decide("right")} disabled={!top} tone="primary"><Icon icon={Tick02Icon} size={16} />{labels.right}</Control>
     </div>
     <p id={hintId} className={styles.srOnly}>Drag the top card, or use the left and right arrow keys to {labels.left.toLowerCase()} or {labels.right.toLowerCase()} it. Backspace undoes the last decision.</p>
     <p className={styles.srOnly} role="status" aria-live="polite">{message}</p>

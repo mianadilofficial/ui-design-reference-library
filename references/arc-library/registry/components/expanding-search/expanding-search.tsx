@@ -1,12 +1,14 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { flushSync } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import type { MotionValue } from "motion/react";
-import { Search, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Search01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./expanding-search.module.css";
 
 export interface ExpandingSearchItem {
@@ -24,7 +26,7 @@ export interface ExpandingSearchItem {
 /**
  * A search that waits as an icon button until it is needed. Use it in headers and toolbars where a full field would crowd the layout.
  * The button morphs into the field, results unfold beneath it, and Escape, choosing a result, or leaving the field empty folds it back into the icon.
- * Place it in the space the field may grow into; it fills that space's width and keeps the button on the `anchor` edge.
+ * Place it in the space the field may grow into; it fills that space's width and keeps the button on the `anchor` edge, or centered in it.
  */
 export interface ExpandingSearchProps {
   /** Names the button, the field, and the results, such as "Search projects and docs". */
@@ -39,8 +41,8 @@ export interface ExpandingSearchProps {
   /** The widest the field grows. It never grows past its container. */
   expandedWidth?: number;
   maxResults?: number;
-  /** The edge the button sits on; the field grows away from it. */
-  anchor?: "start" | "end";
+  /** Where the button sits: on the start or end edge, growing away from it, or in the middle, growing evenly to both sides. */
+  anchor?: "start" | "center" | "end";
   /** A short tip under the empty state. */
   emptyHint?: string;
   className?: string;
@@ -100,8 +102,8 @@ function Panel({ width, reduced, children }: { width: MotionValue<number>; reduc
   // Reduced motion skips the unfold: the panel is its content's height from the first frame and only fades.
   return <motion.div ref={panelRef} className={styles.panel} style={{ width, height: reduced ? "auto" : height }}
     initial={{ opacity: 0 }}
-    animate={{ opacity: 1, transition: { duration: reduced ? .15 : motionTokens.duration.fast, ease: enter } }}
-    exit={{ opacity: 0, transition: { duration: reduced ? .1 : motionTokens.duration.instant, ease: standard } }}>
+    animate={{ opacity: 1, transition: { duration: reduced ? 0 : motionTokens.duration.fast, ease: enter } }}
+    exit={{ opacity: 0, transition: { duration: reduced ? 0 : motionTokens.duration.instant, ease: standard } }}>
     <div ref={bodyRef} className={styles.body}>{children}</div>
   </motion.div>;
 }
@@ -136,14 +138,14 @@ function Listbox({ id, label, groups, query, activeIndex, optionId, reduced, key
     last.current = { id: activeId, set: layoutKey, top };
     // Same row: its highlight is already in place, and any travel still in flight stays relative to it.
     if (previous?.id === activeId) return;
-    if (previous && previous.set === layoutKey && !reduced) {
+    if (previous && previous.set === layoutKey && !reduced && !keyboard.current) {
       const velocity = travel.getVelocity();
       travel.jump(previous.top + travel.get() - top);
       animate(travel, 0, { ...motionTokens.spring.snappy, velocity });
     } else {
-      // Nothing was highlighted, or new results arrived: it fades in on its row, without travel.
+      // Nothing was highlighted, new results arrived, or the move came from the keyboard: it lands on its row without travel.
       travel.jump(0);
-      if (reduced) fade.jump(1); else { fade.jump(0); animate(fade, 1, { duration: motionTokens.duration.instant, ease: enter }); }
+      if (reduced || (previous && previous.set === layoutKey)) fade.jump(1); else { fade.jump(0); animate(fade, 1, { duration: motionTokens.duration.instant, ease: enter }); }
     }
     if (keyboard.current) row.scrollIntoView({ block: "nearest" });
   }, [activeId, layoutKey, reduced, travel, fade, keyboard]);
@@ -154,7 +156,7 @@ function Listbox({ id, label, groups, query, activeIndex, optionId, reduced, key
         const headingId = `${id}-${group.name || "results"}`.replace(/\s+/g, "-");
         return <motion.div key={group.name} role="group" aria-labelledby={group.name ? headingId : undefined} className={styles.group}
           layout={reduced ? false : "position"} layoutDependency={layoutKey}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: .08 } }}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant } }}
           transition={{ opacity: { duration: motionTokens.duration.fast, ease: enter }, layout: motionTokens.spring.smooth }}>
           {group.name && <div id={headingId} className={styles.groupLabel} role="presentation">{group.name}</div>}
           <AnimatePresence mode="popLayout" initial={false}>
@@ -163,7 +165,7 @@ function Listbox({ id, label, groups, query, activeIndex, optionId, reduced, key
               const active = position === activeIndex;
               return <motion.div key={item.id} id={optionId(item)} role="option" aria-selected={active} data-active={active || undefined} className={styles.option}
                 layout={reduced ? false : "position"} layoutDependency={layoutKey}
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: .08 } }}
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant } }}
                 transition={{ opacity: { duration: motionTokens.duration.fast, ease: enter }, layout: motionTokens.spring.smooth }}
                 onPointerMove={() => { if (!active) { keyboard.current = false; onHover(position); } }}
                 onMouseDown={event => event.preventDefault()}
@@ -228,7 +230,7 @@ export function ExpandingSearch({ label, items, suggestions = [], suggestionsLab
     return () => observer.disconnect();
   }, [expandedWidth, width, syncShape]);
 
-  // Opening grows on the morph spring with a hint of overshoot; folding back settles without one, so the circle never dips below its own size.
+  // Opening grows on the morph spring without overshoot; folding back settles without one, so the circle never dips below its own size.
   const morphTo = (goal: number) => { if (reduced) width.jump(goal); else animate(width, goal, goal >= width.get() ? motionTokens.spring.morph : motionTokens.spring.smooth); };
 
   // Focus moves inside the same click, so touch keyboards open; the field is inert until this flush makes it focusable.
@@ -281,19 +283,18 @@ export function ExpandingSearch({ label, items, suggestions = [], suggestionsLab
     }
   }
 
-  const clearHidden = reduced ? { opacity: 0 } : { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` };
 
   return <div ref={rootRef} className={[styles.root, className].filter(Boolean).join(" ")} data-anchor={anchor}>
     <motion.div ref={shellRef} className={styles.shell} data-expanded={expanded || undefined} style={{ width }}>
-      <button ref={buttonRef} type="button" className={styles.trigger} aria-label={label} hidden={expanded} onClick={expand} />
-      <Search className={styles.icon} width={18} height={18} strokeWidth={1.75} aria-hidden="true" />
-      {/* The placeholder waits for the shape to start moving, then fades in; on close it leaves first. */}
+      <Button variant="ghost" ref={buttonRef} type="button" className={styles.trigger} aria-label={label} hidden={expanded} onClick={expand} />
+      <Icon icon={Search01Icon} className={styles.icon} size={18} />
+      {/* Fade the placeholder as the field opens and closes. */}
       <motion.input ref={inputRef} className={styles.input} type="text" role="combobox" inert={!expanded} value={query} placeholder={placeholder ?? label}
         aria-label={label} aria-expanded={panelOpen} aria-controls={panelOpen && mode !== "empty" ? listboxId : undefined} aria-autocomplete="list"
         aria-activedescendant={panelOpen && activeItem ? optionId(activeItem) : undefined}
         autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
         initial={false} animate={{ opacity: expanded ? 1 : 0 }}
-        transition={expanded ? { duration: reduced ? .15 : .2, ease: enter, delay: reduced ? 0 : .08 } : { duration: reduced ? .1 : .08, ease: standard }}
+        transition={expanded ? { duration: reduced ? 0 : .2, ease: enter } : { duration: reduced ? 0 : .08, ease: standard }}
         onChange={event => { const next = event.target.value; setQuery(next); setActive(next.trim() ? 0 : -1); keyboard.current = false; }}
         onFocus={() => setFocused(true)}
         onBlur={() => {
@@ -304,14 +305,12 @@ export function ExpandingSearch({ label, items, suggestions = [], suggestionsLab
         }}
         onKeyDown={handleKeyDown} />
       <AnimatePresence initial={false}>
-        {expanded && query && <motion.button key="clear" type="button" tabIndex={-1} className={styles.clear} aria-label="Clear search"
+        {expanded && query && <Button variant="ghost" size="sm" key="clear" type="button" tabIndex={-1} className={styles.clear} aria-label="Clear search"
           onMouseDown={event => event.preventDefault()}
           onClick={() => { setQuery(""); setActive(-1); inputRef.current?.focus({ preventScroll: true }); }}
-          initial={clearHidden} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-          exit={{ ...clearHidden, transition: { duration: reduced ? .1 : motionTokens.duration.instant, ease: standard } }}
-          transition={reduced ? { duration: .15 } : { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast }, filter: { duration: motionTokens.duration.fast } }}>
-          <X width={16} height={16} strokeWidth={1.75} aria-hidden="true" />
-        </motion.button>}
+        >
+          <Icon icon={Cancel01Icon} />
+        </Button>}
       </AnimatePresence>
     </motion.div>
     <AnimatePresence>
@@ -320,8 +319,8 @@ export function ExpandingSearch({ label, items, suggestions = [], suggestionsLab
             <motion.div key={mode} className={styles.view}
               initial={reduced ? { opacity: 0 } : { opacity: 0, filter: `blur(${motionTokens.blur.subtle}px)` }}
               animate={{ opacity: 1, filter: "blur(0px)" }}
-              exit={{ opacity: 0, transition: { duration: .1, ease: standard } }}
-              transition={{ duration: reduced ? .15 : motionTokens.duration.fast, ease: enter }}>
+              exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant, ease: standard } }}
+              transition={{ duration: reduced ? 0 : motionTokens.duration.fast, ease: enter }}>
               {mode === "empty"
                 ? <div className={styles.empty}><p className={styles.emptyTitle}>No results for “{trimmed}”</p><p className={styles.emptyHint}>{emptyHint}</p></div>
                 : <Listbox id={listboxId} label={mode === "suggestions" ? suggestionsLabel : `Results for ${trimmed}`} groups={groups} query={mode === "results" ? trimmed : ""} activeIndex={activeIndex} optionId={optionId} reduced={reduced} keyboard={keyboard} onHover={setActive} onChoose={choose} />}

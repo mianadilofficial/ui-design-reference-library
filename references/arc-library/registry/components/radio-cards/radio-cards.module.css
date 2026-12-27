@@ -82,3 +82,13 @@
 @media (prefers-reduced-motion: reduce) {
   .card, .indicator { transition: none; }
 }
+
+:root .root[data-layout="grid"] .meta { font-size: var(--v2-text-numeric); font-weight: 500; }
+:root .card[data-checked] .icon { color: var(--link-accent); }
+:root .labelText { white-space: normal; overflow-wrap: anywhere; }
+:root .card[data-checked] { background: var(--accent-soft); }
+/* v2: no travelling ring. The chosen card itself takes the accent border (1px plus a 0.5px inset, so nothing shifts) and fill, a quick colour change in place. */
+:root .ring { display: none; }
+:root .card { transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
+:root .card[data-checked] { border-color: var(--control-on); box-shadow: inset 0 0 0 0.5px var(--control-on); }
+@media (prefers-reduced-motion: reduce) { :root .card { transition: none; } }

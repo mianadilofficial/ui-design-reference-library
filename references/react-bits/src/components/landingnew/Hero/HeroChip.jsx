@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import ArrowRight02Icon from '@hugeicons/core-free-icons/ArrowRight02Icon';
@@ -22,23 +22,25 @@ const HeroChip = () => {
   const [ref, visible] = useInView('0px');
   const reduced = useReducedMotion();
   const [{ index, previous }, setRoll] = useState({ index: 0, previous: -1 });
-  const [held, setHeld] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [widths, setWidths] = useState([]);
   const labelRefs = useRef([]);
 
-  useLayoutEffect(() => {
-    const measure = () => setWidths(labelRefs.current.map(el => (el ? Math.ceil(el.scrollWidth) : 0)));
-    measure();
-    document.fonts?.ready.then(measure);
+  useEffect(() => {
+    const labels = [...labelRefs.current];
+    const observer = new ResizeObserver(() => setWidths(labels.map(el => el.scrollWidth)));
+    labels.forEach(label => observer.observe(label));
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!visible || held || reduced) return undefined;
+    if (!visible || hovered || focused || reduced) return undefined;
     const id = setInterval(() => {
       setRoll(roll => ({ index: (roll.index + 1) % ITEMS.length, previous: roll.index }));
     }, INTERVAL);
     return () => clearInterval(id);
-  }, [visible, held, reduced]);
+  }, [visible, hovered, focused, reduced]);
 
   const item = ITEMS[index];
 
@@ -47,10 +49,10 @@ const HeroChip = () => {
       ref={ref}
       to={item.to}
       className="lh-chip"
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
     >
       <span className="lh-chip-tag">New</span>
       <span className="lh-chip-roll" style={widths[index] ? { width: widths[index] } : undefined}>
@@ -67,7 +69,7 @@ const HeroChip = () => {
           </span>
         ))}
       </span>
-      <HugeiconsIcon icon={ArrowRight02Icon} size={14} strokeWidth={1.8} />
+      <HugeiconsIcon icon={ArrowRight02Icon} size={14} strokeWidth={1.8} aria-hidden="true" />
     </Link>
   );
 };

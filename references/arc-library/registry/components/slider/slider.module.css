@@ -39,7 +39,13 @@
 /* Rolling digits: each is a wheel whose window reaches a little past the line box and feathers out, so a turning digit fades at the edge. */
 .number { display: inline-flex; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .column { --feather: .2em; position: relative; display: inline-block; overflow-x: visible; overflow-y: clip; margin-block: calc(var(--feather) * -1); padding-block: var(--feather); mask-image: linear-gradient(to bottom, transparent, #000 calc(var(--feather) * 1.5), #000 calc(100% - var(--feather) * 1.5), transparent); }
-.sizer { visibility: hidden; }
-.glyph { position: absolute; inset: var(--feather) 0; text-align: center; }
 .symbol { display: inline-block; overflow-x: clip; white-space: pre; }
 @media (prefers-reduced-motion: reduce) { .thumb, .markLabel { transition: none; } }
+
+@media (pointer: coarse) { .control { height: 44px; } }
+:root .bubble { background: var(--accent); color: var(--accent-foreground); border-color: var(--accent); }
+
+@media (pointer: coarse) {
+  .marks { height: 44px; margin-top: 0; }
+  .markLabel { display: grid; place-items: center; height: 44px; min-width: 44px; }
+}

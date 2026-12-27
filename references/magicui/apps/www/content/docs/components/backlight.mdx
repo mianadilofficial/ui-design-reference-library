@@ -8,6 +8,10 @@ published: true
 
 <ComponentPreview name="backlight-video-demo" />
 
+For a YouTube embed, pass the video thumbnail URL to `poster`. The glow uses
+that image throughout playback because the browser isolates the player's frames.
+Size `Backlight` to match the player so the glow follows its edges.
+
 ## Installation
 
 <Tabs defaultValue="cli">
@@ -27,6 +31,8 @@ npx shadcn@latest add @magicui/backlight
 <TabsContent value="manual">
 
 <Steps>
+
+<InstallDependencies />
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -64,11 +70,7 @@ import { Backlight } from "@/components/ui/backlight"
 
 ## Props
 
-| Prop        | Type                 | Default | Description                                                        |
-| ----------- | -------------------- | ------- | ------------------------------------------------------------------ |
-| `blur`      | `number`             | `20`    | The blur intensity of the backlight glow effect.                   |
-| `children`  | `React.ReactElement` | `-`     | The video, image, or SVG element to apply the backlight effect to. |
-| `className` | `string`             | `-`     | Additional class names for the wrapper div.                        |
+<PropsTable />
 
 ## Credits
 

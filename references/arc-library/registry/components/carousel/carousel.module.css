@@ -23,9 +23,6 @@
 .tab:focus-visible { --focus-outline-offset: -4px; }
 
 .arrows { display: flex; flex: none; gap: var(--space-2); margin-left: auto; }
-.control { display: grid; width: var(--control-height-sm); height: var(--control-height-sm); flex: none; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 0; background: var(--surface); color: var(--foreground); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
-@media (hover: hover) and (pointer: fine) { .control:hover:not([aria-disabled="true"]) { background: var(--surface-muted); } }
-.control:active:not([aria-disabled="true"]) { transform: scale(.97); transition: transform 100ms var(--ease-standard); }
 .control[aria-disabled="true"] { color: var(--text-muted); cursor: default; opacity: .5; }
 .iconSlot { display: grid; width: 16px; height: 16px; place-items: center; }
 .icon { grid-area: 1 / 1; display: grid; place-items: center; }
@@ -39,4 +36,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dot, .control, .control:active:not([aria-disabled="true"]) { transition: none; transform: none; }
+}
+
+:root .dotFill { background: var(--accent); }
+@media (pointer: coarse) {
+  :root .controls { flex-wrap: wrap; justify-content: center; padding-inline: 0; }
+  :root .tabs { order: 1; flex-basis: 100%; justify-content: center; flex-wrap: wrap; }
+  :root .tab { min-width: 44px; min-height: 44px; }
+  :root .arrows { margin-left: 0; }
 }

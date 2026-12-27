@@ -1,10 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, FocusEvent, HTMLAttributes, ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls } from "motion/react";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./expandable-text.module.css";
 
 /**
@@ -28,11 +31,12 @@ export interface ExpandableTextProps extends Omit<HTMLAttributes<HTMLDivElement>
 }
 
 const noop = () => () => {};
-/** A soft ease out: it answers the click at once, then spends most of its time settling, so a long paragraph glides open instead of snapping. */
-const ease = [0.32, 0.5, 0.2, 1] as const;
-/** Opening takes 500 to 600ms and closing 400 to 450ms, growing gently with the distance the text travels. */
-const openDuration = (distance: number) => 0.5 + Math.min(distance / 1600, 0.1);
-const closeDuration = (distance: number) => 0.4 + Math.min(distance / 2000, 0.05);
+/** The enter ease answers the click at once, then spends most of its time settling, so a long paragraph glides open instead of snapping. */
+const ease = motionTokens.ease.enter;
+const { considered, standard, instant } = motionTokens.duration;
+/** Opening is a considered reveal and closing a quicker standard move, each growing by up to an instant with the distance the text travels. */
+const openDuration = (distance: number) => considered + Math.min(distance / 1600, instant);
+const closeDuration = (distance: number) => standard + Math.min(distance / 2000, instant);
 
 /** Reduced motion only counts after hydration, so the server and the first client render agree. */
 function useReduced() {
@@ -152,16 +156,16 @@ export function ExpandableText({ children, lines = 3, expanded: expandedProp, de
       <span ref={probe} className={styles.probe} aria-hidden="true" />
       <div ref={inner} className={styles.inner}>{children}</div>
     </motion.div>
-    {overflowing && <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(!expanded)}>
+    {overflowing && <Button variant="ghost" size="sm" type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(!expanded)}>
       {/* Both labels share one grid cell, so the button keeps the wider width and the chevron never jumps as they crossfade. */}
       <span className={styles.labels}>
         <span className={styles.label} data-active={!expanded || undefined} aria-hidden={expanded || undefined}>{moreLabel}</span>
         <span className={styles.label} data-active={expanded || undefined} aria-hidden={!expanded || undefined}>{lessLabel}</span>
       </span>
       <motion.span className={styles.icon} aria-hidden="true" style={{ rotate }}>
-        <ChevronDown width={16} height={16} strokeWidth={1.75} />
+        <Icon icon={ArrowDown01Icon} />
       </motion.span>
-    </button>}
+    </Button>}
   </div>;
 }
 

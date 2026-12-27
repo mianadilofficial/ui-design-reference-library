@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode, Ref, RefObject } from "react";
 import { AnimatePresence, LayoutGroup, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls, HTMLMotionProps, MotionValue, TargetAndTransition, Transition } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./chip-group.module.css";
 
 export interface ChipOption { value: string; label: string; }
@@ -33,10 +33,10 @@ const MORE = "\u0000more";
 const standard = [...motionTokens.ease.standard] as [number, number, number, number];
 const enterEase = [...motionTokens.ease.enter] as [number, number, number, number];
 const fade: Transition = { duration: motionTokens.duration.fast, ease: standard };
-const reducedFade: Transition = { duration: .15, ease: standard };
+const reducedFade: Transition = { duration: motionTokens.duration.fast, ease: standard };
 const exitFast: Transition = { duration: motionTokens.duration.fast, ease: standard };
 const shown: TargetAndTransition = { opacity: 1, y: "0em", scale: 1, filter: "blur(0px)" };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
+const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.subtle}px)` };
 const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
 
 /**
@@ -136,7 +136,6 @@ interface ChipProps {
   selected: boolean;
   tabbable: boolean;
   reduce: boolean;
-  delay: number;
   onToggle: (value: string) => void;
   onFocusChip: (value: string) => void;
   ref?: Ref<HTMLButtonElement>;
@@ -145,7 +144,7 @@ interface ChipProps {
 /** The width the check takes from the label: a 14px glyph and the space after it. */
 const SLOT = 18;
 
-function Chip({ option, selected, tabbable, reduce, delay, onToggle, onFocusChip, ref }: ChipProps) {
+function Chip({ option, selected, tabbable, reduce, onToggle, onFocusChip, ref }: ChipProps) {
   const present = useIsPresent();
   const body = useRef<HTMLSpanElement>(null);
   const lag = useWidthLag(body, String(selected), reduce);
@@ -155,7 +154,7 @@ function Chip({ option, selected, tabbable, reduce, delay, onToggle, onFocusChip
   const grown = useMotionValue(selected ? 1 : 0);
   const edge = useTransform(lag, value => -value);
   // The check grows from zero width in exactly the gap the label opens as it slides over, so the two never overlap, and deselecting runs it backwards.
-  const checkScale = useTransform(grown, value => Math.min(value, 1.1));
+  const checkScale = useTransform(grown, value => Math.min(value, 1));
   const checkOpacity = useTransform(grown, value => Math.min(1, value * 1.4));
   const checkBlur = useTransform(grown, value => value >= 1 ? "none" : `blur(${((1 - value) * motionTokens.blur.subtle).toFixed(2)}px)`);
   /* The stroke draws in step with the growth, so the check writes itself as the label makes room. */
@@ -167,8 +166,7 @@ function Chip({ option, selected, tabbable, reduce, delay, onToggle, onFocusChip
     update();
     return lag.on("change", update);
   }, [selected, lag, grown]);
-  // Revealed chips grow in with a short stagger; chips that fold away leave faster than they came.
-  const enter: Transition = reduce ? { layout: { duration: 0 }, default: reducedFade } : { layout: motionTokens.spring.morph, default: { ...motionTokens.spring.snappy, delay }, opacity: { ...fade, delay } };
+  const enter: Transition = reduce ? { layout: { duration: 0 }, default: reducedFade } : { layout: motionTokens.spring.morph, default: motionTokens.spring.snappy, opacity: fade };
   return <motion.button ref={ref} type="button" className={styles.chip} data-chip={option.value} aria-pressed={selected} aria-hidden={present ? undefined : true} tabIndex={present && tabbable ? 0 : -1}
     onClick={() => onToggle(option.value)} onFocus={() => onFocusChip(option.value)}
     layout="position" initial={reduce ? { opacity: 0 } : { opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? { opacity: 0, transition: reducedFade } : { opacity: 0, scale: .9, transition: { duration: motionTokens.duration.instant, ease: standard } }} transition={enter}>
@@ -245,7 +243,7 @@ export function ChipGroup({ options, value, onValueChange, label, multiple = tru
       <div className={[styles.group, className].filter(Boolean).join(" ")} role="group" aria-label={label} onKeyDown={onKeyDown}>
         <AnimatePresence mode="popLayout" initial={false}>
           {/* Chips revealed by the overflow grow in one after another, in reading order. */}
-          {visible.map((option, index) => <Chip key={option.value} option={option} selected={value.includes(option.value)} tabbable={tabStop === option.value} reduce={reduce} delay={expanded ? Math.min(Math.max(0, index - maxVisible) * motionTokens.stagger.item, .3) : 0} onToggle={toggle} onFocusChip={setActive} />)}
+          {visible.map((option) => <Chip key={option.value} option={option} selected={value.includes(option.value)} tabbable={tabStop === option.value} reduce={reduce} onToggle={toggle} onFocusChip={setActive} />)}
           {showMore ? <MoreChip key={MORE} hidden={hidden} expanded={expanded} tabbable={tabStop === MORE} reduce={reduce} onToggle={toggleMore} onFocusChip={setActive} /> : null}
         </AnimatePresence>
       </div>

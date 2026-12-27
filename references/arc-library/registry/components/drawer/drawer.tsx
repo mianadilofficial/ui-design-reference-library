@@ -1,12 +1,14 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ComponentPropsWithoutRef, ReactNode, RefObject } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { PanInfo, Transition } from "motion/react";
-import { X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./drawer.module.css";
 
 /**
@@ -53,13 +55,13 @@ export interface DrawerContentProps
   container?: HTMLElement | null;
 }
 
-const fade: Transition = { duration: motionTokens.duration.instant };
+const fade: Transition = { duration: 0 };
 /* A click or Escape returns the panel quickly; a flick keeps its velocity in a spring of the same length. The shadow fades over the last stretch so it leaves with the panel instead of popping away at unmount. */
 const shadowOut: Transition = { duration: motionTokens.duration.standard, times: [0, .65, 1], ease: "linear" };
 const leave: Transition = { default: { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.standard] }, opacity: shadowOut };
 const flingOut: Transition = { default: { ...motionTokens.spring.smooth, visualDuration: motionTokens.duration.standard }, opacity: shadowOut };
 
-/** When the title or description changes while open, the new copy rises in and the old copy leaves upward. */
+/** Crossfade title and description changes in place. */
 function SwapText({ text }: { text: string }) {
   const reduced = useReducedMotion();
   return (
@@ -67,9 +69,9 @@ function SwapText({ text }: { text: string }) {
       <motion.span
         key={text}
         className={styles.swap}
-        initial={reduced ? false : { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` }}
-        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-        exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } }}
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } }}
         transition={{ duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}
       >
         {text}
@@ -78,16 +80,24 @@ function SwapText({ text }: { text: string }) {
   );
 }
 
+function watchPhone(update: () => void) {
+  const query = window.matchMedia("(max-width: 640px)");
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+}
+
 export function DrawerContent({
   title,
   description,
   children,
-  side = "right",
+  side: requestedSide,
   container,
   className,
   onInteractOutside,
   ...props
 }: DrawerContentProps) {
+  const phone = useSyncExternalStore(watchPhone, () => document.documentElement.dataset.arcVersion !== "1" && window.matchMedia("(max-width: 640px)").matches, () => false);
+  const side = requestedSide ?? (phone ? "bottom" : "right");
   const drawer = useContext(DrawerContext);
   const reduced = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -134,9 +144,9 @@ export function DrawerContent({
           </DialogPrimitive.Description>
         ) : null}
       </div>
-      <DialogPrimitive.Close className={styles.close} aria-label="Close drawer">
-        <X size={16} strokeWidth={1.75} aria-hidden="true" />
-      </DialogPrimitive.Close>
+      <DialogPrimitive.Close asChild><Button iconOnly variant="ghost" size="sm" className={styles.close} aria-label="Close drawer">
+        <Icon icon={Cancel01Icon} />
+      </Button></DialogPrimitive.Close>
     </motion.div>
     <div className={styles.body}>{children}</div>
   </>;

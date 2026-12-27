@@ -1024,6 +1024,15 @@ export const componentMetadata = {
       }
     ]
   },
+  'TextAnimations/NeonText': {
+    videoUrl: '/assets/video/neontext.webm',
+    description: 'Any text as a realistic neon sign, with glowing glass tubes, flicker and an optional acrylic backing.',
+    category: 'TextAnimations',
+    name: 'NeonText',
+    docsUrl: 'https://reactbits.dev/text-animations/neon-text',
+    tags: [],
+    added: '2026-12-24'
+  },
   'TextAnimations/TechText': {
     videoUrl: '/assets/video/techtext.webm',
     description: 'A wordmark whose letters turn into dashed vector paths under the cursor.',
@@ -1511,7 +1520,7 @@ export const componentMetadata = {
   },
   'Components/GlassSurface': {
     videoUrl: '/assets/video/glasssurface.webm',
-    description: 'Apple-style liquid glass that bends what is behind it, in a rounded panel or any logo shape.',
+    description: 'Apple-style liquid glass that bends, blurs and lights up whatever is behind it, in any browser and any shape.',
     category: 'Components',
     name: 'GlassSurface',
     docsUrl: 'https://reactbits.dev/components/glass-surface',
@@ -1523,8 +1532,8 @@ export const componentMetadata = {
         note: 'Turn any SVG logo into glass, and get real refraction in Safari and Firefox by passing in the image behind it. The new demo glass follows your cursor and can be dragged.'
       },
       {
-        date: '2026-12-06',
-        note: 'Safari and Firefox now bend anything behind the glass, text and layouts included, and match Chrome.'
+        date: '2026-12-25',
+        note: 'The glass looks and moves much closer to iOS, stays sharp while it moves, and runs faster in every browser.'
       }
     ]
   },

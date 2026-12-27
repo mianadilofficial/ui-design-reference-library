@@ -17,15 +17,17 @@
   flex: 0 0 20px;
   place-items: center;
 }
-/* The nudge only eases once the switch has settled, so a theme that arrives during hydration lands without motion. */
-.settled .iconWrap { transition: transform var(--duration-spring) var(--ease-spring); }
-.icon { position: absolute; display: grid; width: 18px; height: 18px; place-items: center; }
+/* Keeping both faces mounted lets a second press reverse the transition. */
+.sun, .moon { grid-area: 1 / 1; display: grid; }
+.moon, .themeSwitch[data-theme="dark"] .sun { opacity: 0; transform: var(--hide); }
+.themeSwitch[data-theme="dark"] .moon { opacity: 1; transform: none; }
+.reveal { --hide: rotate(-30deg) scale(.75); }
+.eclipse { --hide: translateX(5px) scale(.8); }
+.split { --hide: scaleX(.75); }
+.rise { --hide: translateY(6px); }
 .label { white-space: nowrap; }
-/* Each variant nudges the icon the way its page transition travels, and eases back when the theme returns. */
-.themeSwitch.reveal[data-theme="dark"] .iconWrap { transform: scale(1.08); }
-.themeSwitch.eclipse[data-theme="dark"] .iconWrap { transform: translateX(-2px); }
-.themeSwitch.split[data-theme="dark"] .iconWrap { transform: translateX(1px); }
-.themeSwitch.rise[data-theme="dark"] .iconWrap { transform: translateY(-2px); }
-@media (prefers-reduced-motion: reduce) {
-  .settled .iconWrap { transition: none; }
+:root .themeSwitch:not(.iconOnly) { width: fit-content; }
+:root .iconWrap { color: var(--link-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .settled .sun, .settled .moon { transition: transform var(--duration-spring) var(--ease-spring), opacity var(--duration-fast) var(--ease-standard); }
 }

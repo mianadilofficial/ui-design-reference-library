@@ -3,11 +3,15 @@
 import { isValidElement, useEffect, useLayoutEffect, useRef } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type HTMLMotionProps, type TargetAndTransition, type Transition } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { Button } from "@/registry/components/button/button";
 import styles from "./badge.module.css";
 
 export type BadgeTone = "neutral" | "success" | "info" | "warning" | "danger";
 export type BadgeSize = "sm" | "md" | "lg";
+export type BadgeVariant = "soft" | "outline";
 export type BadgeColor = "teal" | "sky" | "orchid" | "violet" | "rose" | "amber";
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -18,6 +22,12 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   dot?: boolean;
   /** Categorical colour from the shared tone family, for labels such as method tags. Overrides tone. */
   color?: BadgeColor;
+  /** In Arc v2, choose the fill treatment. Defaults to soft. */
+  variant?: BadgeVariant;
+  /** Renders a remove control. The caller owns the list of visible badges. */
+  onRemove?: () => void;
+  /** Accessible name for the remove control when children are not plain text. */
+  removeLabel?: string;
   /** Draws a hairline border in the tone colour. */
   outline?: boolean;
   /** Fully rounded ends instead of the default soft corners. */
@@ -25,11 +35,11 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const exitFast: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
-const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` };
+const textIn: TargetAndTransition = { opacity: 0 };
+const textOut: TargetAndTransition = { opacity: 0, transition: exitFast };
+const iconIn: TargetAndTransition = { opacity: 0, scale: .97, filter: `blur(${motionTokens.blur.subtle}px)` };
 const shown: TargetAndTransition = { opacity: 1, y: "0em", scale: 1, filter: "blur(0px)" };
-const fadeOnly: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
+const fadeOnly: TargetAndTransition = { opacity: 0, transition: { duration: 0 } };
 
 /** Outgoing copies are hidden from assistive tech while they fade, so only the current text is read. */
 function Swap(props: HTMLMotionProps<"span">) {
@@ -44,7 +54,7 @@ function iconKey(icon: ReactNode) {
   return typeof type === "string" ? type : type.displayName ?? type.name ?? "icon";
 }
 
-export function Badge({ tone = "neutral", size = "md", icon, dot = false, color, outline = false, pill = false, className, children, ...props }: BadgeProps) {
+export function Badge({ tone = "neutral", size = "md", icon, dot = false, color, variant, onRemove, removeLabel, outline = false, pill = false, className, children, ...props }: BadgeProps) {
   const reduce = useReducedMotion();
   const text = typeof children === "string" || typeof children === "number" ? String(children) : null;
   const glyphKey = icon ? iconKey(icon) : "";
@@ -75,11 +85,11 @@ export function Badge({ tone = "neutral", size = "md", icon, dot = false, color,
     observer.observe(node);
     return () => { observer.disconnect(); controls?.stop(); };
   }, [width, reduce]);
-  const enter: Transition = reduce ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
+  const enter: Transition = reduce ? { duration: 0 } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
   const mark = icon ? styles.withIcon : dot ? styles.withDot : undefined;
-  const classes = [styles.badge, styles[tone], color ? styles[color] : undefined, styles[size], mark, outline ? styles.outline : undefined, pill ? styles.pill : undefined, className].filter(Boolean).join(" ");
+  const classes = [color ? "v2-status" : "v2-badge", styles.badge, styles[tone], color ? styles[color] : undefined, styles[size], mark, outline ? styles.outline : undefined, pill ? styles.pill : undefined, className].filter(Boolean).join(" ");
   // The pill follows its content: text and icon swap in place while the width springs to the new size.
-  return <span {...props} className={classes}>
+  return <span data-variant={variant} data-tone={color ? undefined : ({ neutral: "neutral", info: "blue", success: "green", warning: "amber", danger: "red" })[tone]} {...props} className={classes}>
     <motion.span ref={body} className={styles.body} style={{ width }}>
       <span ref={content} className={styles.content}>
         {!icon && dot ? <span className={styles.icon} aria-hidden="true"><span className={styles.dot} /></span> : null}
@@ -87,6 +97,15 @@ export function Badge({ tone = "neutral", size = "md", icon, dot = false, color,
         {text === null ? children : <span className={styles.label}><AnimatePresence mode="popLayout" initial={false}><Swap key={text} className={styles.text} initial={reduce ? { opacity: 0 } : textIn} animate={shown} exit={reduce ? fadeOnly : textOut} transition={enter}>{text}</Swap></AnimatePresence></span>}
       </span>
     </motion.span>
+    {onRemove && <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      iconOnly
+      className={styles.remove}
+      aria-label={removeLabel ?? (text ? `Remove ${text}` : "Remove badge")}
+      onClick={onRemove}
+    ><Icon icon={Cancel01Icon} size={14} /></Button>}
   </span>;
 }
 

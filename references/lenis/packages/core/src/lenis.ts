@@ -128,7 +128,7 @@ export class Lenis {
   constructor({
     wrapper = window,
     content = document.documentElement,
-    eventsTarget = wrapper,
+    eventsTarget,
     smoothWheel = true,
     syncTouch = false,
     syncTouchLerp = 0.075,
@@ -178,6 +178,9 @@ export class Lenis {
     if (!wrapper || wrapper === document.documentElement) {
       wrapper = window
     }
+
+    // not a default parameter: a React ref is `null` on the first render
+    eventsTarget ??= wrapper
 
     // flip to easing/time based animation if at least one of them is provided
     if (typeof duration === 'number' && typeof easing !== 'function') {
@@ -284,6 +287,7 @@ export class Lenis {
     }
 
     this.emitter.destroy()
+    this.animate.stop()
 
     if (this._resetVelocityTimeout !== null) {
       clearTimeout(this._resetVelocityTimeout)
@@ -359,10 +363,13 @@ export class Lenis {
   }
 
   private onScrollEnd = (e: Event | CustomEvent) => {
-    if (!(e instanceof CustomEvent)) {
-      if (this.isScrolling === 'smooth' || this.isScrolling === false) {
-        e.stopPropagation()
-      }
+    if (e instanceof CustomEvent) return
+    // the listener also catches the scrollend of every scroller inside
+    const { wrapper } = this.options
+    if (e.target !== (wrapper === window ? document : wrapper)) return
+
+    if (this.isScrolling === 'smooth' || this.isScrolling === false) {
+      e.stopPropagation()
     }
   }
 
@@ -594,7 +601,8 @@ export class Lenis {
 
     const { deltaX, deltaY, event } = data
 
-    this.emitter.emit('virtual-scroll', { deltaX, deltaY, event })
+    const gesture: VirtualScrollData = { deltaX, deltaY, event }
+    this.emitter.emit('virtual-scroll', gesture)
 
     // keep zoom feature
     if (event.ctrlKey) return
@@ -737,6 +745,16 @@ export class Lenis {
     const isNativePan =
       !isSmooth && event.type === 'touchmove' && !event.cancelable
 
+    let delta = deltaY
+    if (this.options.gestureOrientation === 'both') {
+      delta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX
+    } else if (this.options.gestureOrientation === 'horizontal') {
+      delta = deltaX
+    }
+    // before the lock: lenis/snap can read a gesture made during a page turn
+    // once the turn is over
+    if (isSmooth) gesture.delta = delta
+
     if (this.isStopped || (this.isLocked && !isNativePan)) {
       if (event.cancelable) {
         event.preventDefault() // this will stop forwarding the event to the parent, this is problematic
@@ -757,13 +775,6 @@ export class Lenis {
       return
     }
 
-    let delta = deltaY
-    if (this.options.gestureOrientation === 'both') {
-      delta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX
-    } else if (this.options.gestureOrientation === 'horizontal') {
-      delta = deltaX
-    }
-
     if (
       !this.options.overscroll ||
       this.options.infinite ||
@@ -779,6 +790,24 @@ export class Lenis {
       // @ts-expect-error
       event.lenisStopPropagation = true
       // event.stopPropagation()
+    } else if (
+      isKeyboard &&
+      this.options.wrapper !== window &&
+      ((delta < 0 && this.animatedScroll <= 0 && this.targetScroll <= 0) ||
+        (delta > 0 &&
+          this.animatedScroll >= this.limit &&
+          this.targetScroll >= this.limit))
+    ) {
+      const style = getComputedStyle(this.rootElement)
+      const overscrollBehavior = this.isHorizontal
+        ? style.overscrollBehaviorX
+        : style.overscrollBehaviorY
+
+      // Leave native scrolling available unless CSS contains this axis. Some
+      // browsers still chain native keyboard scroll despite containment.
+      if (overscrollBehavior !== 'contain' && overscrollBehavior !== 'none') {
+        return
+      }
     }
 
     if (event.cancelable) {
@@ -1108,11 +1137,11 @@ export class Lenis {
 
       if (node) {
         if (this.options.wrapper !== window) {
-          // nested scroll offset correction
+          // nested scroll offset correction, the content starts inside the border
           const wrapperRect = this.rootElement.getBoundingClientRect()
           adjustedOffset -= this.isHorizontal
-            ? wrapperRect.left
-            : wrapperRect.top
+            ? wrapperRect.left + this.rootElement.clientLeft
+            : wrapperRect.top + this.rootElement.clientTop
         }
 
         const rect = node.getBoundingClientRect()

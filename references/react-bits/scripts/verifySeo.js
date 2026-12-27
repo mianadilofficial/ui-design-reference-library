@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getSeoRoutes, getSeoAliases, getSeoRedirects, getRouteFile } from './seoRoutes.js';
 import { escapeHtml } from './prerenderContent.js';
+import { SKILL_PATH } from '../src/constants/skill.js';
+import { standaloneSkill } from './standaloneSkill.js';
 import { SITE_URL } from '../src/utils/seo.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -12,7 +14,14 @@ const pages = getSeoRoutes();
 const aliases = getSeoAliases(pages);
 const routes = [...pages, ...aliases];
 const validPaths = new Set([...routes.map(page => page.path), ...getSeoRedirects(pages).map(item => item.from)]);
-if (fs.statSync(path.join(dist, 'llms.txt'), { throwIfNoEntry: false })?.isFile()) validPaths.add('/llms.txt');
+for (const asset of ['/llms.txt', SKILL_PATH]) {
+  if (fs.statSync(path.join(dist, asset), { throwIfNoEntry: false })?.isFile()) validPaths.add(asset);
+}
+assert.equal(
+  fs.readFileSync(path.join(dist, SKILL_PATH), 'utf8'),
+  standaloneSkill(root),
+  'Skill download differs from source'
+);
 
 for (const page of routes) {
   const file = path.join(dist, getRouteFile(page.path));
@@ -25,7 +34,13 @@ for (const page of routes) {
     `${page.path}: description`
   );
   assert.equal((html.match(/<h1\b[^>]*>/g) ?? []).length, 1, `${page.path}: H1`);
+  assert.equal((html.match(/<main\b/g) ?? []).length, 1, `${page.path}: main landmark`);
   assert.equal(html.includes('<!--rb-intro-->'), page.kind === 'home', `${page.path}: home intro`);
+  assert.equal(html.includes('<style data-rb-entry='), page.kind === 'home', `${page.path}: inline entry CSS`);
+  if (page.kind === 'home') {
+    assert.doesNotMatch(html, /<link rel="stylesheet" crossorigin/, 'home: blocking stylesheet');
+    assert.doesNotMatch(html, /<script type="module" crossorigin src/, 'home: hydration competes with first paint');
+  }
   assert.ok(html.includes('data-prerendered="true"'), `${page.path}: body`);
   assert.ok(html.includes('id="rb-boot-script"'), `${page.path}: first-paint boot script`);
   assert.ok(html.includes('id="rb-boot-style"'), `${page.path}: first-paint boot styles`);

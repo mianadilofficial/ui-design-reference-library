@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type Ref } from "react";
 import { AnimatePresence, animate, frame, cancelFrame, motion, motionValue, useInView, useReducedMotion, type MotionValue, type Transition } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./donut-chart.module.css";
 
 export interface DonutChartDatum {
@@ -56,11 +56,12 @@ type Segment = { start: MotionValue<number>; end: MotionValue<number>; lift: Mot
 
 const OTHER = "__other";
 const TAU = Math.PI * 2;
-const { spring, ease, stagger, duration } = motionTokens;
+const { spring, ease, duration } = motionTokens;
 /** Motion drops inherited velocity on time-defined springs, so values that retarget mid-flight run the same springs written as stiffness and damping. */
 const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: number }, restDelta = .0005) => { const root = (2 * Math.PI) / (visualDuration * 1.2); return { type: "spring" as const, stiffness: root * root, damping: 2 * (1 - bounce) * root, restDelta, restSpeed: restDelta * 2 }; };
-const reveal = physical({ visualDuration: .72, bounce: 0 });
-const settle = physical({ visualDuration: .5, bounce: 0 });
+// motion: arcs drawing in and resettling on new data are chart motion, so reveal and settle run longer than interface presets.
+const reveal = physical(spring.smooth);
+const settle = physical(spring.smooth);
 const pop = physical(spring.snappy, .002);
 /** Neutral steps after the four series colors, and the quietest step for Other. */
 const NEUTRAL = [56, 42, 32];
@@ -152,15 +153,16 @@ function Count({ value, format, reduced }: { value: number; format: (value: numb
     if (state.target === value && !reduced) { if (!state.mv.isAnimating()) el.textContent = format(value); return; }
     state.target = value;
     if (reduced) { state.mv.jump(value); el.textContent = format(value); return; }
-    animate(state.mv, value, physical({ visualDuration: .4, bounce: 0 }, Math.max(Math.abs(value - state.mv.get()) * .001, 1e-6)));
+    // motion: the centre number counts to its new value, a data readout rather than interface motion.
+    animate(state.mv, value, physical(spring.snappy, Math.max(Math.abs(value - state.mv.get()) * .001, 1e-6)));
   }, [value, format, reduced]);
   useEffect(() => () => { live.current?.mv.destroy(); live.current = null; }, []);
   return <span ref={node}>{initial}</span>;
 }
 
-/** Center readouts stay mounted in one grid cell and roll like a drum: the ones before the active segment wait above, the ones after it below. */
-const drum = (place: number, reduced: boolean): { animate: { opacity: number; y: string }; transition: Transition } => ({
-  animate: { opacity: place === 0 ? 1 : 0, y: `${.45 * Math.sign(place)}em` },
+/** Keep every readout mounted so rapid hovering reverses the crossfade in place. */
+const readoutFade = (place: number, reduced: boolean): { animate: { opacity: number }; transition: Transition } => ({
+  animate: { opacity: place === 0 ? 1 : 0 },
   transition: reduced ? { duration: 0 } : place === 0 ? { duration: duration.standard, ease: [...ease.enter] } : { duration: duration.fast, ease: [...ease.standard] },
 });
 
@@ -299,9 +301,9 @@ export function DonutChart({ data, label, unit = "", formatValue = value => grou
         return;
       }
       if (first) {
-        // One sweep: every segment leaves the top together, and each trailing edge follows a beat behind the one before.
+        // Shared timing keeps adjacent edges aligned throughout the sweep.
         animate(segment.start, to.start, reveal);
-        animate(segment.end, to.end, { ...reveal, delay: .04 + index * stagger.item });
+        animate(segment.end, to.end, reveal);
         return;
       }
       animate(segment.start, to.start, settle);
@@ -313,11 +315,11 @@ export function DonutChart({ data, label, unit = "", formatValue = value => grou
   // The active segment slides out along its middle and thickens a little; the one it replaces settles back at the same time.
   useEffect(() => {
     for (const [key, segment] of segments.current) {
-      const to = key === current ? 1 : 0;
+      const to = key === selected ? 1 : 0;
       if (reduced) segment.lift.jump(to);
       else if (segment.lift.get() !== to || segment.lift.isAnimating()) animate(segment.lift, to, pop);
     }
-  }, [current, reduced, drawn, shown]);
+  }, [selected, reduced, drawn, shown]);
 
   // One pointer handler for the whole ring: the angle picks the segment, so crossing a gap never drops the hover.
   const svg = useRef<SVGSVGElement>(null);
@@ -386,7 +388,7 @@ export function DonutChart({ data, label, unit = "", formatValue = value => grou
         {drawn.map(item => <path key={item.key} ref={registerPath} data-key={item.key} className={styles.segment} data-active={item.key === current || undefined} data-dim={(current !== null && item.key !== current) || undefined} style={{ "--slice": colorFor(item) } as CSSProperties} />)}
       </svg>
       <div className={styles.center} aria-hidden="true">
-        {readouts.map((item, index) => <motion.span key={item.key} className={styles.readout} initial={false} {...drum(index - activeIndex, reduced)}>
+        {readouts.map((item, index) => <motion.span key={item.key} className={styles.readout} initial={false} {...readoutFade(index - activeIndex, reduced)}>
           <span className={styles.centerLabel}>{item.label}</span>
           <span className={styles.centerValue}>{item.value || item.meta ? <Count value={item.value} format={formatValue} reduced={reduced} /> : " "}</span>
           <span className={styles.centerMeta}>{item.meta ? <><Count value={total && !hidden.has(item.key) ? item.value / total : 0} format={shareText} reduced={reduced} /> of {totalLabel.toLowerCase()}</> : unit || " "}</span>

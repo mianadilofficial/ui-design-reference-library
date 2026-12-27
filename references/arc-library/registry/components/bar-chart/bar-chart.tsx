@@ -1,8 +1,9 @@
 "use client";
 
+import { RollingTextDigits } from "../animated-counter/animated-counter";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import { AnimatePresence, animate, cancelFrame, frame, motion, useInView, useMotionValue, usePresence, useReducedMotion, useTransform, type MotionValue, type Variants } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./bar-chart.module.css";
 
 export interface BarChartDatum {
@@ -175,7 +176,7 @@ function fittingLabels(data: BarChartDatum[], width: number, sizes: Record<strin
 
 /** Changed text rises from a soft blur in the direction it moved, and leaves a little faster than it arrives. */
 const rise: Variants = {
-  hidden: (direction: number) => ({ opacity: 0, y: `${.3 * direction}em`, filter: `blur(${blur.soft}px)` }),
+  hidden: (direction: number) => ({ opacity: 0, y: `${.3 * direction}em`, filter: `blur(${blur.subtle}px)` }),
   shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: duration.standard, ease: [...ease.enter] } },
   gone: (direction: number) => ({ opacity: 0, y: `${-.3 * direction}em`, filter: `blur(${blur.subtle}px)`, transition: { duration: duration.instant, ease: [...ease.standard] } }),
 };
@@ -205,17 +206,9 @@ function Roll({ text, direction, reduced }: { text: string; direction: number; r
     observer.observe(node);
     return () => observer.disconnect();
   }, [reduced, width]);
-  const chars = [...text];
-  const variants = reduced ? fade : rise;
   return <motion.span className={styles.roll} style={{ width }}>
     <span ref={sizer} className={styles.sizer} aria-hidden="true">{text}</span>
-    <span className={styles.digits}><AnimatePresence mode="popLayout" initial={false} custom={direction} anchorX="right">
-      {chars.map((char, index) => <motion.span key={`p${chars.length - index}`} className={styles.digit} custom={direction} variants={variants} initial="hidden" animate="shown" exit="gone">
-        <AnimatePresence mode="popLayout" initial={false} custom={direction} anchorX="right">
-          <motion.span key={char} className={styles.digit} custom={direction} variants={variants} initial="hidden" animate="shown" exit="gone">{char}</motion.span>
-        </AnimatePresence>
-      </motion.span>)}
-    </AnimatePresence></span>
+    <span className={styles.digits}><RollingTextDigits text={text} direction={direction} reduced={reduced} /></span>
   </motion.span>;
 }
 
@@ -244,11 +237,11 @@ export function BarChart({ data, label, period, unit = "", averageLabel = "Daily
   const [active, setActive] = useState<number | null>(null);
   if (known.signature !== signature) {
     const incoming = data.map((item, index) => ({ key: item.key, place: last - index })).filter(item => !known.keys.has(item.key)).sort((a, b) => a.place - b.place);
-    const step = Math.min(stagger.item, .32 / Math.max(1, incoming.length));
+    const step = Math.min(stagger.item, duration.instant / Math.max(1, incoming.length));
     setKnown({ signature, keys: new Set(data.map(item => item.key)), fresh: new Map(incoming.map((item, rank) => [item.key, rank * step])), changes: known.changes + 1 });
     setActive(null);
   }
-  const revealStep = Math.min(stagger.item, .36 / count);
+  const revealStep = Math.min(stagger.item, duration.instant / count);
   const index = active === null ? null : Math.min(active, last);
   const scrubbing = index !== null && last >= 0;
   const shownValue = scrubbing ? data[index]!.value : average;
@@ -299,7 +292,7 @@ export function BarChart({ data, label, period, unit = "", averageLabel = "Daily
     if (!inView) return;
     const first = !meanStarted.current;
     meanStarted.current = true;
-    return soon(() => animate(mean, average, first ? { ...settle, delay: .12 } : settle));
+    return soon(() => animate(mean, average, first ? { ...settle, delay: 0 } : settle));
   }, [average, inView, mean, reduced]);
 
   // The cursor appears on the first scrubbed bar and glides between the ones after it.
@@ -364,12 +357,12 @@ export function BarChart({ data, label, period, unit = "", averageLabel = "Daily
             {data.map((item, at) => <Bar key={item.key} id={item.key} place={last - at} value={item.value} delay={known.fresh.get(item.key) ?? at * revealStep} shown={shown} active={index === at} frame={frame} scale={scale} height={height} reduced={reduced} />)}
           </AnimatePresence>
           <line className={styles.baseline} x1={0} x2="100%" y1={height - .5} y2={height - .5} />
-          {showAverage && <motion.line className={styles.mean} x1={0} x2="100%" y1={meanY} y2={meanY} initial={false} animate={{ opacity: shown ? 1 : 0 }} transition={reduced ? { duration: 0 } : { duration: duration.standard, delay: .12 }} />}
+          {showAverage && <motion.line className={styles.mean} x1={0} x2="100%" y1={meanY} y2={meanY} initial={false} animate={{ opacity: shown ? 1 : 0 }} transition={reduced ? { duration: 0 } : { duration: duration.standard, delay: 0 }} />}
         </svg>
       </div>
       <div className={styles.gutter} aria-hidden="true">
         <AnimatePresence initial={false}>{ticks.map(value => <TickLabel key={value} value={value} scale={scale} height={height} avoid={avoid} format={formatValue} />)}</AnimatePresence>
-        {showAverage && <motion.span className={styles.meanLabel} style={{ y: meanY }} initial={false} animate={{ opacity: shown ? 1 : 0 }} transition={reduced ? { duration: 0 } : { duration: duration.standard, delay: .12 }}><motion.span className={styles.tickText}>{meanText}</motion.span></motion.span>}
+        {showAverage && <motion.span className={styles.meanLabel} style={{ y: meanY }} initial={false} animate={{ opacity: shown ? 1 : 0 }} transition={reduced ? { duration: 0 } : { duration: duration.standard, delay: 0 }}><motion.span className={styles.tickText}>{meanText}</motion.span></motion.span>}
       </div>
       <div className={styles.axis} aria-hidden="true">
         <AnimatePresence initial={false}>

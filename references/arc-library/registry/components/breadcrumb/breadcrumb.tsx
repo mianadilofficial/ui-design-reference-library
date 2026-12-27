@@ -1,9 +1,10 @@
 "use client";
 import type { MouseEvent } from "react";
-import { ChevronRight as NavArrowRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArcLink } from "@/lib/arc-provider";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./breadcrumb.module.css";
 export interface BreadcrumbItem {
   label: string;
@@ -24,7 +25,7 @@ export function Breadcrumb({ items, ariaLabel = "Breadcrumb" }: BreadcrumbProps)
       initial={reduced ? false : { opacity: 0, x: -8, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
       exit={reduced ? { opacity: 0, transition: still } : { opacity: 0, x: -4, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } }}
       transition={reduced ? still : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter], layout: motionTokens.spring.smooth }}>
-      {index > 0 && <NavArrowRight width={14} height={14} aria-hidden="true"/>}
+      {index > 0 && <Icon icon={ArrowRight01Icon} size={16} />}
       {!current && item.href ? <ArcLink href={item.href} data-label={item.label} onClick={item.onClick}>{item.label}</ArcLink>
         : !current && item.onClick ? <button type="button" data-label={item.label} onClick={item.onClick}>{item.label}</button>
         : <span aria-current={current ? "page" : undefined} data-label={item.label}>{item.label}</span>}

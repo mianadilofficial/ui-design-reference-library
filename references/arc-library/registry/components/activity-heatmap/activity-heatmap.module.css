@@ -8,8 +8,7 @@
 .rollingFrame { display: inline-flex; justify-content: flex-end; overflow: clip; overflow-clip-margin: .2em; }
 .rolling { display: inline-flex; flex: none; }
 /* Each place is its own window, so a turning digit clips at the line instead of brushing the next line of text. */
-.place { position: relative; display: inline-flex; overflow: clip; overflow-clip-margin: .15em; }
-.placeChar, .riseLine { display: inline-block; }
+.riseLine { display: inline-block; }
 .rise { position: relative; display: inline-flex; }
 
 /* The scroller starts at its right edge on narrow screens (the most recent weeks) without script, through its writing direction. */
@@ -36,6 +35,7 @@
 .cell[data-empty] { transform: scale(0); background: var(--level-0); }
 .grid[data-reveal="hidden"] .cell { opacity: 0; transform: scale(.5); transition: none; }
 .grid[data-reveal="hidden"] .cell[data-empty] { transform: scale(0); }
+/* motion: chart draw-in wave on first view; the cells develop slower than interface motion and start from .5 on purpose. */
 .grid[data-reveal="revealing"] .cell { transition: background-color 320ms var(--ease-standard) var(--delay), transform var(--duration-spring) var(--ease-spring) var(--delay), opacity 360ms var(--ease-enter) var(--delay); }
 .grid[data-highlight] .cell:not([data-empty]) { opacity: .2; }
 .grid[data-highlight="0"] .cell[data-level="0"], .grid[data-highlight="1"] .cell[data-level="1"], .grid[data-highlight="2"] .cell[data-level="2"], .grid[data-highlight="3"] .cell[data-level="3"], .grid[data-highlight="4"] .cell[data-level="4"] { opacity: 1; }
@@ -76,8 +76,25 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cell, .grid[data-reveal="revealing"] .cell { transition: background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
+  .cell, /* motion: chart draw-in wave on first view; the cells develop slower than interface motion and start from .5 on purpose. */
+.grid[data-reveal="revealing"] .cell { transition: background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
   .grid[data-reveal="hidden"] .cell { transform: none; }
   .cell[data-empty], .grid[data-reveal="hidden"] .cell[data-empty] { opacity: 0; transform: none; }
   .month, .ring { transition: opacity var(--duration-fast) var(--ease-standard); }
 }
+
+:root .grid .cell { --delay: 0ms; transition-duration: var(--duration-fast); }
+:root .scroller { margin-inline: 0; }
+:root .canvas { --cell: clamp(9px, calc((100cqi - var(--label) - var(--gap) * 53 - 12px) / 53), 15px); }
+@media (prefers-reduced-motion: reduce) { :root .grid .cell { transition: none; } }
+
+:root .ring { border-color: var(--link-accent); }
+
+:root .month[data-clipped] { opacity: 0; }
+
+/* motion: data recolor. After the first reveal, a new range (a year switch) recolors the grid in a short diagonal sweep
+   instead of every square flipping in the same frame; each square fades in 220ms and the whole sweep lands near half a second.
+   The legend preview still dims at once, because opacity carries no delay. */
+:root .grid[data-reveal="done"] .cell { --delay: calc(var(--wave) * .55); transition: background-color 220ms var(--ease-standard) var(--delay), transform 280ms var(--ease-spring) var(--delay), opacity var(--duration-fast) var(--ease-standard); }
+:root .grid[data-reveal="done"][data-direction="back"] .cell { --delay: calc(var(--wave-back) * .55); }
+@media (prefers-reduced-motion: reduce) { :root .grid[data-reveal="done"] .cell { transition: none; } }

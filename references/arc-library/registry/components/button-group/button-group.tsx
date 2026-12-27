@@ -4,9 +4,9 @@ import { isValidElement, useEffect, useLayoutEffect, useRef, useState } from "re
 import type { CSSProperties, FocusEvent, KeyboardEvent, PointerEvent, ReactNode, RefObject } from "react";
 import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import type { TargetAndTransition } from "motion/react";
-import { ChevronDown } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { morphFade, motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./button-group.module.css";
 
 export type ButtonGroupVariant = "outline" | "solid";
@@ -68,12 +68,6 @@ export interface ButtonGroupProps {
 /** Key of the chevron segment. Plain text, because the HTML parser rewrites control characters in server-rendered attributes. */
 const MENU = "button-group-menu";
 
-const rest: TargetAndTransition = { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" };
-const textIn: TargetAndTransition = { opacity: 0, y: 4, filter: `blur(${motionTokens.blur.soft}px)` };
-const textOut: TargetAndTransition = { opacity: 0, y: -3, filter: `blur(${motionTokens.blur.soft}px)`, transition: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } };
-const fadeIn: TargetAndTransition = { ...rest, opacity: 0 };
-const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
-
 /** Names the icon element, so swapping Link for Check morphs while a re-render of the same icon stays still. */
 function iconKey(node: ReactNode): string {
   if (!isValidElement(node)) return node == null || typeof node === "boolean" ? "" : String(node);
@@ -84,33 +78,35 @@ function iconKey(node: ReactNode): string {
 /** Springs the slot to the natural width of its content when the label changes; other resizes (a late web font, collapsing labels) jump. */
 function useMorphWidth(content: RefObject<HTMLElement | null>, key: string, reduced: boolean) {
   const width = useMotionValue<number | "auto">("auto");
-  const lastKey = useRef(key), armedUntil = useRef(0);
+  const lastKey = useRef(key);
   useLayoutEffect(() => {
-    if (lastKey.current === key) return;
-    lastKey.current = key;
-    armedUntil.current = performance.now() + 700;
-  }, [key]);
-  useEffect(() => {
     const node = content.current, slot = node?.parentElement;
-    if (!node || !slot || typeof ResizeObserver === "undefined") return;
-    let measured = false;
+    if (!node || !slot) return;
+    let next = parseFloat(getComputedStyle(node).width);
+    if (lastKey.current !== key && width.get() !== "auto" && !reduced) {
+      slot.setAttribute("data-morphing", "");
+      animate(width, next, { ...motionTokens.spring.resize, onComplete: () => { slot.removeAttribute("data-morphing"); } });
+    } else {
+      width.jump(next);
+      slot.removeAttribute("data-morphing");
+    }
+    lastKey.current = key;
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const next = entry.contentRect.width;
-      if (!next || !measured || reduced || performance.now() > armedUntil.current) { measured = next > 0; width.jump(next || "auto"); delete slot.dataset.morphing; return; }
-      slot.dataset.morphing = "";
-      animate(width, next, { ...motionTokens.spring.morph, onComplete: () => { delete slot.dataset.morphing; } });
+      if (!entry || Math.abs(entry.contentRect.width - next) < .01) return;
+      next = entry.contentRect.width;
+      width.jump(next);
+      slot.removeAttribute("data-morphing");
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [content, reduced, width]);
+  }, [content, key, reduced, width]);
   return width;
 }
 
 /**
  * Icon and label of one segment. Every reserved label sits invisibly in the same grid cell, so the segment is as wide as its widest
- * state and a new label crossfades inside a fixed box: it rises in from a soft blur while the old one lifts away. A label nobody
- * reserved still never snaps: the slot springs to its width.
+ * state and a new label crossfades inside a fixed box. The slot springs to the width of unreserved labels.
  */
 function SegmentContent({ item, reduced }: { item: ButtonGroupItem; reduced: boolean }) {
   const contentRef = useRef<HTMLSpanElement>(null);
@@ -120,8 +116,8 @@ function SegmentContent({ item, reduced }: { item: ButtonGroupItem; reduced: boo
   return <motion.span className={styles.slot} style={{ width }} aria-hidden="true">
     <span ref={contentRef} className={styles.slotContent}>
       {sizers.map(text => <span key={text} className={`${styles.phase} ${styles.sizer}`}>{item.icon ? <span className={styles.iconBox} /> : null}<span className={styles.label} data-collapsible={item.icon ? "" : undefined}>{text}</span></span>)}
-      <AnimatePresence initial={false}>
-        <motion.span key={key} className={styles.phase} initial={reduced ? fadeIn : textIn} animate={rest} exit={reduced ? fadeOut : textOut} transition={reduced ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span key={key} className={styles.phase} {...morphFade(reduced)}>
           {item.icon ? <span className={styles.icon}>{item.icon}</span> : null}
           {item.content !== undefined ? <span className={styles.value}>{item.content}</span> : item.iconOnly ? null : <span className={styles.label} data-collapsible={item.icon ? "" : undefined}>{item.label}</span>}
         </motion.span>
@@ -168,23 +164,25 @@ export function ButtonGroup({ items, menu, label, variant = "outline", size = "m
 
   const x = useMotionValue(0), y = useMotionValue(0), width = useMotionValue(0), height = useMotionValue(0), opacity = useMotionValue(0);
   const shown = useRef<string | null>(null);
+  // Keyboard moves land on the new segment instantly; only pointer moves glide.
+  const keyboardMove = useRef(false);
 
   useLayoutEffect(() => {
     const node = segmentIn(root.current, active);
     // Hovering a disabled segment shows nothing; focus on one still shows where the keyboard is.
     if (!node || (inert(node) && active !== focused)) {
-      if (shown.current) animate(opacity, 0, { duration: reduced ? motionTokens.duration.instant : motionTokens.duration.fast, ease: [...motionTokens.ease.standard] });
+      if (shown.current) animate(opacity, 0, { duration: reduced ? 0 : motionTokens.duration.instant, ease: [...motionTokens.ease.standard] });
       shown.current = null;
       return;
     }
     const target = boxOf(root.current!, node);
     const values = [x, y, width, height];
-    if (!shown.current || reduced) {
-      // Arriving from nowhere, it appears in place; only moves between segments travel.
+    if (!shown.current || reduced || keyboardMove.current) {
+      // Arriving from nowhere, or moved by the keyboard, it appears in place; only pointer moves between segments travel.
       values.forEach((value, index) => value.jump(target[index]!));
-      animate(opacity, 1, { duration: reduced ? motionTokens.duration.instant : motionTokens.duration.fast, ease: [...motionTokens.ease.standard] });
+      animate(opacity, 1, { duration: reduced ? 0 : motionTokens.duration.fast, ease: [...motionTokens.ease.standard] });
     } else {
-      values.forEach((value, index) => animate(value, target[index]!, motionTokens.spring.snappy));
+      values.forEach((value, index) => animate(value, target[index]!, motionTokens.spring.resize));
       animate(opacity, 1, { duration: motionTokens.duration.fast });
     }
     shown.current = active;
@@ -203,7 +201,7 @@ export function ButtonGroup({ items, menu, label, variant = "outline", size = "m
       const target = boxOf(group, node);
       [x, y, width, height].forEach((value, index) => {
         if (Math.abs(value.get() - target[index]!) < .01) return;
-        if (value.isAnimating() && !reduced) animate(value, target[index]!, motionTokens.spring.snappy); else value.jump(target[index]!);
+        if (value.isAnimating() && !reduced) animate(value, target[index]!, motionTokens.spring.resize); else value.jump(target[index]!);
       });
     });
     observer.observe(group);
@@ -245,9 +243,9 @@ export function ButtonGroup({ items, menu, label, variant = "outline", size = "m
     for (const node of segmentsIn(root.current)) if (inside(node, event.clientX, event.clientY)) return inert(node) ? null : node.dataset.key ?? null;
     return null;
   };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => { if (event.pointerType !== "touch") setHover(hit(event)); };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => { keyboardMove.current = false; if (event.pointerType !== "touch") setHover(hit(event)); };
   const onPointerLeave = () => setHover(null);
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => { if (event.button === 0) setPressed(hit(event)); };
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => { keyboardMove.current = false; if (event.button === 0) setPressed(hit(event)); };
 
   // Keyboard focus shows the highlight; a mouse click focuses without it, so nothing stays lit after the pointer leaves.
   const onFocus = (event: FocusEvent<HTMLDivElement>) => {
@@ -262,6 +260,7 @@ export function ButtonGroup({ items, menu, label, variant = "outline", size = "m
 
   // Tab visits every segment in order; arrow keys along the orientation, Home and End also move between them.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    keyboardMove.current = true;
     if (event.defaultPrevented) return;
     // Disabled segments stay focusable (aria-disabled), so the keyboard can find them and hear why nothing happens.
     const list = segmentsIn(root.current).filter(node => !(node as HTMLButtonElement).disabled);
@@ -317,7 +316,7 @@ export function ButtonGroup({ items, menu, label, variant = "outline", size = "m
     <motion.span className={styles.highlight} style={{ x, y, width, height, opacity }} data-pressed={pressed && pressed === active ? "" : undefined} aria-hidden="true" />
     {segments}
     {menu ? <DropdownPrimitive.Trigger className={[styles.segment, styles.trigger].join(" ")} data-key={MENU} data-quiet={quiet(items.length)} aria-label={menu.label} title={menu.label} disabled={disabled}>
-      <span className={styles.content}><ChevronDown className={styles.chevron} aria-hidden="true" /></span>
+      <span className={styles.content}><Icon icon={ArrowDown01Icon} size={16} className={styles.chevron} /></span>
     </DropdownPrimitive.Trigger> : null}
     <span className={styles.srOnly} aria-live="polite">{announcement}</span>
   </div>;
@@ -328,12 +327,12 @@ export function ButtonGroup({ items, menu, label, variant = "outline", size = "m
     {group}
     <DropdownPrimitive.Portal>
       <DropdownPrimitive.Content className={styles.menu} side="bottom" align={vertical ? "start" : "end"} alignOffset={-1} sideOffset={6} collisionPadding={12} loop>
-        {menu.items.map((action, index) => {
+        {menu.items.map(action => {
           const classes = [styles.item, action.destructive ? styles.destructive : ""].filter(Boolean).join(" ");
           const body = <>{action.icon ? <span className={styles.itemIcon} aria-hidden="true">{action.icon}</span> : null}<span className={styles.itemLabel}>{action.label}</span></>;
           return action.href
-            ? <DropdownPrimitive.Item key={action.id} className={classes} style={{ "--i": index } as CSSProperties} disabled={action.disabled} onSelect={action.onSelect} asChild><a href={action.href}>{body}</a></DropdownPrimitive.Item>
-            : <DropdownPrimitive.Item key={action.id} className={classes} style={{ "--i": index } as CSSProperties} disabled={action.disabled} onSelect={action.onSelect}>{body}</DropdownPrimitive.Item>;
+            ? <DropdownPrimitive.Item key={action.id} className={classes} disabled={action.disabled} onSelect={action.onSelect} asChild><a href={action.href}>{body}</a></DropdownPrimitive.Item>
+            : <DropdownPrimitive.Item key={action.id} className={classes} disabled={action.disabled} onSelect={action.onSelect}>{body}</DropdownPrimitive.Item>;
         })}
       </DropdownPrimitive.Content>
     </DropdownPrimitive.Portal>

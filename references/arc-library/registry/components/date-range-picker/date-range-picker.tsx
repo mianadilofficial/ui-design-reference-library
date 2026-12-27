@@ -1,11 +1,13 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, CSSProperties, FocusEvent as ReactFocusEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { Transition, Variants } from "motion/react";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Calendar03Icon, ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import { useToday } from "@/lib/use-today";
 import styles from "./date-range-picker.module.css";
 
@@ -24,8 +26,8 @@ export interface DateRangePreset {
 /**
  * A range picker whose trigger grows into the panel it opens. The panel shows two months beside a preset rail, or one
  * month with a scrolling preset row when space is tight. The range highlight stretches across each week as you hover
- * or move with the keyboard, the ends glide between days, months slide in the direction you travel, and on Apply the
- * formatted label flies back into the trigger as the surface shrinks around it.
+ * or move with the keyboard, the ends glide between days, months crossfade, and on Apply the
+ * formatted label fades into the trigger as the surface shrinks around it.
  * Use it for reports, filters, and bookings where a start and end date are chosen together.
  */
 export interface DateRangePickerProps {
@@ -98,47 +100,29 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = 2 * Math.PI / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const GROW = physical(.48, 0), SHRINK = physical(.38, 0), STRETCH = physical(.3, 0), GLIDE = physical(.3, 0), SLIDE = physical(.4, 0);
-const TRIGGER_RADIUS = 18, PANEL_RADIUS = 26, WIDE_CELL = 36, WIDE_MIN = 712, EDGE = 8;
+const { smooth, morph, snappy } = motionTokens.spring;
+const GROW = physical(smooth.visualDuration, 0), SHRINK = physical(snappy.visualDuration, 0), STRETCH = physical(morph.visualDuration, 0), GLIDE = physical(morph.visualDuration, 0);
+const TRIGGER_RADIUS = 14, PANEL_RADIUS = 20, WIDE_CELL = 36, WIDE_MIN = 712, EDGE = 4;
 
-const roll: Variants = {
-  enter: (direction: number) => ({ opacity: 0, y: `${direction * .45}em`, filter: `blur(${blur.subtle}px)` }),
-  center: { opacity: 1, y: "0em", filter: "blur(0px)", transition: { duration: .26, ease: enterEase } },
-  exit: (direction: number) => ({ opacity: 0, y: `${direction * -.45}em`, filter: `blur(${blur.subtle}px)`, transition: { duration: .14, ease: standardEase } }),
+const crossfade: Variants = {
+  enter: { opacity: 0 },
+  center: { opacity: 1, transition: { duration: motionTokens.spring.snappy.visualDuration, ease: motionTokens.ease.standard } },
+  exit: { opacity: 0, transition: { duration: motionTokens.duration.exit } },
 };
-const fade: Variants = { enter: { opacity: 0 }, center: { opacity: 1, y: "0em", filter: "blur(0px)", transition: { duration: .12 } }, exit: { opacity: 0, transition: { duration: .08 } } };
-/** Panel content arrives just behind the growing surface and leaves ahead of it. */
+const instantFade: Variants = { enter: { opacity: 1 }, center: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } } };
+
 const faceIn: Variants = {
-  hidden: { opacity: 0, y: -4, filter: `blur(${blur.soft}px)` },
-  shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: .26, ease: enterEase, delay: .07 } },
-  gone: { opacity: 0, y: -2, filter: `blur(${blur.soft}px)`, transition: { duration: .12, ease: standardEase } },
+  hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: motionTokens.duration.fast, ease: enterEase } },
+  gone: { opacity: 0, transition: { duration: motionTokens.duration.instant } },
 };
-const faceFade: Variants = { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { duration: .12 } }, gone: { opacity: 0, transition: { duration: .08 } } };
-const slide: Variants = {
-  enter: (direction: number) => ({ opacity: 0, x: direction * 48 }),
-  center: { opacity: 1, x: 0, transition: { x: SLIDE, opacity: { duration: .22, ease: enterEase } } },
-  exit: (direction: number) => ({ opacity: 0, x: direction * -36, transition: { x: SLIDE, opacity: { duration: .14, ease: standardEase } } }),
-};
+const faceFade: Variants = { hidden: { opacity: 1 }, shown: { opacity: 1 }, gone: { opacity: 0, transition: { duration: 0 } } };
 
-/** Words roll one by one: a later date rises from below, an earlier one drops from above; words that stay the same hold still. */
-function Rolling({ text, direction, reduced }: { text: string; direction: number; reduced: boolean }) {
-  const words = text.split(/\s+/).filter(Boolean);
-  return <span className={styles.rolling} aria-hidden="true">
-    {words.map((word, index) => <span key={index} className={styles.word}>
-      <AnimatePresence initial={false} mode="popLayout" custom={direction}>
-        <motion.span key={word} className={styles.wordInner} custom={direction} variants={reduced ? fade : roll} initial="enter" animate="center" exit="exit">{word}</motion.span>
-      </AnimatePresence>
-    </span>)}
+function DateText({ text, reduced }: { text: string; reduced: boolean }) {
+  return <span className={styles.dateText} aria-hidden="true">
+    <AnimatePresence initial={false} mode="popLayout">
+      <motion.span key={text} variants={reduced ? instantFade : crossfade} initial="enter" animate="center" exit="exit">{text}</motion.span>
+    </AnimatePresence>
   </span>;
-}
-
-/** Remembers which way a range moved, so labels roll in time's direction. */
-function useDirection(range: DateRange | null) {
-  const time = range ? range.start.getTime() * 2 + range.end.getTime() : null;
-  const [previous, setPrevious] = useState(time);
-  const [direction, setDirection] = useState(1);
-  if (time !== previous) { setPrevious(time); setDirection(time === null || previous === null || time >= previous ? 1 : -1); }
-  return direction;
 }
 
 type Segment = { left: number; width: number } | null;
@@ -150,11 +134,11 @@ function Bar({ row, segment, reduced }: { row: number; segment: Segment; reduced
   const leftPct = useTransform(left, value => `${value}%`), widthPct = useTransform(width, value => `${value}%`);
   const wasEmpty = useRef(!segment);
   useLayoutEffect(() => {
-    if (!segment) { wasEmpty.current = true; animate(opacity, 0, { duration: reduced ? 0 : .14 }); return; }
+    if (!segment) { wasEmpty.current = true; animate(opacity, 0, { duration: reduced ? 0 : motionTokens.duration.exit }); return; }
     if (wasEmpty.current || reduced) { left.jump(segment.left); width.jump(segment.width); }
     else { animate(left, segment.left, STRETCH); animate(width, segment.width, STRETCH); }
     wasEmpty.current = false;
-    animate(opacity, 1, { duration: reduced ? 0 : .16 });
+    animate(opacity, 1, { duration: reduced ? 0 : motionTokens.duration.fast });
   }, [left, opacity, reduced, segment, width]);
   return <motion.span className={styles.bar} style={{ left: leftPct, width: widthPct, opacity, top: `calc(${row} * var(--cell) + 3px)` }} />;
 }
@@ -165,11 +149,11 @@ function Thumb({ cell, reduced }: { cell: { row: number; col: number } | null; r
   const transform = useTransform(() => `translate(${x.get() * 100}%, ${y.get() * 100}%) scale(${scale.get()})`);
   const hidden = useRef(!cell);
   useLayoutEffect(() => {
-    if (!cell) { hidden.current = true; animate(opacity, 0, { duration: reduced ? 0 : .12 }); animate(scale, .8, { duration: reduced ? 0 : .12 }); return; }
+    if (!cell) { hidden.current = true; animate(opacity, 0, { duration: reduced ? 0 : motionTokens.duration.instant }); animate(scale, .8, { duration: reduced ? 0 : motionTokens.duration.instant }); return; }
     if (hidden.current || reduced) { x.jump(cell.col); y.jump(cell.row); }
     else { animate(x, cell.col, GLIDE); animate(y, cell.row, GLIDE); }
     hidden.current = false;
-    animate(opacity, 1, { duration: reduced ? 0 : .16 });
+    animate(opacity, 1, { duration: reduced ? 0 : motionTokens.duration.fast });
     animate(scale, 1, reduced ? { duration: 0 } : GLIDE);
   }, [cell, opacity, reduced, scale, x, y]);
   return <motion.span className={styles.thumb} style={{ transform, opacity }} />;
@@ -184,6 +168,8 @@ interface MonthProps {
   maxDate?: Date;
   weekStartsOn: 0 | 1;
   reduced: boolean;
+  /** The last move came from the keyboard, so range highlights land instantly instead of gliding. */
+  instant?: boolean;
   formatters: { title: Intl.DateTimeFormat; day: Intl.DateTimeFormat; weekday: Intl.DateTimeFormat; weekdayLong: Intl.DateTimeFormat };
   onPick: (date: Date) => void;
   onHover: (date: Date) => void;
@@ -192,7 +178,7 @@ interface MonthProps {
   idBase: string;
 }
 
-function Month({ month, range, tabbable, today, minDate, maxDate, weekStartsOn, reduced, formatters, onPick, onHover, onKey, onFocusDay, idBase }: MonthProps) {
+function Month({ month, range, tabbable, today, minDate, maxDate, weekStartsOn, reduced, instant = false, formatters, onPick, onHover, onKey, onFocusDay, idBase }: MonthProps) {
   const first = useMemo(() => addDays(month, -((month.getDay() - weekStartsOn + 7) % 7)), [month, weekStartsOn]);
   const rows = useMemo(() => Array.from({ length: 6 }, (_, row) => Array.from({ length: 7 }, (_, col) => addDays(first, row * 7 + col))), [first]);
   const titleId = `${idBase}-${keyOf(month)}`;
@@ -228,9 +214,9 @@ function Month({ month, range, tabbable, today, minDate, maxDate, weekStartsOn, 
       </div>
       <div className={styles.weeks}>
         <span className={styles.layer} aria-hidden="true">
-          {segments.map((segment, row) => <Bar key={row} row={row} segment={segment} reduced={reduced} />)}
-          <Thumb cell={startCell} reduced={reduced} />
-          <Thumb cell={endCell} reduced={reduced} />
+          {segments.map((segment, row) => <Bar key={row} row={row} segment={segment} reduced={reduced || instant} />)}
+          <Thumb cell={startCell} reduced={reduced || instant} />
+          <Thumb cell={endCell} reduced={reduced || instant} />
         </span>
         {rows.map((row, index) => <div key={index} role="row" className={styles.week}>
           {row.map(date => {
@@ -256,11 +242,11 @@ function Month({ month, range, tabbable, today, minDate, maxDate, weekStartsOn, 
   </div>;
 }
 
-/** The visible months travel together; a leaving set turns inert so focus and queries only find the current one. */
-function Months({ children, direction, reduced }: { children: ReactNode; direction: number; reduced: boolean }) {
+/** The visible months crossfade together; a leaving set turns inert so focus and queries only find the current one. */
+function Months({ children, reduced }: { children: ReactNode; reduced: boolean }) {
   const present = useIsPresent();
-  return <motion.div className={styles.months} data-current={present || undefined} inert={!present || undefined} custom={direction}
-    variants={reduced ? fade : slide} initial="enter" animate="center" exit="exit">{children}</motion.div>;
+  return <motion.div className={styles.months} data-current={present || undefined} inert={!present || undefined}
+    variants={reduced ? instantFade : crossfade} initial="enter" animate="center" exit="exit">{children}</motion.div>;
 }
 
 export function DateRangePicker({ value, defaultValue = null, onChange, label = "Date range", placeholder = "Select dates", presets = defaultDateRangePresets, minDate, maxDate, weekStartsOn = 0, locale = "en-US", months = "auto", boundary, className }: DateRangePickerProps) {
@@ -274,10 +260,10 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
   const [compact, setCompact] = useState(false);
   const [panelWidth, setPanelWidth] = useState(0);
   const [view, setView] = useState<Date>(() => monthStart(committed?.end ?? new Date(2000, 0, 1)));
-  const [direction, setDirection] = useState(1);
   const [draft, setDraft] = useState<DateRange | null>(committed);
   const [anchor, setAnchor] = useState<Date | null>(null);
   const [hover, setHover] = useState<Date | null>(null);
+  const [keyed, setKeyed] = useState(false);
   const [focusKey, setFocusKey] = useState("");
 
   const formatters = useMemo(() => ({
@@ -294,8 +280,6 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
   const shown = anchor ? ordered(anchor, hover ?? anchor) : draft;
   const activePreset = today && !anchor ? presets.findIndex(preset => sameRange(preset.range(today), draft)) : -1;
   const days = shown ? dayDiff(shown.end, shown.start) + 1 : 0;
-  const committedDirection = useDirection(committed);
-  const shownDirection = useDirection(shown);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -425,16 +409,14 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
     setAnchor(null);
     setHover(null);
     setView(viewFor(committed, layout.single, today));
-    setDirection(0);
-    setFocusKey(keyOf(committed?.start ?? today));
+      setFocusKey(keyOf(committed?.start ?? today));
     pendingFocus.current = "day";
     setOpen(true);
   };
 
   const close = useCallback((focus: boolean) => {
     if (focus) pendingFocus.current = "trigger";
-    setDirection(0);
-    setOpen(false);
+      setOpen(false);
     setAnchor(null);
     setHover(null);
   }, []);
@@ -477,8 +459,7 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
   const goTo = (next: Date) => {
     const delta = monthDiff(next, view);
     if (!delta) return;
-    setDirection(Math.sign(delta));
-    setView(next);
+      setView(next);
   };
 
   /** Keeps a range on screen: nothing moves when it already fits, otherwise its last month lands on the right. */
@@ -518,6 +499,7 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
     event.preventDefault();
     const next = clampDate(move(), minDate, maxDate);
     setFocusKey(keyOf(next));
+    setKeyed(true);
     if (anchor) setHover(next);
     pendingFocus.current = "day";
     const first = view, last = addMonths(view, count - 1);
@@ -548,11 +530,11 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
   useLayoutEffect(() => {
     const rail = railRef.current;
     const node = activePreset < 0 ? null : rail?.querySelector<HTMLElement>(`[data-preset="${activePreset}"]`);
-    if (!rail || !node) { animate(go, 0, { duration: reduced ? 0 : .14 }); return; }
+    if (!rail || !node) { animate(go, 0, { duration: reduced ? 0 : motionTokens.duration.exit }); return; }
     const place = [node.offsetLeft, node.offsetTop, node.offsetWidth, node.offsetHeight] as const;
     if (go.get() < .05 || reduced) { gx.jump(place[0]); gy.jump(place[1]); gw.jump(place[2]); gh.jump(place[3]); }
     else { animate(gx, place[0], GLIDE); animate(gy, place[1], GLIDE); animate(gw, place[2], GLIDE); animate(gh, place[3], GLIDE); }
-    animate(go, 1, { duration: reduced ? 0 : .16 });
+    animate(go, 1, { duration: reduced ? 0 : motionTokens.duration.fast });
     if (compact && (node.offsetLeft < rail.scrollLeft || node.offsetLeft + node.offsetWidth > rail.scrollLeft + rail.clientWidth)) {
       rail.scrollTo({ left: node.offsetLeft - 12, behavior: reduced ? "auto" : "smooth" });
     }
@@ -563,32 +545,26 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
   const shownText = shown ? format(shown) : "No dates";
   const countText = shown ? `${days} ${days === 1 ? "day" : "days"}` : "";
   const status = !open ? "" : anchor ? `Start ${formatters.label.format(anchor)}. Choose an end date.` : shown ? `${shownText}, ${countText}` : "";
-  const layoutId = reduced ? undefined : `${uid}-value`;
 
-  const cellSize = compact && panelWidth ? Math.max(32, Math.min(42, Math.floor((panelWidth - 24) / 7))) : WIDE_CELL;
+  const cellSize = compact && panelWidth ? Math.max(1, Math.min(44, Math.floor((panelWidth - 4) / 7))) : WIDE_CELL;
 
   const quiet = open ? (reduced ? { opacity: 0 } : { opacity: 0, filter: `blur(${blur.subtle}px)` }) : { opacity: 1, filter: "blur(0px)" };
-  const quietTransition = open ? { duration: .12, ease: standardEase } : { duration: .22, ease: enterEase, delay: reduced ? 0 : .1 };
+  const quietTransition = reduced ? { duration: 0 } : open ? { duration: motionTokens.duration.instant, ease: standardEase } : { duration: motionTokens.duration.standard, ease: enterEase, delay: 0 };
 
   return <motion.div ref={rootRef} className={[styles.root, className].filter(Boolean).join(" ")} style={{ width: rootWidth }} data-open={open || undefined} onKeyDown={onRootKey} onBlur={onRootBlur}>
-    {/* The trigger stays in place under the panel. Its icons fade, while the value itself flies to the panel footer and back. */}
     <button ref={triggerRef} type="button" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? `${uid}-panel` : undefined}
       aria-label={`${label}: ${committedText}`} disabled={!today} inert={open || undefined} onClick={openPanel}>
-      <motion.span className={styles.triggerIcon} initial={false} animate={quiet} transition={quietTransition}><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" /></motion.span>
-      {open || !layoutId
-        ? <motion.span key="resting" className={styles.value} data-empty={!committed || undefined} initial={false} animate={open ? { opacity: 0 } : { opacity: 1 }} transition={quietTransition}>
-          <Rolling text={committedText} direction={committedDirection} reduced={reduced} />
-        </motion.span>
-        : <motion.span key="shared" layoutId={layoutId} layout="position" className={styles.value} data-empty={!committed || undefined} transition={SHRINK}>
-          <Rolling text={committedText} direction={committedDirection} reduced={reduced} />
-        </motion.span>}
-      <motion.span className={styles.chevron} initial={false} animate={quiet} transition={quietTransition}><ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></motion.span>
+      <motion.span className={styles.triggerIcon} initial={false} animate={quiet} transition={quietTransition}><Icon icon={Calendar03Icon} size={16} /></motion.span>
+      <motion.span className={styles.value} data-empty={!committed || undefined} initial={false} animate={{ opacity: open ? 0 : 1 }} transition={quietTransition}>
+        <DateText text={committedText} reduced={reduced} />
+      </motion.span>
+      <motion.span className={styles.chevron} initial={false} animate={quiet} transition={quietTransition}><Icon icon={ArrowDown01Icon} size={16} /></motion.span>
     </button>
 
     <motion.div className={styles.surface} style={{ width, height, borderRadius: radius, x }}>
       <AnimatePresence>
         {open && today && <motion.div key="panel" ref={panelRef} id={`${uid}-panel`} className={styles.panel} role="dialog" aria-label={label} data-compact={compact || undefined}
-          style={{ "--cell": `${cellSize}px`, width: compact && panelWidth ? panelWidth : undefined } as CSSProperties} exit={{ opacity: 1, transition: { duration: .14 } }}>
+          style={{ "--cell": `${cellSize}px`, width: compact && panelWidth ? panelWidth : undefined } as CSSProperties} exit={{ opacity: 1, transition: { duration: motionTokens.duration.fast } }}>
           <motion.div className={styles.body} variants={reduced ? faceFade : faceIn} initial="hidden" animate="shown" exit="gone">
             <div ref={railRef} className={styles.rail} role="group" aria-label="Presets" onKeyDown={onRailKey}>
               <motion.span className={styles.railHighlight} style={{ x: gx, y: gy, width: gw, height: gh, opacity: go }} aria-hidden="true" />
@@ -597,17 +573,17 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
             </div>
 
             <div className={styles.calendars} onPointerLeave={() => { if (anchor) setHover(null); }}>
-              <button type="button" className={styles.navButton} data-side="prev" aria-label="Previous month" onClick={() => goTo(addMonths(view, -1))}
-                disabled={Boolean(minDate && monthDiff(view, minDate) <= 0)}><ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" /></button>
-              <button type="button" className={styles.navButton} data-side="next" aria-label="Next month" onClick={() => goTo(addMonths(view, 1))}
-                disabled={Boolean(maxDate && monthDiff(addMonths(view, count - 1), maxDate) >= 0)}><ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" /></button>
-              {/* The viewport keeps a fixed six-week height and stacks the leaving and arriving months in one cell, so the panel never resizes mid-slide. */}
+              <Button iconOnly size="sm" variant="ghost" type="button" className={styles.navButton} data-side="prev" aria-label="Previous month" onClick={() => goTo(addMonths(view, -1))}
+                disabled={Boolean(minDate && monthDiff(view, minDate) <= 0)}><Icon icon={ArrowLeft01Icon} size={16} /></Button>
+              <Button iconOnly size="sm" variant="ghost" type="button" className={styles.navButton} data-side="next" aria-label="Next month" onClick={() => goTo(addMonths(view, 1))}
+                disabled={Boolean(maxDate && monthDiff(addMonths(view, count - 1), maxDate) >= 0)}><Icon icon={ArrowRight01Icon} size={16} /></Button>
+              {/* The viewport keeps a fixed six-week height and stacks the leaving and arriving months in one cell, so the panel never resizes during a change. */}
               <div className={styles.viewport}>
-                <AnimatePresence initial={false} custom={direction}>
-                  <Months key={`${keyOf(view)}-${count}`} direction={direction} reduced={reduced}>
+                <AnimatePresence initial={false}>
+                  <Months key={`${keyOf(view)}-${count}`} reduced={reduced}>
                     {visible.map(month => <Month key={keyOf(month)} month={month} range={shown} tabbable={tabbable} today={today} minDate={minDate} maxDate={maxDate}
                       weekStartsOn={weekStartsOn} reduced={reduced} formatters={formatters} idBase={uid}
-                      onPick={pick} onHover={date => { if (anchor) setHover(date); }} onKey={onDayKey} onFocusDay={date => setFocusKey(keyOf(date))} />)}
+                      onPick={pick} instant={keyed} onHover={date => { setKeyed(false); if (anchor) setHover(date); }} onKey={onDayKey} onFocusDay={date => setFocusKey(keyOf(date))} />)}
                   </Months>
                 </AnimatePresence>
               </div>
@@ -616,17 +592,16 @@ export function DateRangePicker({ value, defaultValue = null, onChange, label = 
 
           <div className={styles.footer}>
             <div className={styles.summary}>
-              <motion.span layoutId={layoutId} layout={layoutId ? "position" : undefined} className={styles.summaryValue} transition={GROW}
-                variants={layoutId ? undefined : faceFade} initial={layoutId ? undefined : "hidden"} animate={layoutId ? undefined : "shown"} exit={layoutId ? undefined : "gone"}>
-                <Rolling text={shownText} direction={shownDirection} reduced={reduced} />
+              <motion.span className={styles.summaryValue} variants={reduced ? faceFade : faceIn} initial="hidden" animate="shown" exit="gone">
+                <DateText text={shownText} reduced={reduced} />
               </motion.span>
               <motion.span className={styles.summaryCount} variants={reduced ? faceFade : faceIn} initial="hidden" animate="shown" exit="gone">
-                {countText && <Rolling text={anchor && sameDay(anchor, hover) ? "Pick an end date" : countText} direction={shownDirection} reduced={reduced} />}
+                {countText && <DateText text={anchor && sameDay(anchor, hover) ? "Pick an end date" : countText} reduced={reduced} />}
               </motion.span>
             </div>
             <motion.div className={styles.actions} variants={reduced ? faceFade : faceIn} initial="hidden" animate="shown" exit="gone">
-              <button type="button" className={styles.ghost} onClick={() => close(true)}>Cancel</button>
-              <button type="button" className={styles.primary} onClick={apply} disabled={!shown}>Apply</button>
+              <Button size="sm" variant="ghost" type="button" onClick={() => close(true)}>Cancel</Button>
+              <Button size="sm" type="button" onClick={apply} disabled={!shown}>Apply</Button>
             </motion.div>
           </div>
           <p className={styles.srOnly} aria-live="polite">{status}</p>

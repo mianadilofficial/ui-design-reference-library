@@ -1,18 +1,20 @@
 "use client";
 
+import { v2Avatar } from "@/registry/lib/v2-avatars";
+
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { FocusEvent, ReactNode, UIEvent } from "react";
 import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type Transition, type Variants } from "motion/react";
-import { Archive, ArchiveRestore, Bell, BellOff, BellRing, CalendarDays, Check, ChevronRight, Circle, CircleAlert, CircleCheck, CircleDashed, Ellipsis, FileSpreadsheet, FileText, Film, Link2, Megaphone, PenTool, Plus, Presentation, type LucideIcon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, BellIcon, BellOffIcon, BellRingIcon, Calendar03Icon, Tick02Icon, ArrowRight01Icon, CircleIcon, AlertCircleIcon, CircleDashedIcon, MoreHorizontalIcon, LayoutTable01Icon, FileTextIcon, FileVideoIcon, Link02Icon, MegaphoneIcon, PenToolIcon, Add01Icon, PresentationIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { AnimatedCounter } from "@/registry/components/animated-counter/animated-counter";
 import { Avatar } from "@/registry/components/avatar/avatar";
 import { AvatarGroup } from "@/registry/components/avatar-group/avatar-group";
-import { Badge } from "@/registry/components/badge/badge";
 import { Button } from "@/registry/components/button/button";
 import { Progress } from "@/registry/components/progress/progress";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./page-header.module.css";
 import { writeClipboard } from "@/lib/use-copy-feedback";
 
@@ -27,11 +29,11 @@ const PROJECT_URL = "https://northline.example/projects/checkout-redesign";
 
 type PersonId = "emma" | "marcus" | "ava" | "sofia" | "jasmine";
 const people: Record<PersonId, { name: string; src: string }> = {
-  emma: { name: "Emma Collins", src: "/media/people/emma-collins.svg" },
-  marcus: { name: "Marcus Johnson", src: "/media/people/marcus-johnson.svg" },
-  ava: { name: "Ava Mitchell", src: "/media/people/ava-mitchell.svg" },
-  sofia: { name: "Sofia Ramirez", src: "/media/people/sofia-ramirez.svg" },
-  jasmine: { name: "Jasmine Brooks", src: "/media/people/jasmine-brooks.svg" },
+  emma: { name: "Emma Collins", src: v2Avatar("emma-collins") },
+  marcus: { name: "Marcus Johnson", src: v2Avatar("marcus-johnson") },
+  ava: { name: "Ava Mitchell", src: v2Avatar("ava-mitchell") },
+  sofia: { name: "Sofia Ramirez", src: v2Avatar("sofia-ramirez") },
+  jasmine: { name: "Jasmine Brooks", src: v2Avatar("jasmine-brooks") },
 };
 const members = (["emma", "marcus", "ava", "sofia", "jasmine"] as const).map(key => people[key]);
 
@@ -55,25 +57,25 @@ const draftIssues = ["Keyboard focus skips the save card checkbox", "Recalculate
 
 type Update = { id: string; author: PersonId; date: string; tone: "success" | "warning"; status: string; body: string; fresh?: boolean };
 const startingUpdates: Update[] = [
-  { id: "u4", author: "emma", date: "Sep 19", tone: "success", status: "On track", body: "Saved payment methods reached every iOS customer on Thursday. Returning customers now finish checkout 3.1 points more often. The review step is next." },
-  { id: "u3", author: "ava", date: "Sep 12", tone: "success", status: "On track", body: "Five usability sessions are done. People trust a single review step as long as the total stays visible while they edit." },
-  { id: "u2", author: "marcus", date: "Sep 5", tone: "warning", status: "At risk", body: "Card tokenization is waiting on the payments team. We moved the review step ahead so the October date can hold." },
-  { id: "u1", author: "emma", date: "Aug 29", tone: "success", status: "On track", body: "Kickoff. Scope is saved cards, one review step, and a staged rollout starting October 14." },
+  { id: "u4", author: "emma", date: "Sep 19", tone: "success", status: "On track", body: "Saved cards lifted checkout completion on iOS by 3.1 points." },
+  { id: "u3", author: "ava", date: "Sep 12", tone: "success", status: "On track", body: "Five usability sessions confirmed that totals should stay visible during edits." },
+  { id: "u2", author: "marcus", date: "Sep 5", tone: "warning", status: "At risk", body: "We moved review ahead while payments finishes card tokenization." },
+  { id: "u1", author: "emma", date: "Aug 29", tone: "success", status: "On track", body: "Saved cards and review are scheduled for October 14." },
 ];
 const draftUpdates = ["The review step is in staging behind a flag. If error rates hold through Friday, we open it to 10% of traffic on Monday.", "Declined card copy is final and with support for review. No change to the October 14 rollout."];
 
-const files: { name: string; kind: string; size: string; owner: PersonId; date: string; icon: LucideIcon }[] = [
-  { name: "Checkout flows v3", kind: "Design file", size: "18.4 MB", owner: "emma", date: "Sep 20", icon: PenTool },
-  { name: "Review step walkthrough", kind: "Video", size: "46 MB", owner: "emma", date: "Sep 18", icon: Film },
-  { name: "Payments API notes", kind: "Document", size: "96 KB", owner: "marcus", date: "Sep 16", icon: FileText },
-  { name: "Usability findings, round two", kind: "PDF", size: "2.1 MB", owner: "ava", date: "Sep 13", icon: FileText },
-  { name: "Rollout plan", kind: "Slides", size: "4.8 MB", owner: "sofia", date: "Sep 11", icon: Presentation },
-  { name: "Conversion baseline", kind: "Spreadsheet", size: "640 KB", owner: "ava", date: "Sep 9", icon: FileSpreadsheet },
-  { name: "Empty and error states", kind: "Design file", size: "9.2 MB", owner: "emma", date: "Sep 6", icon: PenTool },
-  { name: "Launch checklist", kind: "Document", size: "54 KB", owner: "sofia", date: "Sep 2", icon: FileText },
+const files: { name: string; kind: string; size: string; owner: PersonId; date: string; icon: typeof FileTextIcon }[] = [
+  { name: "Checkout flows v3", kind: "Design file", size: "18.4 MB", owner: "emma", date: "Sep 20", icon: PenToolIcon },
+  { name: "Review step walkthrough", kind: "Video", size: "46 MB", owner: "emma", date: "Sep 18", icon: FileVideoIcon },
+  { name: "Payments API notes", kind: "Document", size: "96 KB", owner: "marcus", date: "Sep 16", icon: FileTextIcon },
+  { name: "Usability findings, round two", kind: "PDF", size: "2.1 MB", owner: "ava", date: "Sep 13", icon: FileTextIcon },
+  { name: "Rollout plan", kind: "Slides", size: "4.8 MB", owner: "sofia", date: "Sep 11", icon: PresentationIcon },
+  { name: "Conversion baseline", kind: "Spreadsheet", size: "640 KB", owner: "ava", date: "Sep 9", icon: LayoutTable01Icon },
+  { name: "Empty and error states", kind: "Design file", size: "9.2 MB", owner: "emma", date: "Sep 6", icon: PenToolIcon },
+  { name: "Launch checklist", kind: "Document", size: "54 KB", owner: "sofia", date: "Sep 2", icon: FileTextIcon },
 ];
 
-const milestoneIcons = { done: CircleCheck, active: CircleDashed, planned: Circle };
+const milestoneIcons = { done: Tick02Icon, active: CircleDashedIcon, planned: CircleIcon };
 const milestones: { name: string; note: string; state: keyof typeof milestoneIcons }[] = [
   { name: "Saved payment methods", note: "Shipped Sep 18", state: "done" },
   { name: "Single review step", note: "In progress, due Oct 1", state: "active" },
@@ -88,12 +90,11 @@ const activity: { who: PersonId; text: string; time: string }[] = [
 ];
 
 type Notice = { key: number; text: string; tone: "success" | "error" | "neutral" };
-type MenuAction = { key: string; label: string; icon: ReactNode; onSelect: () => void; disabled?: boolean; separatorBefore?: boolean };
+type MenuAction = { key: string; label: string; icon: ReactNode; onSelect: () => void; checked?: boolean; disabled?: boolean; separatorBefore?: boolean };
 
 const still: Transition = { duration: 0 };
 const quick: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
 const blur = (px: number) => `blur(${px}px)`;
-const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 /** Panels slide a few pixels in the direction of the tab that was chosen. */
 const panelSlide: Variants = {
@@ -124,13 +125,15 @@ function OverflowMenu({ actions, reduce }: { actions: MenuAction[]; reduce: bool
     setHighlight(current => ({ top: item.offsetTop, height: item.offsetHeight, glide: glide && current !== null }));
   }
   return <DropdownPrimitive.Root onOpenChange={open => { if (open) { window.clearTimeout(clearTimer.current); setHighlight(null); } }}>
-    <DropdownPrimitive.Trigger asChild><Button variant="secondary" size="sm" className={styles.iconButton} aria-label="More actions"><Ellipsis size={17} strokeWidth={1.75} aria-hidden="true" /></Button></DropdownPrimitive.Trigger>
+    <DropdownPrimitive.Trigger asChild><Button variant="secondary" size="sm" className={styles.iconButton} aria-label="More actions"><Icon icon={MoreHorizontalIcon} /></Button></DropdownPrimitive.Trigger>
     <DropdownPrimitive.Portal>
       <DropdownPrimitive.Content className={styles.menu} align="end" sideOffset={6} collisionPadding={12} loop onFocus={onFocus} onPointerMoveCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
         <motion.span className={styles.highlight} aria-hidden="true" initial={false} animate={highlight ? { y: highlight.top, height: highlight.height, opacity: 1 } : { opacity: 0 }} transition={{ default: highlight?.glide && !reduce ? motionTokens.spring.snappy : still, opacity: { duration: reduce ? 0 : .08 } }} />
         {actions.map(action => <Fragment key={action.key}>
           {action.separatorBefore && <DropdownPrimitive.Separator className={styles.separator} />}
-          <DropdownPrimitive.Item className={styles.item} disabled={action.disabled} onSelect={action.onSelect}>{action.icon}{action.label}</DropdownPrimitive.Item>
+          {action.checked !== undefined ? <DropdownPrimitive.CheckboxItem className={styles.item} checked={action.checked} onSelect={event => event.preventDefault()} onCheckedChange={action.onSelect}>
+            {action.icon}{action.label}<DropdownPrimitive.ItemIndicator className={styles.tick}><Icon icon={Tick02Icon} /></DropdownPrimitive.ItemIndicator>
+          </DropdownPrimitive.CheckboxItem> : <DropdownPrimitive.Item className={styles.item} disabled={action.disabled} onSelect={action.onSelect}>{action.icon}{action.label}</DropdownPrimitive.Item>}
         </Fragment>)}
       </DropdownPrimitive.Content>
     </DropdownPrimitive.Portal>
@@ -144,8 +147,8 @@ function OverviewPanel({ done, open }: { done: number; open: number }) {
     <div>
       <h3 className={styles.sectionTitle}>Milestones</h3>
       <ol className={styles.milestones}>{milestones.map(item => {
-        const Icon = milestoneIcons[item.state];
-        return <li key={item.name} data-state={item.state}><Icon size={16} strokeWidth={1.75} aria-hidden="true" /><span className={styles.milestoneName}>{item.name}</span><span className={styles.note}>{item.note}</span></li>;
+        const glyph = milestoneIcons[item.state];
+        return <li key={item.name} data-state={item.state}><Icon icon={glyph} size={16} /><span className={styles.milestoneName}>{item.name}</span><span className={styles.note}>{item.note}</span></li>;
       })}</ol>
     </div>
     <div>
@@ -165,13 +168,13 @@ function IssuesPanel({ issues, closing, reduce, onComplete, onReset, register }:
           const owner = people[issue.owner];
           return <motion.li key={issue.id} className={styles.issue} data-fresh={issue.fresh || undefined} data-closing={isClosing || undefined} {...row}>
             <div className={styles.issueInner}>
-              <button ref={node => register(issue.id, node)} type="button" className={styles.check} aria-label={`Mark ${issue.id} done`} aria-disabled={isClosing || undefined} onClick={() => onComplete(issue)}>
+              <Button variant="ghost" size="sm" ref={node => register(issue.id, node)} type="button" className={styles.check} aria-label={`Mark ${issue.id} done`} aria-disabled={isClosing || undefined} onClick={() => onComplete(issue)}>
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span key={isClosing ? "done" : "open"} className={styles.checkGlyph} initial={reduce ? { opacity: 0 } : { opacity: 0, scale: .5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reduce ? 1 : .5, transition: quick }} transition={reduce ? still : motionTokens.spring.snappy}>
-                    {isClosing ? <CircleCheck size={18} strokeWidth={1.75} aria-hidden="true" /> : <Circle size={18} strokeWidth={1.75} aria-hidden="true" />}
+                    {isClosing ? <Icon icon={Tick02Icon} size={18} /> : <Icon icon={CircleIcon} size={18} />}
                   </motion.span>
                 </AnimatePresence>
-              </button>
+              </Button>
               <span className={styles.issueText}><span className={styles.issueId}>{issue.id}</span><span className={styles.issueTitle}>{issue.title}</span></span>
               <span className={styles.issueLabel}>{issue.label}</span>
               <Avatar name={owner.name} src={owner.src} size="sm" />
@@ -181,7 +184,7 @@ function IssuesPanel({ issues, closing, reduce, onComplete, onReset, register }:
       </AnimatePresence>
     </ul>
     {issues.length === 0 && <motion.div className={styles.empty} initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: motionTokens.duration.instant } : motionTokens.spring.smooth}>
-      <CircleCheck size={24} strokeWidth={1.75} aria-hidden="true" />
+      <Icon icon={Tick02Icon} size={20} />
       <p>No open issues</p>
       <span>Everything in this project is done.</span>
       <Button variant="secondary" size="sm" onClick={onReset}>Restore sample issues</Button>
@@ -199,7 +202,7 @@ function UpdatesPanel({ updates, reduce }: { updates: Update[]; reduce: boolean 
           <article className={styles.updateInner}>
             <Avatar name={author.name} src={author.src} size="md" />
             <div>
-              <div className={styles.updateHead}><span className={styles.author}>{author.name}</span><span className={styles.note}>{update.date}</span><Badge size="sm" tone={update.tone} dot>{update.status}</Badge></div>
+              <div className={styles.updateHead}><span className={styles.author}>{author.name}</span><span className={styles.note}>{update.date}</span><span className="v2-badge" data-tone={update.tone === "success" ? "green" : "amber"}>{update.status}</span></div>
               <p>{update.body}</p>
             </div>
           </article>
@@ -211,9 +214,8 @@ function UpdatesPanel({ updates, reduce }: { updates: Update[]; reduce: boolean 
 
 function FilesPanel() {
   return <ul className={styles.files} aria-label="Project files">{files.map(file => {
-    const Icon = file.icon;
     const owner = people[file.owner];
-    return <li key={file.name}><Icon size={16} strokeWidth={1.75} aria-hidden="true" /><span className={styles.fileName}><span>{file.name}</span><span className={styles.note}>{file.kind}, {file.size}</span></span><Avatar name={owner.name} src={owner.src} size="sm" /><span className={styles.fileDate}>{file.date}</span></li>;
+    return <li key={file.name}><Icon icon={file.icon} /><span className={styles.fileName}><span>{file.name}</span><span className={styles.note}>{file.kind}, {file.size}</span></span><Avatar name={owner.name} src={owner.src} size="sm" /><span className={styles.fileDate}>{file.date}</span></li>;
   })}</ul>;
 }
 
@@ -379,14 +381,14 @@ export function PageHeader() {
     notify(`${label} would open here.`, "neutral");
   }
 
-  const status = archived ? { tone: "neutral" as const, label: "Archived" } : { tone: "success" as const, label: "On track" };
+  const status = archived ? { tone: "neutral" as const, label: "Archived" } : { tone: "green" as const, label: "On track" };
   const menuActions: MenuAction[] = [
     ...(layout.collapsed ? [
-      { key: "follow", label: following ? "Unfollow" : "Follow", icon: following ? <BellOff {...icon} /> : <Bell {...icon} />, onSelect: toggleFollow },
-      { key: "share", label: "Share update", icon: <Megaphone {...icon} />, onSelect: shareUpdate, disabled: archived || sharing !== "idle" },
+      { key: "follow", label: "Follow project", checked: following, icon: following ? <Icon icon={BellOffIcon} /> : <Icon icon={BellIcon} />, onSelect: toggleFollow },
+      { key: "share", label: "Share update", icon: <Icon icon={MegaphoneIcon} />, onSelect: shareUpdate, disabled: archived || sharing !== "idle" },
     ] : []),
-    { key: "copy", label: "Copy link", icon: <Link2 {...icon} />, onSelect: copyLink, separatorBefore: layout.collapsed },
-    { key: "archive", label: archived ? "Restore project" : "Archive project", icon: archived ? <ArchiveRestore {...icon} /> : <Archive {...icon} />, onSelect: toggleArchive },
+    { key: "copy", label: "Copy link", icon: <Icon icon={Link02Icon} />, onSelect: copyLink, separatorBefore: layout.collapsed },
+    { key: "archive", label: archived ? "Restore project" : "Archive project", icon: archived ? <Icon icon={ArchiveRestoreIcon} /> : <Icon icon={ArchiveIcon} />, onSelect: toggleArchive },
   ];
 
   /** Leaving copy fades fast; arriving copy settles on the smooth spring with a short blur. */
@@ -401,43 +403,44 @@ export function PageHeader() {
             <div className={styles.lead}>
               <motion.nav className={styles.crumbs} aria-label="Breadcrumb" inert={condensed} initial={false} animate={condensed ? { opacity: 0, y: -8, filter: blur(motionTokens.blur.subtle) } : shown} transition={swap(!condensed)}>
                 <ol>
-                  <li className={styles.rootCrumb}><button type="button" className={styles.crumb} onClick={() => openCrumb("Northline")}>Northline</button><ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" /></li>
-                  <li><button type="button" className={styles.crumb} onClick={() => openCrumb("Projects")}>Projects</button><ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" /></li>
+                  <li className={styles.rootCrumb}><Button variant="ghost" size="sm" type="button" className={styles.crumb} onClick={() => openCrumb("Northline")}>Northline</Button><Icon icon={ArrowRight01Icon} size={14} /></li>
+                  <li><Button variant="ghost" size="sm" type="button" className={styles.crumb} onClick={() => openCrumb("Projects")}>Projects</Button><Icon icon={ArrowRight01Icon} size={14} /></li>
                   <li><span className={styles.current} aria-current="page">Checkout redesign</span></li>
                 </ol>
               </motion.nav>
-              <motion.button type="button" className={styles.compact} inert={!condensed} aria-label="Checkout redesign, back to top" onClick={backToTop} initial={false} animate={condensed ? shown : { opacity: 0, y: 14, filter: blur(motionTokens.blur.soft) }} transition={swap(condensed)}>
-                <span className={styles.compactTitle}>Checkout redesign</span>
-                <Badge className={styles.compactBadge} size="sm" tone={status.tone} dot>{status.label}</Badge>
-              </motion.button>
+              <motion.div className={styles.compact} inert={!condensed} initial={false} animate={condensed ? shown : { opacity: 0, y: 14, filter: blur(motionTokens.blur.subtle) }} transition={swap(condensed)}>
+                <Button variant="ghost" size="sm" aria-label="Checkout redesign, back to top" onClick={backToTop}><span className={styles.compactTitle}>Checkout redesign</span>
+                <span className={`v2-badge ${styles.compactBadge}`} data-tone={status.tone}>{status.label}</span>
+              </Button>
+              </motion.div>
             </div>
 
             <div className={styles.actions}>
-              <motion.div className={styles.secondary} inert={layout.collapsed} initial={false} animate={layout.collapsed ? { width: 0, opacity: 0 } : { width: "auto", opacity: 1 }} transition={layout.animate && !reduce ? { width: motionTokens.spring.smooth, opacity: { duration: layout.collapsed ? motionTokens.duration.fast : motionTokens.duration.standard, ease: [...motionTokens.ease.standard], delay: layout.collapsed ? .04 : .08 } } : still}>
+              <motion.div className={styles.secondary} inert={layout.collapsed} initial={false} animate={layout.collapsed ? { width: 0, opacity: 0 } : { width: "auto", opacity: 1 }} transition={layout.animate && !reduce ? { width: motionTokens.spring.smooth, opacity: { duration: layout.collapsed ? motionTokens.duration.fast : motionTokens.duration.standard, ease: [...motionTokens.ease.standard] } } : still}>
                 <div ref={secondary} className={styles.secondaryInner}>
-                  <Button variant="secondary" size="sm" onClick={toggleFollow}>{following ? <><BellRing {...icon} /> Following</> : <><Bell {...icon} /> Follow</>}</Button>
-                  <Button variant="secondary" size="sm" loading={sharing === "sending"} disabled={archived} onClick={shareUpdate}>{sharing === "sent" ? <><Check {...icon} /> Shared</> : <><Megaphone {...icon} /> Share update</>}</Button>
+                  <Button variant="secondary" size="sm" aria-pressed={following} onClick={toggleFollow}>{following ? <><Icon icon={BellRingIcon} /> Following</> : <><Icon icon={BellIcon} /> Follow</>}</Button>
+                  <Button variant="secondary" size="sm" loading={sharing === "sending"} disabled={archived} onClick={shareUpdate}>{sharing === "sent" ? <><Icon icon={Tick02Icon} /> Shared</> : <><Icon icon={MegaphoneIcon} /> Share update</>}</Button>
                 </div>
               </motion.div>
               <div ref={trailing} className={styles.trailing}>
                 <OverflowMenu actions={menuActions} reduce={reduce} />
-                <Button className={styles.create} size="sm" aria-label="New issue" disabled={archived} onClick={createIssue}><Plus {...icon} /><span className={styles.createText}>New issue</span></Button>
+                <Button className={styles.create} size="sm" aria-label="New issue" disabled={archived} onClick={createIssue}><Icon icon={Add01Icon} /><span className={styles.createText}>New issue</span></Button>
               </div>
             </div>
           </div>
 
           <motion.div className={styles.intro} initial={false} animate={{ height: condensed ? 0 : "auto" }} transition={reduce ? still : motionTokens.spring.smooth}>
             <div className={styles.introInner}>
-              <motion.div className={styles.titleRow} initial={false} animate={condensed ? { opacity: 0, y: -10, scale: .62, filter: blur(motionTokens.blur.subtle) } : shown} transition={swap(!condensed)}>
+              <motion.div className={styles.titleRow} initial={false} animate={condensed ? { opacity: 0, y: -10, scale: .97, filter: blur(motionTokens.blur.subtle) } : shown} transition={swap(!condensed)}>
                 <h2 ref={titleRef} id={`${id}-title`} className={styles.title} tabIndex={-1}>Checkout redesign</h2>
-                <Badge tone={status.tone} dot>{status.label}</Badge>
+                <span className="v2-badge" data-tone={status.tone}>{status.label}</span>
               </motion.div>
               <motion.div className={styles.details} initial={false} animate={condensed ? { opacity: 0, y: -6 } : { opacity: 1, y: 0 }} transition={swap(!condensed)}>
-                <p className={styles.description}>Rebuilding mobile checkout around saved payment methods and a single review step, then rolling it out in stages from October 14.</p>
+                <p className={styles.description}>Saved cards and a single review step for mobile checkout.</p>
                 <div className={styles.meta}>
                   <AvatarGroup members={members} max={4} size="sm" label="Project members" />
                   <span>Led by <strong>Emma Collins</strong></span>
-                  <span className={styles.metaIcon}><CalendarDays size={14} strokeWidth={1.75} aria-hidden="true" />Target Oct 14</span>
+                  <span className={styles.metaIcon}><Icon icon={Calendar03Icon} size={14} />Target Oct 14</span>
                 </div>
               </motion.div>
             </div>
@@ -475,7 +478,7 @@ export function PageHeader() {
         <div className={styles.toastLayer} aria-hidden="true">
           <AnimatePresence initial={false} mode="popLayout">
             {notice && <motion.div key={notice.key} className={styles.toast} data-tone={notice.tone} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, filter: blur(motionTokens.blur.soft) }} animate={{ opacity: 1, y: 0, filter: blur(0) }} exit={reduce ? { opacity: 0, transition: still } : { opacity: 0, y: 8, filter: blur(motionTokens.blur.subtle), transition: quick }} transition={reduce ? { duration: motionTokens.duration.instant } : { ...motionTokens.spring.snappy, opacity: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] }, filter: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] } }}>
-              {notice.tone === "success" ? <Check {...icon} /> : notice.tone === "error" ? <CircleAlert {...icon} /> : null}
+              {notice.tone === "success" ? <Icon icon={Tick02Icon} /> : notice.tone === "error" ? <Icon icon={AlertCircleIcon} /> : null}
               <span>{notice.text}</span>
             </motion.div>}
           </AnimatePresence>

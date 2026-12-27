@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import type { ReactElement, ReactNode } from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./tooltip.module.css";
 
 export interface TooltipProps {
@@ -13,7 +13,7 @@ export interface TooltipProps {
   side?: "top" | "bottom" | "left" | "right";
 }
 
-const DELAY = 250;
+const DELAY = 180;
 const SKIP_WINDOW = 300;
 
 /* Every Tooltip brings its own provider, so the skip window is shared here: while any tooltip is open, and briefly after the last one closes, the next opens without delay or travel. */
@@ -52,7 +52,7 @@ function TooltipText({ text }: { text: string }) {
   return <motion.span className={styles.text} initial={false} animate={size ? { width: size.width, height: size.height } : undefined} transition={size?.animate && !reduced ? motionTokens.spring.morph : { duration: 0 }}>
     <span ref={measure} className={styles.measure} aria-hidden="true">{text}</span>
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span key={text} className={styles.line} initial={reduced ? false : { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } }} transition={{ duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{text}</motion.span>
+      <motion.span key={text} className={styles.line} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] } }} transition={{ duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] }}>{text}</motion.span>
     </AnimatePresence>
   </motion.span>;
 }
@@ -62,6 +62,7 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
   // Controlled so the instant flag lands in the same render that mounts the content (Radix reports uncontrolled changes a frame late).
   const [open, setOpen] = useState(false);
   const [instant, setInstant] = useState(false);
+  const touchOpen = useRef<boolean | null>(null);
   useEffect(() => {
     if (!open) return;
     warmth.opened();
@@ -69,7 +70,21 @@ export function Tooltip({ content, children, side = "top" }: TooltipProps) {
   }, [open]);
   return <TooltipPrimitive.Provider delayDuration={DELAY} skipDelayDuration={0}>
     <TooltipPrimitive.Root open={open} delayDuration={isWarm ? 0 : DELAY} onOpenChange={next => { if (next) setInstant(warmth.get()); setOpen(next); }}>
-      <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+      <TooltipPrimitive.Trigger asChild className={styles.trigger}
+        onPointerDown={event => {
+          // Radix updates open on pointerdown and focus before the tap completes.
+          // Only passive help glyphs toggle on tap. Links and actions keep their own click.
+          touchOpen.current = event.pointerType === "touch" && event.currentTarget.matches("span[tabindex]:not([role])") ? !open : null;
+        }}
+        onPointerCancel={() => { touchOpen.current = null; }}
+        onClick={event => {
+          if (touchOpen.current === null) return;
+          event.preventDefault();
+          setInstant(true);
+          setOpen(touchOpen.current);
+          touchOpen.current = null;
+        }}
+      >{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content className={styles.tooltip} data-instant={instant || undefined} side={side} sideOffset={8} collisionPadding={12}>
           {typeof content === "string" || typeof content === "number" ? <TooltipText text={String(content)}/> : content}

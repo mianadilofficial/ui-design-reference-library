@@ -110,25 +110,9 @@
 @container (max-width: 330px) { .blockTools { display: none; } }
 .divider { width: 1px; height: 18px; margin: 0 4px; background: var(--border); }
 
-.tool {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 11px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
-}
-.tool:active { transform: scale(.92); }
+.tool, .apply { flex: none; width: var(--control-height-sm); }
+.toolbar .tool, .toolbar .apply { padding: 0; border-radius: calc(16px - 4px); }
 .tool[aria-pressed="true"] { background: var(--accent-subtle); color: var(--accent-strong); }
-.tool:focus-visible { background: var(--surface-muted); color: var(--foreground); }
-@media (hover: hover) and (pointer: fine) { .tool:hover { background: var(--surface-muted); color: var(--foreground); } .tool[aria-pressed="true"]:hover { background: var(--accent-subtle); color: var(--accent-strong); } }
 
 .linkInput {
   width: min(15rem, 60vw);
@@ -143,23 +127,6 @@
   outline: none;
 }
 .linkInput::placeholder { color: var(--text-muted); }
-.apply {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 11px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
-}
-.apply[data-ready] { background: var(--accent); color: var(--accent-foreground); }
-.apply:active { transform: scale(.92); }
-
 /* Slash menu. */
 .slash {
   position: absolute;
@@ -199,3 +166,17 @@
 .slashHint { flex: none; color: var(--text-muted); font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: var(--text-xs); }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+:root .editor { font-size: var(--text-field); line-height: 1.5; }
+:root .editor h1 { font-size: var(--v2-text-title); }
+:root .editor h2 { font-size: var(--v2-text-heading); }
+:root .toolbar .tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--link-accent); }
+:root .linkInput { width: min(15rem, 100cqi - 160px); font-size: var(--text-field); }
+:root .slashHighlight { background: var(--accent-soft); }
+:root .slashOption[aria-selected="true"] { color: var(--link-accent); }
+@media (pointer: coarse) {
+  :root .toolbar { --control-height-sm: 44px; }
+  :root .slashOption, :root .linkInput { height: 44px; }
+  @container (max-width: 420px) { :root .blockTools { display: none; } }
+}
+:root .editor strong { font-weight: 500; }

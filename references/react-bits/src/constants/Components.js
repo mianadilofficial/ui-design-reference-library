@@ -2,6 +2,7 @@ const getStarted = {
   introduction: () => import('../docs/Introduction.jsx'),
   installation: () => import('../docs/Installation.jsx'),
   mcp: () => import('../docs/McpServer.jsx'),
+  skill: () => import('../docs/Skill.jsx'),
   changelog: () => import('../docs/Changelog.jsx')
 };
 
@@ -80,7 +81,8 @@ const textAnimations = {
   'fold-text': () => import('../demo/TextAnimations/FoldTextDemo'),
   'echo-text': () => import('../demo/TextAnimations/EchoTextDemo'),
   'text-loop': () => import('../demo/TextAnimations/TextLoopDemo'),
-  'tech-text': () => import('../demo/TextAnimations/TechTextDemo')
+  'tech-text': () => import('../demo/TextAnimations/TechTextDemo'),
+  'neon-text': () => import('../demo/TextAnimations/NeonTextDemo')
 };
 
 const components = {

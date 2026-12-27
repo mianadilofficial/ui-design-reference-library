@@ -3,8 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type HTMLMotionProps, type MotionProps, type TargetAndTransition, type Transition } from "motion/react";
-import { Check, Info as InfoCircle, TriangleAlert as WarningTriangle, CircleX as XmarkCircle, X } from "lucide-react";
+import { Alert02Icon, Cancel01Icon, CancelCircleIcon, InformationCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { motionTokens } from "@/lib/motion-tokens";
+import { Button } from "@/registry/components/button/button";
 import styles from "./alert.module.css";
 
 export type AlertTone = "info" | "success" | "warning" | "danger";
@@ -19,7 +21,7 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
 }
 type AlertBoxProps = Omit<AlertProps, "open"> & { reduce: boolean | null; animateIcon?: boolean };
 
-const icons = { info: InfoCircle, success: Check, warning: WarningTriangle, danger: XmarkCircle };
+const icons = { info: InformationCircleIcon, success: Tick02Icon, warning: Alert02Icon, danger: CancelCircleIcon };
 const exitFast: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
 const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
 const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
@@ -67,7 +69,7 @@ function HeightFrame({ className, reduce, morphKey, children }: { className?: st
 }
 
 function AlertBox({ tone = "info", title, children, className, reduce, onDismiss, animateIcon = false, ...props }: AlertBoxProps) {
-  const Icon = icons[tone];
+
   const text = typeof children === "string" || typeof children === "number" ? String(children) : null;
   const hasDetails = children !== undefined && children !== null && children !== false && children !== "";
   const enter: Transition = reduce ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
@@ -75,7 +77,7 @@ function AlertBox({ tone = "info", title, children, className, reduce, onDismiss
   return <div {...props} className={[styles.alert, styles[tone], className].filter(Boolean).join(" ")} role={tone === "danger" ? "alert" : "status"}>
     {/* A new tone morphs its icon in place; a newly shown alert gives the icon a small settle. */}
     <motion.span className={styles.icon} initial={animateIcon && !reduce ? iconIn : false} animate={shown} transition={motionTokens.spring.snappy}>
-      <AnimatePresence mode="popLayout" initial={false}><Swap key={tone} className={styles.glyph} initial={reduce ? { opacity: 0 } : iconIn} animate={shown} exit={reduce ? fadeOut : { ...iconIn, transition: exitFast }} transition={reduce ? enter : motionTokens.spring.snappy}><Icon width={18} height={18} aria-hidden="true"/></Swap></AnimatePresence>
+      <AnimatePresence mode="popLayout" initial={false}><Swap key={tone} className={styles.glyph} initial={reduce ? { opacity: 0 } : iconIn} animate={shown} exit={reduce ? fadeOut : { ...iconIn, transition: exitFast }} transition={reduce ? enter : motionTokens.spring.snappy}><Icon icon={icons[tone]} size={18} /></Swap></AnimatePresence>
     </motion.span>
     {/* The copy column follows its content height, so longer or shorter messages never snap the alert. */}
     <HeightFrame className={styles.copy} reduce={reduce} morphKey={`${title}\n${hasDetails}\n${text ?? ""}`}>
@@ -84,7 +86,7 @@ function AlertBox({ tone = "info", title, children, className, reduce, onDismiss
         {text === null ? children : <AnimatePresence mode="popLayout" initial={false}><Swap key={text} className={styles.line} {...swap}>{text}</Swap></AnimatePresence>}
       </motion.p>}</AnimatePresence>
     </HeightFrame>
-    {onDismiss && <button type="button" className={styles.dismiss} aria-label={`Dismiss: ${title}`} onClick={onDismiss}><X width={16} height={16} strokeWidth={1.75} aria-hidden="true"/></button>}
+    {onDismiss && <Button size="sm" variant="ghost" type="button" className={styles.dismiss} aria-label={`Dismiss: ${title}`} onClick={onDismiss}><Icon icon={Cancel01Icon} /></Button>}
   </div>;
 }
 

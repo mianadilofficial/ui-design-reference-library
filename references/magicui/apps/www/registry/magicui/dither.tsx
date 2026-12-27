@@ -464,6 +464,7 @@ type DitherSource =
        * GLSL that defines `float field(vec2 uv, float t)`. `uv` runs from 0
        * to 1 across the element, from the bottom-left corner. `t` is the time
        * in seconds times `speed`. Return the brightness from 0 to 1.
+       * See [Shader](#shader).
        */
       shader: string
       pattern?: never
@@ -1513,7 +1514,7 @@ export function Dither({
     const root = rootRef.current
     if (!root) return
     const observer = new IntersectionObserver(
-      ([entry]) => setNear(entry.isIntersecting),
+      (entries) => setNear(entries.at(-1)?.isIntersecting ?? false),
       { rootMargin: "100px" }
     )
     observer.observe(root)

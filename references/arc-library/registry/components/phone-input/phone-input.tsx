@@ -1,11 +1,14 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
+
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { ClipboardEvent as ReactClipboardEvent, CSSProperties, FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import type { Transition, Variants } from "motion/react";
-import { Check, ChevronDown, Search, X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import type { Transition } from "motion/react";
+import { Tick02Icon, ArrowDown01Icon, Search01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./phone-input.module.css";
 
 /* ------------------------------------------------------------------------------------------------
@@ -211,8 +214,10 @@ const physical = (visualDuration: number, bounce: number): Transition => {
   const root = (2 * Math.PI) / (visualDuration * 1.2);
   return { type: "spring", stiffness: root * root, damping: 2 * (1 - bounce) * root, mass: 1 };
 };
-const GROW = physical(.4, 0), SHRINK = physical(.32, 0), GLIDE = physical(.28, 0), WIDTH = physical(.42, 0);
-const PANEL_MAX = 340, CLOSED_RADIUS = 17, OPEN_RADIUS = 22, PAGE = 8;
+const { morph, snappy } = motionTokens.spring;
+/** Closing is quicker than opening, so exits never outlast entries. */
+const GROW = physical(snappy.visualDuration, 0), SHRINK = physical(snappy.visualDuration, 0), GLIDE = physical(morph.visualDuration, 0), WIDTH = physical(morph.visualDuration, 0);
+const PANEL_MAX = 340, CLOSED_RADIUS = 13, OPEN_RADIUS = 20, PAGE = 8;
 
 const subscribe = () => () => {};
 function useReducedFlag() {
@@ -220,13 +225,6 @@ function useReducedFlag() {
   return !!useReducedMotion() && hydrated;
 }
 
-/** The flag and calling code roll in the direction of the list: a country further down rises from below. */
-const layerVariants: Variants = {
-  enter: (dir: number) => ({ opacity: 0, y: `${dir * .6}em`, filter: `blur(${blur.soft}px)` }),
-  rest: { opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } },
-  exit: (dir: number) => ({ opacity: 0, y: `${dir * -.5}em`, filter: `blur(${blur.subtle}px)`, transition: { duration: .12, ease: standardEase } }),
-};
-const layerFade: Variants = { enter: { opacity: 0 }, rest: { opacity: 1, y: 0, filter: "none" }, exit: { opacity: 0, transition: { duration: .08 } } };
 
 function matchesQuery(entry: PhoneCountry, needle: string) {
   if (!needle) return true;
@@ -251,8 +249,8 @@ function MessageRow({ id, text, tone }: { id: string; text: string; tone: "hint"
     transition={reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast } }}>
     <AnimatePresence initial={false} mode="popLayout">
       <motion.span key={text} id={id} className={tone === "error" ? styles.error : styles.hint} role={tone === "error" ? "alert" : undefined}
-        initial={reduced ? { opacity: 0 } : { opacity: 0, y: "0.35em", filter: `blur(${blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-        exit={{ opacity: 0, transition: { duration: .1 } }} transition={{ duration: reduced ? .12 : motionTokens.duration.standard, ease: enterEase }}>{text}</motion.span>
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: "0.35em", filter: `blur(${blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        exit={{ opacity: 0, transition: { duration: motionTokens.duration.instant } }} transition={{ duration: reduced ? .12 : motionTokens.duration.standard, ease: enterEase }}>{text}</motion.span>
     </AnimatePresence>
   </motion.span>;
 }
@@ -406,7 +404,6 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
-  const [roll, setRoll] = useState(1);
   const needle = query.trim().toLowerCase();
 
   const sections = useMemo<Section[]>(() => {
@@ -423,7 +420,6 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   }, [needle, pool, preferredCountries]);
   const rows = useMemo(() => sections.flatMap(section => section.rows), [sections]);
   const activeKey = active !== null && rows.some(row => row.key === active) ? active : rows[0]?.key ?? null;
-  const orderOf = useMemo(() => new Map([...pool].sort((a, b) => a.name.localeCompare(b.name)).map((entry, index) => [entry.iso, index])), [pool]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const controlRef = useRef<HTMLDivElement>(null);
@@ -491,12 +487,14 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   /* The highlight glides between rows on its own spring. */
   const hy = useMotionValue(0), hh = useMotionValue(0), ho = useMotionValue(0);
   const scrollIntent = useRef(false);
+  /** Keyboard moves and filtering land the highlight instantly; only pointer moves glide it. */
+  const keyNav = useRef(false);
   useLayoutEffect(() => {
     const node = open && activeKey ? rowRefs.current.get(activeKey) : undefined;
-    if (!node) { animate(ho, 0, { duration: reduced || !open ? 0 : .12, ease: standardEase }); return; }
+    if (!node) { animate(ho, 0, { duration: reduced || !open ? 0 : motionTokens.duration.instant, ease: standardEase }); return; }
     const top = node.offsetTop, height = node.offsetHeight;
-    if (ho.get() < .05 || reduced) { hy.jump(top); hh.jump(height); } else { animate(hy, top, GLIDE); animate(hh, height, GLIDE); }
-    animate(ho, 1, { duration: reduced ? 0 : .12, ease: enterEase });
+    if (ho.get() < .05 || reduced || keyNav.current) { hy.jump(top); hh.jump(height); } else { animate(hy, top, GLIDE); animate(hh, height, GLIDE); }
+    animate(ho, 1, { duration: reduced ? 0 : motionTokens.duration.instant, ease: enterEase });
     const scroller = scrollRef.current;
     if (scroller && scrollIntent.current) {
       scrollIntent.current = false;
@@ -524,7 +522,6 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   function pick(entry: PhoneCountry | undefined) {
     if (!entry) return;
     if (entry.iso !== current.iso) {
-      setRoll(Math.sign((orderOf.get(entry.iso) ?? 0) - (orderOf.get(current.iso) ?? 0)) || 1);
       const nextDigits = capDigits(entry, digits);
       if (countryProp === undefined) setState({ iso: entry.iso, digits: nextDigits });
       else setState(last => ({ ...last, digits: nextDigits }));
@@ -538,6 +535,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   function move(key: string | null | undefined) {
     if (!key) return;
     scrollIntent.current = true;
+    keyNav.current = true;
     setActive(key);
   }
 
@@ -563,6 +561,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
 
   function onQuery(next: string) {
     setQuery(next);
+    keyNav.current = true;
     setActive(null);
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     const text = next.trim().toLowerCase();
@@ -606,9 +605,9 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
               aria-haspopup="listbox" aria-expanded={open} aria-controls={listId} aria-label={`Country, ${current.name} +${current.dial}`}
               onClick={() => (open ? close("trigger") : openList())} onKeyDown={onTriggerKeyDown}>
               <span className={styles.slot} data-hidden={open || undefined}>
-                <AnimatePresence initial={false} custom={roll}>
-                  <motion.span key={current.iso} className={styles.layer} custom={roll} variants={reduced ? layerFade : layerVariants} initial="enter" animate="rest" exit="exit"
-                    transition={reduced ? { duration: .12 } : { y: GLIDE, opacity: { duration: .2, ease: enterEase }, filter: { duration: .22, ease: enterEase } }}>
+                <AnimatePresence initial={false}>
+                  <motion.span key={current.iso} className={styles.layer} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : motionTokens.duration.fast }}>
                     {face(current)}
                   </motion.span>
                 </AnimatePresence>
@@ -617,29 +616,28 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
 
             <motion.div className={styles.searchRow} inert={!open || undefined} initial={false}
               animate={open ? { opacity: 1, filter: "blur(0px)" } : { opacity: 0, filter: reduced ? "blur(0px)" : `blur(${blur.subtle}px)` }}
-              transition={open ? { duration: .18, ease: enterEase, delay: reduced ? 0 : .05 } : { duration: .1, ease: standardEase }}>
-              <Search className={styles.searchIcon} size={16} strokeWidth={1.75} aria-hidden="true" />
+              transition={reduced ? { duration: 0 } : open ? { duration: motionTokens.duration.fast, ease: enterEase } : { duration: motionTokens.duration.instant, ease: standardEase }}>
+              <Icon icon={Search01Icon} className={styles.searchIcon} size={16} />
               <input ref={searchRef} className={styles.search} type="text" role="combobox" aria-label="Search countries or calling codes" aria-expanded={open} aria-controls={listId}
                 aria-autocomplete="list" aria-activedescendant={open && activeKey ? optionId(activeKey) : undefined} placeholder="Country or code" value={query}
                 autoComplete="off" spellCheck={false} onChange={event => onQuery(event.target.value)} onKeyDown={onSearchKeyDown} />
               <AnimatePresence initial={false}>
-                {query && <motion.button key="clear" type="button" className={styles.clear} aria-label="Clear search" onPointerDown={event => event.preventDefault()}
-                  onClick={() => { onQuery(""); searchRef.current?.focus(); }}
-                  initial={{ opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .6, transition: { duration: .1 } }} transition={reduced ? { duration: 0 } : GLIDE}>
-                  <X size={14} strokeWidth={1.75} aria-hidden="true" />
-                </motion.button>}
+                {query && <Button variant="ghost" size="sm" key="clear" type="button" className={styles.clear} aria-label="Clear search" onPointerDown={event => event.preventDefault()}
+                  onClick={() => { onQuery(""); searchRef.current?.focus(); }}>
+                  <Icon icon={Cancel01Icon} size={14} />
+                </Button>}
               </AnimatePresence>
-              <button type="button" className={styles.closeHit} aria-label="Close country list" onClick={() => close("trigger")} />
+              <Button variant="ghost" size="sm" type="button" className={styles.closeHit} aria-label="Close country list" onClick={() => close("trigger")} />
             </motion.div>
 
             <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: open ? 180 : 0 }} transition={reduced ? { duration: 0 } : GLIDE}>
-              <ChevronDown size={16} strokeWidth={1.75} />
+              <Icon icon={ArrowDown01Icon} size={16} />
             </motion.span>
           </div>
 
           <motion.div ref={listFaceRef} className={styles.listFace} inert={!open || undefined} aria-hidden={!open || undefined} initial={false}
             animate={open ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 0, y: reduced ? 0 : -6, filter: reduced ? "blur(0px)" : `blur(${blur.subtle}px)` }}
-            transition={open ? { y: GROW, opacity: { duration: .2, ease: enterEase, delay: reduced ? 0 : .04 }, filter: { duration: .22, ease: enterEase, delay: .04 } } : { duration: .1, ease: standardEase }}>
+            transition={reduced ? { duration: 0 } : open ? { y: GROW, opacity: { duration: motionTokens.duration.standard, ease: enterEase }, filter: { duration: motionTokens.duration.standard, ease: enterEase } } : { duration: motionTokens.duration.instant, ease: standardEase }}>
             <div ref={scrollRef} className={styles.scroll}>
               <div id={listId} className={styles.options} role="listbox" aria-label="Countries">
                 <motion.span className={styles.highlight} style={{ y: hy, height: hh, opacity: ho }} aria-hidden="true" />
@@ -648,12 +646,12 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
                     const selected = row.entry.iso === current.iso;
                     return <div key={row.key} id={optionId(row.key)} role="option" aria-selected={selected} className={styles.option} data-active={row.key === activeKey || undefined}
                       ref={node => { if (node) rowRefs.current.set(row.key, node); else rowRefs.current.delete(row.key); }}
-                      onPointerMove={event => { if (event.pointerType === "mouse" && row.key !== activeKey) setActive(row.key); }}
+                      onPointerMove={event => { if (event.pointerType !== "mouse") return; keyNav.current = false; if (row.key !== activeKey) setActive(row.key); }}
                       onPointerDown={event => event.preventDefault()} onClick={() => pick(row.entry)}>
                       <span className={styles.flag} aria-hidden="true">{flagOf(row.entry.iso)}</span>
                       <span className={styles.name}>{row.entry.name}</span>
                       <span className={styles.meta}>+{row.entry.dial}</span>
-                      <span className={styles.check} data-on={selected || undefined} aria-hidden="true"><Check size={16} strokeWidth={1.75} /></span>
+                      <span className={styles.check} data-on={selected || undefined} aria-hidden="true"><Icon icon={Tick02Icon} size={16} /></span>
                     </div>;
                   });
                   return section.label
@@ -677,9 +675,9 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
           onBlur={event => { setTouched(digits.length > 0); onBlur?.(event); }} />
         <AnimatePresence initial={false}>
           {showCheck && <motion.span key="ok" className={styles.valid} aria-hidden="true"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .6, filter: `blur(${blur.subtle}px)` }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: reduced ? 1 : .8, transition: { duration: .1 } }} transition={reduced ? { duration: .12 } : motionTokens.spring.snappy}>
-            <Check size={16} strokeWidth={2} />
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .9, filter: `blur(${blur.subtle}px)` }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, scale: reduced ? 1 : .8, transition: { duration: motionTokens.duration.instant } }} transition={reduced ? { duration: motionTokens.duration.instant } : motionTokens.spring.snappy}>
+            <Icon icon={Tick02Icon} size={16} />
           </motion.span>}
         </AnimatePresence>
       </div>

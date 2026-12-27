@@ -14,7 +14,6 @@
 /* The grid. Every stat has the same rows, so numbers, labels, and visuals line up across the band. */
 .stats { position: relative; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); column-gap: var(--space-10); row-gap: var(--space-16); margin: 0; }
 .stat {
-  --start: calc(var(--i) * 90ms + var(--draw));
   --ink: var(--text-secondary);
   --soft: var(--border-strong);
   position: relative; display: flex; min-width: 0; flex-direction: column; cursor: default; -webkit-tap-highlight-color: transparent;
@@ -45,13 +44,13 @@
 .trend { margin-right: 3px; }
 .area { fill: var(--soft); opacity: .22; transition: fill var(--duration-standard) var(--ease-standard); }
 .line { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; transition: stroke var(--duration-standard) var(--ease-standard); }
-.endDot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--background); transition: background-color var(--duration-standard) var(--ease-standard), opacity 320ms var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
+.endDot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--background); transition: background-color var(--duration-standard) var(--ease-standard), opacity var(--duration-standard) var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
 
 .bars { display: flex; align-items: flex-end; gap: 3px; }
 /* 90 days never fit 90 fixed gaps in a narrow column, so dense bars carve their gap out of their own slot. */
 .bars[data-dense] { gap: 0; }
 .bars[data-dense] .bar { border-radius: 0; clip-path: inset(0 22% 0 22%); }
-.bar { flex: 1 1 0; height: 100%; border-radius: 1px; background: var(--soft); transform: scaleY(var(--h)); transform-origin: bottom; transition: background-color var(--duration-standard) var(--ease-standard), transform 560ms var(--ease-enter); }
+.bar { flex: 1 1 0; height: 100%; border-radius: 1px; background: var(--soft); transform: scaleY(var(--h)); transform-origin: bottom; transition: background-color var(--duration-standard) var(--ease-standard), transform var(--duration-standard) var(--ease-enter); }
 .bar[data-ink] { background: var(--ink); }
 
 .map { display: flex; }
@@ -74,29 +73,26 @@
   .stat[data-context]:hover .context { opacity: 1; transform: none; }
 }
 
-/* Entry: stats rise in sequence while the numbers count, then each visual draws in once its number has landed. */
-.stat { opacity: 0; transform: translateY(8px); transition: opacity 480ms var(--ease-enter), transform 640ms var(--ease-enter); transition-delay: calc(var(--i) * 90ms); }
+.stat { opacity: 0; transform: translateY(4px); transition: opacity var(--duration-standard) var(--ease-enter), transform var(--duration-standard) var(--ease-enter); }
 .band[data-in-view] .stat { opacity: 1; transform: none; }
 .band:not([data-in-view]) .draw { clip-path: inset(0 100% 0 0); }
 .band:not([data-in-view]) .bar { transform: scaleY(0); }
 .band:not([data-in-view]) :is(.endDot) { opacity: 0; }
 .band:not([data-in-view]) .endDot { transform: scale(.3); }
-.draw { clip-path: inset(0 -4px 0 0); transition: clip-path 1100ms var(--ease-in-out) var(--start); }
-.band[data-in-view] .bar { transition-delay: 0ms, calc(var(--start) + var(--j) * 420ms); }
-.band[data-in-view] .endDot { transition-delay: 0ms, calc(var(--start) + 1000ms), calc(var(--start) + 1000ms); }
+.draw { clip-path: inset(0 -4px 0 0); transition: clip-path var(--duration-standard) var(--ease-in-out); }
 
 /* Divided: a hairline grid. Rules draw across the band, then hairlines grow between stats. */
 .band[data-layout="divided"] .stats { column-gap: 0; row-gap: 0; }
 .band[data-layout="divided"] .stats::before,
-.band[data-layout="divided"] .stats::after { content: ""; position: absolute; right: 0; left: 0; height: 1px; background: var(--border); transform: scaleX(0); transform-origin: left; transition: transform 900ms var(--ease-in-out); }
+.band[data-layout="divided"] .stats::after { content: ""; position: absolute; right: 0; left: 0; height: 1px; background: var(--border); transform: scaleX(0); transform-origin: left; transition: transform var(--duration-standard) var(--ease-in-out); }
 .band[data-layout="divided"] .stats::before { top: 0; }
-.band[data-layout="divided"] .stats::after { bottom: 0; transition-delay: 120ms; }
+.band[data-layout="divided"] .stats::after { bottom: 0; }
 .band[data-layout="divided"][data-in-view] .stats::before,
 .band[data-layout="divided"][data-in-view] .stats::after { transform: scaleX(1); }
 .band[data-layout="divided"] .stat { padding: var(--space-10) var(--space-8) var(--space-8); }
 .band[data-layout="divided"] .stat:first-child { padding-left: 0; }
 .band[data-layout="divided"] .stat:last-child { padding-right: 0; }
-.band[data-layout="divided"] .stat:not(:first-child)::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--border); transform: scaleY(0); transform-origin: top; transition: transform 700ms var(--ease-enter); transition-delay: calc(var(--i) * 90ms + 240ms); }
+.band[data-layout="divided"] .stat:not(:first-child)::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--border); transform: scaleY(0); transform-origin: top; transition: transform var(--duration-standard) var(--ease-enter); }
 .band[data-layout="divided"][data-in-view] .stat::before { transform: scaleY(1); }
 
 /* Tablet: two by two. A band of three stacks instead of leaving an orphan. */
@@ -148,3 +144,9 @@
   .band:not([data-in-view]) :is(.endDot) { opacity: 1; transform: none; }
   .detail, .context { transition-duration: 0ms; }
 }
+
+:root .stat { --ink: var(--link-accent); --soft: color-mix(in oklab, var(--link-accent) 25%, var(--surface)); }
+:root .number { font-size: var(--v2-text-display); font-weight: 500; }
+:root .title { max-width: none; font: 500 var(--v2-text-title)/1.3 var(--font-body); letter-spacing: -.02em; }
+:root .description { font-size: var(--v2-text-body); }
+:root .caption { font-size: var(--v2-text-caption); }

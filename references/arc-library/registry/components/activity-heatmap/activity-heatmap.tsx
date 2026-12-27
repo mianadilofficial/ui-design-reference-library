@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingTextDigits } from "../animated-counter/animated-counter";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion } from "motion/react";
@@ -124,22 +125,9 @@ function RollingNumber({ value, locale, reduced }: { value: number; locale: stri
     observer.observe(node);
     return () => observer.disconnect();
   }, [reduced, width]);
-  const chars = [...new Intl.NumberFormat(locale).format(value)];
-  const variants: Variants = {
-    from: (direction: number) => reduced ? { opacity: 0 } : { opacity: 0, y: `${.3 * direction}em`, filter: `blur(${motionTokens.blur.soft}px)` },
-    to: { opacity: 1, y: "0em", filter: "blur(0px)" },
-    gone: (direction: number) => reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: `${-.3 * direction}em`, filter: `blur(${motionTokens.blur.subtle}px)`, transition: { duration: motionTokens.duration.instant, ease: standard } },
-  };
+  const text = new Intl.NumberFormat(locale).format(value);
   return <motion.span className={styles.rollingFrame} style={{ width }} aria-hidden="true"><span ref={inner} className={styles.rolling}>
-    {chars.map((char, index) => {
-      const place = chars.length - index;
-      return <span key={place} className={styles.place}>
-        <AnimatePresence mode="popLayout" initial={false} custom={state.direction}>
-          <motion.span key={char} className={styles.placeChar} custom={state.direction} variants={variants} initial="from" animate="to" exit="gone"
-            transition={reduced ? { duration: motionTokens.duration.fast } : { duration: motionTokens.duration.standard, ease: enter, delay: Math.min(place * .018, .09) }}>{char}</motion.span>
-        </AnimatePresence>
-      </span>;
-    })}
+    <RollingTextDigits text={text} direction={state.direction} reduced={reduced} />
   </span></motion.span>;
 }
 
@@ -168,6 +156,18 @@ export function ActivityHeatmap({ days, label, period, unit: unitProp = CONTRIBU
   const inView = useInView(plotRef, { once: true, amount: .35 });
 
   const model = useMemo(() => buildModel(days, weekStartsOn, thresholds, locale), [days, weekStartsOn, thresholds, locale]);
+  // Keep partially scrolled month names from peeking out behind the pinned weekdays.
+  useEffect(() => {
+    const root = scrollerRef.current;
+    const weekdays = root?.querySelector<HTMLElement>("." + styles.weekdays);
+    if (!root || !weekdays || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.toggleAttribute("data-clipped", entry.intersectionRatio < 0.99);
+    }, { root, rootMargin: "0px 0px 0px -" + weekdays.offsetWidth + "px", threshold: 0.99 });
+    root.querySelectorAll("." + styles.month).forEach(label => observer.observe(label));
+    return () => observer.disconnect();
+  }, [model.months]);
+
   const formats = useMemo(() => ({
     long: new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }),
     short: new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
@@ -210,6 +210,8 @@ export function ActivityHeatmap({ days, label, period, unit: unitProp = CONTRIBU
   const [open, setOpen] = useState(false);
   const [change, setChange] = useState<Change>("instant");
   const openRef = useRef(false);
+  // Arrow keys land the bubble on the next day instantly; only pointer moves glide.
+  const keyedRef = useRef(false);
   const hideTimer = useRef(0);
   const tipX = useMotionValue(0), tipY = useMotionValue(0), tipWidth = useMotionValue<number | "auto">("auto");
 
@@ -250,7 +252,7 @@ export function ActivityHeatmap({ days, label, period, unit: unitProp = CONTRIBU
         animate(tipWidth, width, motionTokens.spring.morph);
       } else { tipX.jump(x); tipY.jump(y); tipWidth.jump(width); }
     };
-    place(open && openRef.current && !reduced);
+    place(open && openRef.current && !reduced && !keyedRef.current);
     openRef.current = open;
     if (!open) return;
     // The grid scrolls sideways on narrow screens; the bubble stays pinned to its cell while it does.
@@ -268,6 +270,7 @@ export function ActivityHeatmap({ days, label, period, unit: unitProp = CONTRIBU
 
   function onGridPointerOver(event: PointerEvent<HTMLDivElement>) {
     const hit = indexOf(event.target as Element);
+    keyedRef.current = false;
     if (hit) show(contentFor(hit.index, hit.cell));
   }
   function onGridPointerLeave(event: PointerEvent<HTMLDivElement>) {
@@ -292,6 +295,7 @@ export function ActivityHeatmap({ days, label, period, unit: unitProp = CONTRIBU
     const moves: Record<string, number> = { ArrowUp: hit.index - 1, ArrowDown: hit.index + 1, ArrowLeft: hit.index - 7, ArrowRight: hit.index + 7, Home: 0, End: model.length - 1 };
     if (event.key in moves) {
       event.preventDefault();
+      keyedRef.current = true;
       focusDay(Math.min(Math.max(moves[event.key]!, 0), model.length - 1));
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();

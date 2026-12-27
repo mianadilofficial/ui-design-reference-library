@@ -1,9 +1,11 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, FileCode2 } from "lucide-react";
+import { ArrowDown01Icon, FileCodeIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import { CopyButton } from "../copy-button/copy-button";
 import styles from "./code-block.module.css";
 
@@ -71,7 +73,7 @@ const textExit = { duration: motionTokens.duration.instant, ease: [...motionToke
 /** Text that changes in place: the new words rise in with a soft blur while the old ones leave upward, faster. */
 function SwapText({ value, reduced }: { value: string; reduced: boolean }) {
   return <AnimatePresence initial={false}>
-    <motion.span key={value} className={styles.swapText} initial={reduced ? false : { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: textExit }} transition={reduced ? { duration: 0 } : textEnter}>{value}</motion.span>
+    <motion.span key={value} className={styles.swapText} initial={reduced ? false : { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: textExit }} transition={reduced ? { duration: 0 } : textEnter}>{value}</motion.span>
   </AnimatePresence>;
 }
 
@@ -148,11 +150,11 @@ export function CodeBlock({ code, filename, language = "tsx", maxLines }: CodeBl
     <section className={styles.block} aria-label={filename ? `${filename} source code` : `${displayLanguage} source code`} style={maxLines ? { "--code-lines": maxLines } as CSSProperties : undefined}>
       <header className={styles.header}>
         <div className={styles.file}>
-          <FileCode2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Icon icon={FileCodeIcon} size={16} />
           <FileName name={filename ?? "Source code"} reduced={reduced} />
           <span className={styles.language}>{displayLanguage}</span>
         </div>
-        <CopyButton value={code} label="Copy code" />
+        <CopyButton value={code} label="Copy code" iconOnly />
       </header>
       <motion.div className={styles.viewport} style={{ height }}>
         <pre ref={preRef} id={preId} className={styles.pre} tabIndex={0} aria-label="Selectable source code">
@@ -161,12 +163,12 @@ export function CodeBlock({ code, filename, language = "tsx", maxLines }: CodeBl
           </AnimatePresence>
         </pre>
       </motion.div>
-      {collapsible && <button type="button" className={styles.expand} aria-expanded={expanded} aria-controls={preId} onClick={() => setExpanded(value => !value)}>
+      {collapsible && <Button variant="ghost" size="sm" type="button" className={styles.expand} aria-expanded={expanded} aria-controls={preId} onClick={() => setExpanded(value => !value)}>
         {/* Both labels reserve the cell, so the chevron never moves when the words change. */}
         <span className={styles.swap} aria-hidden="true">{expandLabels.map(text => <span key={text} className={styles.reserve}>{text}</span>)}<span className={styles.swapStack}><SwapText value={expandLabels[expanded ? 1 : 0]} reduced={reduced} /></span></span>
         <span className={styles.srOnly}>{expandLabels[expanded ? 1 : 0]}</span>
-        <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: expanded ? 180 : 0 }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}><ChevronDown size={16} strokeWidth={1.75} /></motion.span>
-      </button>}
+        <motion.span className={styles.chevron} aria-hidden="true" initial={false} animate={{ rotate: expanded ? 180 : 0 }} transition={reduced ? { duration: 0 } : motionTokens.spring.snappy}><Icon icon={ArrowDown01Icon} size={16} /></motion.span>
+      </Button>}
     </section>
   );
 }

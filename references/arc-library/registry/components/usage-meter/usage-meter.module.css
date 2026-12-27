@@ -53,9 +53,11 @@
 /* A rolling number: each digit is a clipped wheel that feathers at its edges, and new columns open from zero width. */
 .ticker { position: relative; display: inline-flex; align-items: flex-start; white-space: nowrap; font-variant-numeric: tabular-nums; user-select: none; }
 .column { --feather: .16em; position: relative; display: inline-block; overflow: hidden; margin-block: calc(var(--feather) * -1); padding-block: var(--feather); mask-image: linear-gradient(to bottom, transparent, #000 calc(var(--feather) * 1.5), #000 calc(100% - var(--feather) * 1.5), transparent); }
-.sizer { visibility: hidden; }
-.glyph { position: absolute; inset: var(--feather) 0; text-align: center; }
 .symbol { display: inline-block; overflow-x: clip; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .badge, .segment, .item, .overTint { transition: none; } }
+
+:root .badge[data-status] { padding: 0; height: 24px; box-sizing: content-box; background: var(--v2-bg); color: var(--v2-ink); }
+:root .badgeInner { padding-inline: var(--space-2); }
+@media (pointer: coarse) { .item { min-height: 44px; } }

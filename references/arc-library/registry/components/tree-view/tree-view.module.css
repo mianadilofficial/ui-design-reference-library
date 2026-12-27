@@ -20,3 +20,10 @@
 .label { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .item:hover { background: var(--surface-muted); color: var(--foreground); } }
 @media (prefers-reduced-motion: reduce) { .item, .icon { transition: none; } }
+
+:root .tree { --tree-inset: var(--space-2); padding: 6px var(--tree-inset) var(--tree-inset); border-radius: var(--radius-panel); }
+:root .item, :root .selection { border-radius: max(8px, calc(var(--radius-panel) - var(--tree-inset))); }
+:root .selection { background: var(--accent-soft); }
+:root .item[aria-selected="true"], :root .item[aria-expanded="true"] .folder, :root .typescript { color: var(--link-accent); }
+:root .stylesheet, :root .json, :root .markdown { color: var(--text-secondary); }
+@media (pointer: coarse) { .item { height: 44px; } }

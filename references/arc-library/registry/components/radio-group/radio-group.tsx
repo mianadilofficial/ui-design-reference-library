@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./radio-group.module.css";
 export interface RadioGroupProps { label: string; options: { value: string; label: string; description?: string }[]; value: string; onValueChange: (value: string) => void; name?: string }
 
@@ -19,7 +19,7 @@ function place(highlight: HTMLElement | null, row: HTMLElement | null | undefine
   animate(highlight, target, { duration: 0 });
 }
 
-/** One highlight travels to the chosen row while the new dot springs in and the old one shrinks away, so a change reads as a single physical move. Arrow keys take the same path. Rows and text never resize. */
+/** One highlight travels to the chosen row while the new dot springs in and the old one shrinks away, so a change reads as a single physical move. Arrow keys place the highlight immediately. Rows and text never resize. */
 export function RadioGroup({ label, options, value, onValueChange, name }: RadioGroupProps) {
   const id = useId();
   const reduced = useReducedMotion();
@@ -30,7 +30,7 @@ export function RadioGroup({ label, options, value, onValueChange, name }: Radio
   const at = useRef("");
   const selected = options.findIndex(option => option.value === value);
   useLayoutEffect(() => {
-    place(highlightRef.current, rows.current[selected], at, shown.current !== null && shown.current !== selected && !reduced);
+    place(highlightRef.current, rows.current[selected], at, shown.current !== null && shown.current !== selected && !reduced && !listRef.current?.querySelector("input:focus-visible"));
     shown.current = selected;
     listRef.current?.setAttribute("data-ready", "");
   }, [selected, reduced]);

@@ -50,3 +50,11 @@
 @media (prefers-reduced-motion: reduce) {
   .shape, .tab { transition: none; }
 }
+
+:root .tab[aria-selected="true"] { color: var(--link-accent); }
+:root .highlight { background: var(--surface); box-shadow: none; }
+:root .shape:is([data-tone="accent"], [data-tone="ink"], [data-tone="shade"]) { stroke: var(--link-accent); }
+:root .shape[data-tone="shade"] { fill: var(--accent-soft); }
+:root .stage { width: min(100%, 288px); }
+:root .title { font-size: var(--v2-text-heading); }
+@container (max-width: 340px) { .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

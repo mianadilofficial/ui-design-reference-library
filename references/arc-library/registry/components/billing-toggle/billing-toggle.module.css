@@ -70,7 +70,7 @@
   gap: 8px;
   transition: transform var(--duration-fast) var(--ease-standard);
 }
-.option:not([data-selected]):active .content { transform: scale(.97); }
+.option:not([data-selected]):active .content { transform: scale(var(--press-scale, .97)); }
 
 .label { font-weight: 500; }
 
@@ -137,3 +137,7 @@
 .period { position: relative; display: inline-block; overflow-x: clip; overflow-clip-margin: 2px; }
 .periodSizer { display: inline-block; visibility: hidden; }
 .periodText { position: absolute; top: 0; left: 0; display: inline-block; }
+
+:root .root { --_accent: var(--billing-accent, var(--link-accent)); }
+:root .root .badge { height: 24px; color: var(--v2-ink); background: var(--v2-bg); }
+@media (pointer: coarse) { :root .root { --_h: 44px; } }

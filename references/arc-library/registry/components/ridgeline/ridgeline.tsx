@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./ridgeline.module.css";
 
 export interface RidgelineSeries {
@@ -46,7 +46,8 @@ type Shape = { xs: number[]; ys: number[]; row: number; q1: number; median: numb
 
 const { spring } = motionTokens;
 const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: number }, restDelta = .0005) => { const root = (2 * Math.PI) / (visualDuration * 1.2); return { type: "spring" as const, stiffness: root * root, damping: 2 * (1 - bounce) * root, restDelta, restSpeed: restDelta * 2 }; };
-const morph = physical({ visualDuration: .7, bounce: .08 });
+const morph = physical(spring.morph);
+// motion: chart draw-in on first view; the ridges roll in slower than interface motion on purpose.
 const reveal = physical({ visualDuration: 1, bounce: 0 });
 const glide = physical(spring.snappy, .01);
 const follow = { stiffness: glide.stiffness, damping: glide.damping, restDelta: .01 };
@@ -258,7 +259,8 @@ export function Ridgeline({ series, label, unit = "", formatValue, domain, overl
     let y = ay - th - TIP;
     if (y < 0) y = ay + TIP;
     tipX.set(clamp(left, 0, Math.max(0, width - tw))); tipY.set(clamp(y, 0, Math.max(0, height - th)));
-    if (!wasOn.current || reduced) { tipSpringX.jump(tipX.get()); tipSpringY.jump(tipY.get()); }
+    // A keyboard cursor (no pointerY) lands the tooltip instantly; only the pointer gets the trail.
+    if (!wasOn.current || reduced || cursor?.pointerY === null) { tipSpringX.jump(tipX.get()); tipSpringY.jump(tipY.get()); }
     wasOn.current = true;
   });
 

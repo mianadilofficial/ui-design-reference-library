@@ -3,7 +3,8 @@
 .frame { min-width: 0; flex: 1; }
 .chips { position: relative; display: flex; min-width: 0; min-height: var(--control-height-sm); flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 /* The slot clips with a pill radius while it opens, so a growing chip reads as a pill stretching out, never as a hard cut. */
-.slot { display: inline-flex; max-width: 100%; min-width: 0; flex: none; border-radius: var(--radius-pill); }
+.actions .slot { --slot-space: var(--space-3); }
+.slot { margin-right: calc(-1 * var(--slot-gap, 0) * var(--slot-space, var(--space-2))); display: inline-flex; max-width: 100%; min-width: 0; flex: none; border-radius: var(--radius-pill); }
 /* --slot-moving is 1 while the slot animates: the chip then ignores the slot width instead of squeezing. */
 .chip { display: inline-flex; max-width: calc(100% + var(--slot-moving, 0) * 100vw); flex: none; min-height: var(--control-height-sm); align-items: center; gap: var(--space-2); padding: 0 var(--space-2) 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-secondary); font-size: var(--text-xs); }
 .chipLabel { overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
@@ -13,12 +14,12 @@
 .morphValue { display: inline-block; flex: none; white-space: nowrap; }
 .measure { position: absolute; top: 0; left: 0; visibility: hidden; white-space: nowrap; pointer-events: none; }
 .chip button { display: grid; width: 24px; height: 24px; flex: 0 0 24px; place-items: center; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-muted); cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
-.chip button:active { transform: scale(.96); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-instant); transition-timing-function: var(--ease-standard), var(--ease-standard), var(--ease-standard); }
+.chip button:active { transform: scale(var(--press-scale, .96)); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-instant); transition-timing-function: var(--ease-standard), var(--ease-standard), var(--ease-standard); }
 .empty { position: absolute; top: 0; bottom: 0; left: 0; display: flex; max-width: 100%; align-items: center; overflow: hidden; color: var(--text-muted); font-size: var(--text-sm); white-space: nowrap; pointer-events: none; }
 .actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-3); }
 .clear { min-height: var(--control-height-sm); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--text-sm); line-height: var(--leading-body); letter-spacing: var(--tracking-body); white-space: nowrap; cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
 .clearText { display: block; }
-.clear:active { transform: scale(.97); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-instant); transition-timing-function: var(--ease-standard), var(--ease-standard), var(--ease-standard); }
+.clear:active { transform: scale(var(--press-scale-icon, .97)); transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-instant); transition-timing-function: var(--ease-standard), var(--ease-standard), var(--ease-standard); }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Add filter: the trigger is transparent and the surface behind it is the button's rounded rectangle.
@@ -41,12 +42,12 @@
 .panel { position: absolute; top: 0; left: 0; width: min(var(--filter-menu-width, 16rem), calc(100vw - var(--space-8))); padding: 6px 6px 6px; outline: none; }
 .menu[data-y="up"] .panel { top: auto; bottom: 0; }
 .menu[data-state="closed"] .panel { visibility: hidden; }
-.head { display: flex; height: 32px; align-items: center; padding: 0 var(--space-2) 0 10px; }
+.head { position: relative; display: flex; height: 32px; align-items: center; padding: 0 var(--space-2) 0 10px; }
 .menu[data-y="up"] .head { margin-top: 4px; }
 .back { display: grid; width: 28px; height: 28px; flex: none; place-items: center; margin-left: -6px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
 .back:active { background: var(--surface-muted); color: var(--foreground); }
 .title { position: relative; display: flex; min-width: 0; color: var(--foreground); font-size: var(--text-sm); font-weight: 500; letter-spacing: var(--tracking-body); white-space: nowrap; }
-.titleText { display: block; }
+.heading { display: flex; align-items: center; gap: 2px; }
 .stage { position: relative; margin-top: 2px; }
 .step { width: 100%; }
 .list { position: relative; display: grid; max-height: min(20rem, 55vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -68,3 +69,15 @@
 /* In a column the frame must size from its height, not a zero flex basis, or its spring is ignored and a new line of chips snaps. */
 @media (max-width: 520px) { .toolbar { align-items: stretch; flex-direction: column; } .frame { flex: none; } .actions { justify-content: flex-end; } }
 @media (prefers-reduced-motion: reduce) { .chip button, .clear, .surface, .back { transition: none; } .chip button:active, .clear:active { transform: none; } }
+
+:root .menu .trigger.trigger { border-color: transparent; background: transparent; box-shadow: none; border-radius: var(--radius-control); }
+:root .chip { border-color: color-mix(in oklab, var(--link-accent) 20%, var(--border)); background: var(--accent-soft); border-radius: var(--radius-control); }
+:root :is(.chip .value, .chip button, .check, .item[aria-checked="true"]) { color: var(--link-accent); }
+:root .back.back { padding: 0; }
+:root .menu[data-state="closed"] .trigger:hover + .surface { box-shadow: none; }
+@media (pointer: coarse), (max-width: 640px) {
+  :root .toolbar { --control-height-sm: 44px; }
+  :root :is(.head, .back.back) { height: 44px; }
+  :root :is(.back.back, .chip button) { width: 44px; height: 44px; flex-basis: 44px; }
+  :root .chip { gap: 0; padding-right: 0; }
+}

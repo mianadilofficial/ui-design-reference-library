@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion, useTransform, useVelocity } from "motion/react";
 import styles from "./slot-text.module.css";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 
 /**
  * Text and numbers that spin into their new value like slot machine reels. Every character is a reel; digits count through
@@ -51,8 +52,8 @@ function seeded(seed: number) {
   return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
 }
 
-/** The reel's cells, from what is visible now to the target. */
-function buildStrip(from: string, to: string, spins: number, rising: boolean, seed: number) {
+/** The cells a reel passes through, from what is visible now to the target. */
+function buildSequence(from: string, to: string, spins: number, rising: boolean, seed: number) {
   if (from === to) return [to];
   const set = classOf(to);
   if (!set) return [from, to];
@@ -62,8 +63,22 @@ function buildStrip(from: string, to: string, spins: number, rising: boolean, se
     return Array.from({ length: steps + 1 }, (_, i) => String((a + (rising ? i : -i) + 100) % 10));
   }
   const random = seeded(seed);
-  const fillers = Array.from({ length: Math.max(2, spins * 5 + 2) }, () => set[Math.floor(random() * set.length)]);
+  const fillers = Array.from({ length: Math.max(2, spins * 5 + 2) }, () => set.charAt(Math.floor(random() * set.length)));
   return [from, ...fillers, to];
+}
+
+interface ReelState { char: string; strip: string[]; from: number; to: number; grow: boolean; time: number }
+
+/**
+ * Lays a sequence out as a reel. A rising value stacks it top to bottom and the strip moves up, so new digits arrive from
+ * below; a falling value stacks it bottom to top and the strip moves down, so new digits arrive from above. `offset` keeps
+ * the sub-cell position of the glyph that was on screen when a change interrupts a spin.
+ */
+function layReel(sequence: string[], rising: boolean, offset = 0) {
+  const last = sequence.length - 1;
+  return rising
+    ? { strip: sequence, from: offset, to: last }
+    : { strip: [...sequence].reverse(), from: last + offset, to: 0 };
 }
 
 interface ReelProps {
@@ -80,12 +95,13 @@ interface ReelProps {
 function Reel({ char, order, entering, rising, duration, stagger, spins, reduced }: ReelProps) {
   const pos = useMotionValue(0);
   const width = useMotionValue<number | "auto">("auto");
+  // A character that joins or leaves the value fades as its slot opens or closes, so it never squeezes through a shrinking window.
+  const opacity = useMotionValue(entering && !reduced ? 0 : 1);
   const sizer = useRef<HTMLSpanElement>(null);
   const [isPresent, safeToRemove] = usePresence();
-  const [reel, setReel] = useState(() => ({
+  const [reel, setReel] = useState<ReelState>(() => ({
     char,
-    strip: entering && !reduced ? buildStrip("", char, spins, rising, char.charCodeAt(0) + order) : [char],
-    from: 0,
+    ...layReel(entering && !reduced ? buildSequence("", char, spins, rising, char.charCodeAt(0) + order) : [char], rising),
     grow: entering,
     time: duration + order * stagger,
   }));
@@ -97,15 +113,14 @@ function Reel({ char, order, entering, rising, duration, stagger, spins, reduced
     const visible = reel.strip[index]!;
     setReel({
       char,
-      strip: reduced ? [char] : buildStrip(visible, char, spins, rising, char.charCodeAt(0) * 31 + visible.charCodeAt(0) * 7 + order + reel.strip.length),
-      from: reduced ? 0 : current - index,
+      ...(reduced ? layReel([char], true) : layReel(buildSequence(visible, char, spins, rising, char.charCodeAt(0) * 31 + visible.charCodeAt(0) * 7 + order + reel.strip.length), rising, current - index)),
       grow: false,
       time: duration + order * stagger,
     });
   }
 
   const blur = useTransform(useVelocity(pos), velocity => {
-    const amount = Math.min(Math.abs(velocity) * .05, 2.4);
+    const amount = Math.min(Math.abs(velocity) * .04, 2);
     return amount < .15 ? "none" : `blur(${amount.toFixed(2)}px)`;
   });
   // Cells are taller than the line, so the neighbours of a landed glyph sit fully outside the window.
@@ -113,28 +128,42 @@ function Reel({ char, order, entering, rising, duration, stagger, spins, reduced
 
   useLayoutEffect(() => {
     const measured = sizer.current?.getBoundingClientRect().width ?? 0;
-    const last = reel.strip.length - 1;
     if (reduced) {
-      pos.jump(last);
+      pos.jump(reel.to);
       width.jump(measured);
+      opacity.jump(1);
       return;
     }
     pos.jump(reel.from);
-    const spin = animate(pos, last, { duration: last === 0 ? .2 : reel.time, ease: [...LANDING] });
-    if (reel.grow) width.jump(0);
-    if (width.get() === "auto") { width.jump(measured); return () => spin.stop(); }
-    const size = animate(width, measured, { type: "spring", visualDuration: Math.min(reel.time, .6), bounce: 0 });
-    return () => { spin.stop(); size.stop(); };
-  }, [reel, pos, width, reduced]);
+    const spin = animate(pos, reel.to, { duration: reel.strip.length === 1 ? motionTokens.duration.standard : reel.time, ease: [...LANDING] });
+    const fade = reel.grow ? animate(opacity, 1, { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] }) : null;
+    if (reel.grow && width.get() === "auto") width.jump(0);
+    if (width.get() === "auto") { width.jump(measured); return () => { spin.stop(); fade?.stop(); }; }
+    const size = animate(width, measured, motionTokens.spring.morph);
+    return () => { spin.stop(); size.stop(); fade?.stop(); };
+  }, [reel, pos, width, opacity, reduced]);
 
+  const leaving = useRef(false);
   useLayoutEffect(() => {
-    if (isPresent) return;
+    // A quick reversal can bring an exiting digit back with the same character.
+    if (isPresent) {
+      if (!leaving.current || !sizer.current) return;
+      leaving.current = false;
+      const target = sizer.current.getBoundingClientRect().width;
+      if (reduced) { width.jump(target); opacity.jump(1); return; }
+      const back = animate(width, target, motionTokens.spring.morph);
+      const show = animate(opacity, 1, { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] });
+      return () => { back.stop(); show.stop(); };
+    }
+    leaving.current = true;
     if (reduced) { safeToRemove(); return; }
-    const exit = animate(width, 0, { type: "spring", visualDuration: .35, bounce: 0, onComplete: safeToRemove });
-    return () => exit.stop();
-  }, [isPresent, safeToRemove, width, reduced]);
+    // Exits are quicker than entries: the glyph is gone before its slot has closed far enough to clip it.
+    const fade = animate(opacity, 0, { duration: motionTokens.duration.exit, ease: [...motionTokens.ease.standard] });
+    const exit = animate(width, 0, { ...motionTokens.spring.smooth, onComplete: safeToRemove });
+    return () => { fade.stop(); exit.stop(); };
+  }, [isPresent, safeToRemove, width, opacity, reduced]);
 
-  return <motion.span className={styles.slot} style={{ width }} data-exiting={isPresent ? undefined : ""}>
+  return <motion.span className={styles.slot} style={{ width, opacity }} data-exiting={isPresent ? undefined : ""}>
     <span ref={sizer} className={styles.sizer}>{char === " " ? "\u00a0" : char}</span>
     <span className={styles.window}>
       <motion.span className={styles.strip} style={{ transform: y, filter: blur }}>
@@ -154,10 +183,11 @@ export function SlotText({ value, format, duration = .9, stagger = .07, spins = 
   const lead = fromEnd ? chars.findIndex(char => /[\p{L}\p{N}]/u.test(char)) : 0;
   const prefix = lead < 0 ? chars.length : lead;
   const keyOf = (i: number) => i < prefix ? `p${i}` : fromEnd ? `e${chars.length - 1 - i}` : `s${i}`;
-  const [initialKeys] = useState(() => new Set(chars.map((_, i) => keyOf(i))));
-  const [trend, setTrend] = useState({ value, rising: true });
+  // `changed` turns on with the first new value: reels mounted from then on are entering, including a character that
+  // left earlier and comes back, while the reels of the first paint are not.
+  const [trend, setTrend] = useState({ value, rising: true, changed: false });
   if (trend.value !== value) {
-    setTrend({ value, rising: typeof value === "number" && typeof trend.value === "number" ? value >= trend.value : true });
+    setTrend({ value, rising: typeof value === "number" && typeof trend.value === "number" ? value >= trend.value : true, changed: true });
   }
 
   return <span className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
@@ -168,7 +198,7 @@ export function SlotText({ value, format, duration = .9, stagger = .07, spins = 
           key={keyOf(i)}
           char={char}
           order={i}
-          entering={!initialKeys.has(keyOf(i))}
+          entering={trend.changed}
           rising={trend.rising}
           duration={duration}
           stagger={stagger}

@@ -4,6 +4,7 @@ import Providers from './components/layout/Providers';
 import { ActiveRouteProvider } from './components/context/ActiveRouteContext/ActiveRouteContext';
 import LandingPage from './pages/LandingPage';
 import { TOOLS } from './constants/Tools';
+import useHydrated from './hooks/useHydrated';
 import usePrefetchOnIntent from './hooks/usePrefetchOnIntent';
 
 const loadDocs = () => import('./routes/DocsRoutes');
@@ -40,6 +41,7 @@ const ToolsRoute = () => {
 
 function AppContent() {
   usePrefetchOnIntent(PREFETCH_RULES);
+  const hydrated = useHydrated();
   const { pathname, search } = useLocation();
   const previewAnnouncement = import.meta.env.DEV && new URLSearchParams(search).has('announcement');
   const routes = (
@@ -71,12 +73,12 @@ function AppContent() {
     <>
       <Providers>
         <Suspense fallback={null}>{routes}</Suspense>
-        {(pathname !== '/' || previewAnnouncement) && (
+        {previewAnnouncement && (
           <Suspense fallback={null}>
-            <AnnouncementModal preview={previewAnnouncement} />
+            <AnnouncementModal preview />
           </Suspense>
         )}
-        {!pathname.startsWith('/tools') && (
+        {hydrated && !pathname.startsWith('/tools') && (
           <Suspense fallback={null}>
             <AdventGift />
           </Suspense>

@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import { Button } from "@/registry/components/button/button";
 import { FRAMES, KINDS, VIEW, shapePath } from "./empty-states-art";
 import type { Frame, Phase, SceneId } from "./empty-states-art";
@@ -28,30 +28,27 @@ const SCENES: { id: SceneId; tab: string }[] = [
 
 const COPY: Record<SceneId, { idle: Copy; done: Copy; loading: string; wait: number }> = {
   search: {
-    idle: { title: "No results for “Q3 roadmap”", line: "Two filters are on: owner is Emma Collins and status is archived.", action: "Clear filters" },
+    idle: { title: "No results for “Q3 roadmap”", line: "Filtered to Emma Collins’s archived projects.", action: "Clear filters" },
     done: { title: "12 results for “Q3 roadmap”", line: "Filters cleared. Showing matches from every owner and status.", action: "Restore filters" },
     loading: "", wait: 0,
   },
   offline: {
-    idle: { title: "You are offline", line: "Edits are saved on this device and sync when the connection returns.", action: "Try again" },
+    idle: { title: "You are offline", line: "Your edits will sync when you reconnect.", action: "Try again" },
     done: { title: "Back online", line: "Three edits synced to the Northwind workspace just now.", action: "Go offline" },
-    loading: "Reaching sync.northwind.example…", wait: 1400,
+    loading: "Reaching sync.northwind.example…", wait: 600,
   },
   inbox: {
-    idle: { title: "All caught up", line: "You have read every message in Inbox. New mail lands here first.", action: "Check for mail" },
+    idle: { title: "All caught up", line: "Your inbox has no unread messages.", action: "Check for mail" },
     done: { title: "Still all caught up", line: "Checked just now. Nothing new since 8:30 this morning.", action: "Check again" },
-    loading: "Checking for new mail…", wait: 1100,
+    loading: "Checking for new mail…", wait: 600,
   },
   map: {
-    idle: { title: "Page not found", line: "The link to /projects/atlas-2023 is broken, or the page has moved.", action: "Find the page" },
+    idle: { title: "Page not found", line: "Atlas 2023 may have moved.", action: "Find the page" },
     done: { title: "Found it in Archive", line: "Atlas 2023 roadmap moved to /archive/atlas-2023 in March.", action: "Show broken link" },
-    loading: "Searching the workspace for Atlas…", wait: 1200,
+    loading: "Searching the workspace for Atlas…", wait: 600,
   },
 };
 
-/** Shapes lead, details trail: back tiles, body, front tiles, then lines and the mark. Totals stay under 0.4s. */
-const DELAY = [.05, .03, 0, .04, .07, .1, .06, .09, .11, .14];
-const NUDGE = [.03, .015, 0, .02, .035, .05, .02, .04, .05, .07];
 const DRIFT = 2.5;
 
 const first = FRAMES.search.idle;
@@ -67,16 +64,12 @@ function springOf({ visualDuration, bounce }: { visualDuration: number; bounce: 
 }
 const MORPH = springOf(motionTokens.spring.morph), SMOOTH = springOf(motionTokens.spring.smooth), SWAY = { k: 90, c: 19 };
 
-type Channel = { pos: Float64Array; vel: Float64Array; target: Float64Array; queue: { at: number; values: number[] }[]; k: number; c: number; still: boolean };
+type Channel = { pos: Float64Array; vel: Float64Array; target: Float64Array; k: number; c: number; still: boolean };
 const channel = (values: number[], spring: { k: number; c: number }): Channel =>
-  ({ pos: Float64Array.from(values), vel: new Float64Array(values.length), target: Float64Array.from(values), queue: [], ...spring, still: true });
+  ({ pos: Float64Array.from(values), vel: new Float64Array(values.length), target: Float64Array.from(values), ...spring, still: true });
 
 /** Integrates one spring vector. A new target keeps the current velocity, so shapes retarget mid-flight without a hitch. */
-function advance(ch: Channel, now: number, dt: number) {
-  while (ch.queue.length && ch.queue[0]!.at <= now) {
-    const next = ch.queue.shift();
-    if (next) { ch.target.set(next.values); ch.still = false; }
-  }
+function advance(ch: Channel, dt: number) {
   if (!ch.still) {
     const steps = Math.max(1, Math.ceil(dt * 240)), h = dt / steps, { pos, vel, target, k, c } = ch;
     for (let s = 0; s < steps; s++) for (let i = 0; i < pos.length; i++) { vel[i]! += (-k * (pos[i]! - target[i]!) - c * vel[i]!) * h; pos[i]! += vel[i]! * h; }
@@ -84,10 +77,10 @@ function advance(ch: Channel, now: number, dt: number) {
     for (let i = 0; i < pos.length; i++) if (Math.abs(pos[i]! - target[i]!) > .004 || Math.abs(vel[i]!) > .02) { settled = false; break; }
     if (settled) { pos.set(target); vel.fill(0); ch.still = true; }
   }
-  return !ch.still || ch.queue.length > 0;
+  return !ch.still;
 }
 
-type Nodes = { paths: SVGPathElement[]; ghosts: SVGPathElement[]; main: SVGGElement; ghost: SVGGElement };
+type Nodes = { paths: SVGPathElement[] };
 
 /** One animation frame loop drives every shape through refs. It sleeps once everything has settled. */
 function createEngine(nodes: Nodes, start: Frame) {
@@ -95,7 +88,7 @@ function createEngine(nodes: Nodes, start: Frame) {
   const fx = start.prims.map(p => channel(p.fx, SMOOTH));
   const sway = channel([0, 0], SWAY);
   const written = INITIAL.map(item => ({ d: item.d, o: item.o, dash: item.dash }));
-  let frame = start, raf = 0, last = 0, parallax = false;
+  let raf = 0, last = 0, parallax = false;
 
   const paint = () => {
     const ox = sway.pos[0]! * DRIFT, oy = sway.pos[1]! * DRIFT;
@@ -112,16 +105,15 @@ function createEngine(nodes: Nodes, start: Frame) {
     raf = 0;
     const now = time / 1000, dt = last ? Math.min(.034, Math.max(0, now - last)) : 1 / 60;
     last = now;
-    let busy = advance(sway, now, dt);
-    for (let i = 0; i < geo.length; i++) busy = advance(geo[i]!, now, dt) || busy;
-    for (let i = 0; i < fx.length; i++) busy = advance(fx[i]!, now, dt) || busy;
+    let busy = advance(sway, dt);
+    for (let i = 0; i < geo.length; i++) busy = advance(geo[i]!, dt) || busy;
+    for (let i = 0; i < fx.length; i++) busy = advance(fx[i]!, dt) || busy;
     paint();
     if (busy) raf = requestAnimationFrame(tick); else last = 0;
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
   const pointer = (x: number, y: number) => {
-    sway.queue = [];
     sway.target.set(parallax ? [x, y] : [0, 0]);
     sway.still = false;
     kick();
@@ -129,34 +121,15 @@ function createEngine(nodes: Nodes, start: Frame) {
 
   return {
     pointer,
-    go(next: Frame, sceneChanged: boolean, reduced: boolean) {
-      if (reduced) {
-        // Crossfade without travel: freeze the old drawing in a ghost layer, snap to the new one, and fade between them.
-        nodes.paths.forEach((node, i) => {
-          const ghost = nodes.ghosts[i]!;
-          ghost.setAttribute("d", node.getAttribute("d") ?? "");
-          ghost.setAttribute("opacity", node.getAttribute("opacity") ?? "1");
-          ghost.setAttribute("stroke-dasharray", node.getAttribute("stroke-dasharray") ?? "none");
-          ghost.dataset.tone = frame.prims[i]!.tone;
-        });
-        next.prims.forEach((p, i) => {
-          for (const [ch, values] of [[geo[i]!, p.geo], [fx[i]!, p.fx]] as const) { ch.queue = []; ch.target.set(values); ch.pos.set(values); ch.vel.fill(0); ch.still = true; }
-        });
-        frame = next;
-        paint();
-        animate(nodes.ghost, { opacity: [1, 0] }, { duration: motionTokens.duration.standard, ease: standard });
-        animate(nodes.main, { opacity: [0, 1] }, { duration: motionTokens.duration.standard, ease: standard });
-        return;
-      }
-      const now = performance.now() / 1000, delays = sceneChanged ? DELAY : NUDGE;
+    go(next: Frame, reduced: boolean) {
       next.prims.forEach((p, i) => {
-        const delay = delays[i]!, f = fx[i]!;
-        geo[i]!.queue = [{ at: now + delay, values: p.geo }];
-        if (sceneChanged && p.redraw) f.queue = [{ at: now, values: [p.fx[0], 0] }, { at: now + delay + .18, values: p.fx }];
-        else f.queue = [{ at: now + delay + (p.fx[1] > f.target[1]! + .01 ? .12 : 0), values: p.fx }];
+        for (const [ch, values] of [[geo[i]!, p.geo], [fx[i]!, p.fx]] as const) {
+          ch.target.set(values);
+          ch.still = reduced;
+          if (reduced) { ch.pos.set(values); ch.vel.fill(0); }
+        }
       });
-      frame = next;
-      kick();
+      if (reduced) paint(); else kick();
     },
     setParallax(on: boolean) { parallax = on; if (!on) pointer(0, 0); },
     destroy() { if (raf) cancelAnimationFrame(raf); raf = 0; },
@@ -170,9 +143,6 @@ export function EmptyStates() {
   const [announcement, setAnnouncement] = useState("");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const paths = useRef<(SVGPathElement | null)[]>([]);
-  const ghosts = useRef<(SVGPathElement | null)[]>([]);
-  const mainLayer = useRef<SVGGElement>(null);
-  const ghostLayer = useRef<SVGGElement>(null);
   const engine = useRef<ReturnType<typeof createEngine> | null>(null);
   const shown = useRef({ scene: view.scene, phase: view.phase });
   const pending = useRef({ timer: 0 });
@@ -186,10 +156,9 @@ export function EmptyStates() {
   const copyKey = `${copy.title}|${copy.line}`;
 
   useEffect(() => {
-    const main = mainLayer.current, ghost = ghostLayer.current;
-    const nodes = paths.current.filter(Boolean) as SVGPathElement[], ghostNodes = ghosts.current.filter(Boolean) as SVGPathElement[];
-    if (!main || !ghost || nodes.length !== KINDS.length || ghostNodes.length !== KINDS.length) return;
-    const instance = createEngine({ paths: nodes, ghosts: ghostNodes, main, ghost }, first);
+    const nodes = paths.current.filter(Boolean) as SVGPathElement[];
+    if (nodes.length !== KINDS.length) return;
+    const instance = createEngine({ paths: nodes }, first);
     engine.current = instance;
     const bag = pending.current;
     return () => { instance.destroy(); engine.current = null; window.clearTimeout(bag.timer); };
@@ -204,7 +173,7 @@ export function EmptyStates() {
     const prev = shown.current;
     if (prev.scene === view.scene && prev.phase === view.phase) return;
     shown.current = { scene: view.scene, phase: view.phase };
-    engine.current?.go(FRAMES[view.scene][view.phase], prev.scene !== view.scene, reduced);
+    engine.current?.go(FRAMES[view.scene][view.phase], reduced);
   }, [view.scene, view.phase, reduced]);
 
   // The copy block springs to the height of the incoming text, so the action never jumps.
@@ -265,10 +234,10 @@ export function EmptyStates() {
   }
 
   const rise = reduced
-    ? { initial: { opacity: 0 }, exit: { opacity: 0, transition: { duration: motionTokens.duration.exit } } }
+    ? { initial: { opacity: 0 }, exit: { opacity: 0, transition: { duration: 0 } } }
     : { initial: { opacity: 0, y: 8, filter: `blur(${motionTokens.blur.soft}px)` }, exit: { opacity: 0, y: -6, filter: `blur(${motionTokens.blur.soft}px)`, transition: { duration: motionTokens.duration.exit, ease: standard } } };
   const shownText = { opacity: 1, y: 0, filter: "blur(0px)" };
-  const textIn = (delay: number) => ({ duration: reduced ? motionTokens.duration.standard : motionTokens.duration.considered, ease: enter, delay: reduced ? 0 : delay });
+  const textIn = { duration: reduced ? 0 : motionTokens.duration.fast, ease: enter };
 
   return (
     <section className={styles.root} aria-label="Empty states">
@@ -288,12 +257,9 @@ export function EmptyStates() {
         <div className={styles.panel} role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${view.scene}`}>
           <div className={styles.stage} onPointerMove={onPointerMove} onPointerLeave={() => engine.current?.pointer(0, 0)}>
             <svg className={styles.art} viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} role="img" aria-label={frame.label}>
-              <g ref={ghostLayer} opacity={0} aria-hidden="true">
-                {KINDS.map((kind, i) => <path key={i} ref={node => { ghosts.current[i] = node; }} className={styles.shape} data-kind={kind} d="" />)}
-              </g>
-              <g ref={mainLayer}>
+              <g>
                 {INITIAL.map((item, i) => (
-                  <path key={i} ref={node => { paths.current[i] = node; }} className={styles.shape} data-kind={KINDS[i]} data-tone={frame.prims[i]!.tone} d={item.d} opacity={item.o} strokeDasharray={item.dash} style={{ transitionDelay: `${DELAY[i]}s` }} />
+                  <path key={i} ref={node => { paths.current[i] = node; }} className={styles.shape} data-kind={KINDS[i]} data-tone={frame.prims[i]!.tone} d={item.d} opacity={item.o} strokeDasharray={item.dash} />
                 ))}
               </g>
             </svg>
@@ -304,12 +270,12 @@ export function EmptyStates() {
               <div ref={copyInner} className={styles.copyInner}>
                 <h2 className={styles.title}>
                   <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span key={copy.title} className={styles.swap} initial={rise.initial} animate={shownText} exit={rise.exit} transition={textIn(.06)}>{copy.title}</motion.span>
+                    <motion.span key={copy.title} className={styles.swap} initial={rise.initial} animate={shownText} exit={rise.exit} transition={textIn}>{copy.title}</motion.span>
                   </AnimatePresence>
                 </h2>
                 <p className={styles.line}>
                   <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span key={copy.line} className={styles.swap} initial={rise.initial} animate={shownText} exit={rise.exit} transition={textIn(.06 + motionTokens.stagger.word)}>{copy.line}</motion.span>
+                    <motion.span key={copy.line} className={styles.swap} initial={rise.initial} animate={shownText} exit={rise.exit} transition={textIn}>{copy.line}</motion.span>
                   </AnimatePresence>
                 </p>
               </div>

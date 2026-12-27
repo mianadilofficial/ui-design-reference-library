@@ -1,8 +1,9 @@
 "use client";
 
+import { Button } from "@/registry/components/button/button";
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./treemap.module.css";
 
 export interface TreemapNode {
@@ -45,8 +46,8 @@ type Drawn = Rect & { o: number };
 
 const { spring, ease, blur, duration } = motionTokens;
 const physical = ({ visualDuration, bounce }: { visualDuration: number; bounce: number }, restDelta = .0005) => { const root = (2 * Math.PI) / (visualDuration * 1.2); return { type: "spring" as const, stiffness: root * root, damping: 2 * (1 - bounce) * root, restDelta, restSpeed: restDelta * 2 }; };
-const zoom = physical({ visualDuration: .62, bounce: .06 });
-const reveal = physical({ visualDuration: .9, bounce: 0 });
+const zoom = physical(motionTokens.spring.morph);
+const reveal = physical(motionTokens.spring.smooth);
 const glide = physical(spring.snappy, .01);
 const follow = { stiffness: glide.stiffness, damping: glide.damping, restDelta: .01 };
 /** Top level branches take the four series hues in order; a fifth and beyond stay neutral rather than reuse a hue. */
@@ -199,7 +200,7 @@ export function Treemap({ data, label, formatValue = value => grouped.format(val
       const inNext = nextVisible.has(node.id), inPrev = wasVisible.has(node.id);
       if (inNext && goal) {
         to.set(node.id, { ...goal, o: 1 });
-        if (inPrev && now) from.set(node.id, now);
+        if (now && now.o > 0) from.set(node.id, now);
         else if (first) from.set(node.id, { x: goal.x + goal.w / 2, y: goal.y + goal.h / 2, w: 0, h: 0, o: 0 });
         else from.set(node.id, { ...(toOld ? toOld(goal) : goal), o: 0 });
         levels.current.set(node.id, levelOf(node));
@@ -215,9 +216,7 @@ export function Treemap({ data, label, formatValue = value => grouped.format(val
     const controls = animate(0, 1, { ...(first ? reveal : zoom), onUpdate: t => {
       for (const [id, a] of from) {
         const b = to.get(id)!;
-        // On the first reveal, tiles grow in a quick wave from the largest.
-        const local = first ? clamp((t - Math.min(.3, (1 - b.w * b.h / (view.w * view.h || 1)) * .3)) / .7, 0, 1) : t;
-        drawn.current.set(id, { x: mix(a.x, b.x, local), y: mix(a.y, b.y, local), w: mix(a.w, b.w, local), h: mix(a.h, b.h, local), o: mix(a.o, b.o, local) });
+        drawn.current.set(id, { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t), o: mix(a.o, b.o, t) });
       }
       paintRef.current();
     }, onComplete: finish });
@@ -286,13 +285,13 @@ export function Treemap({ data, label, formatValue = value => grouped.format(val
           <AnimatePresence initial={false} mode="popLayout">
             {trail.map((node, index) => <motion.li key={node.id} className={styles.crumb} layout={reduced ? false : "position"} initial={{ opacity: 0, x: reduced ? 0 : -6, filter: reduced ? "none" : `blur(${blur.subtle}px)` }} animate={{ opacity: 1, x: 0, filter: "blur(0px)" }} exit={{ opacity: 0, x: reduced ? 0 : -6, transition: { duration: duration.instant, ease: [...ease.exit] } }} transition={{ ...spring.smooth }}>
               {index > 0 && <span className={styles.crumbSep} aria-hidden="true">/</span>}
-              {index < trail.length - 1 ? <button type="button" className={styles.crumbButton} onClick={() => { zoomTo(node.id); setActive(null); }}>{node.label}</button> : <span className={styles.crumbCurrent} aria-current="location">{node.label}</span>}
+              {index < trail.length - 1 ? <Button type="button" variant="ghost" size="sm" className={styles.crumbButton} onClick={() => { zoomTo(node.id); setActive(null); }}>{node.label}</Button> : <span className={styles.crumbCurrent} aria-current="location">{node.label}</span>}
             </motion.li>)}
           </AnimatePresence>
         </ol>
       </nav>
       <p className={styles.total}><AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={formatValue(center.value)} className={styles.totalValue} initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -6 }} transition={{ duration: duration.standard, ease: [...ease.enter] }}>{formatValue(center.value)}</motion.span>
+        <motion.span key={formatValue(center.value)} className={styles.totalValue} initial={{ opacity: 0, y: reduced ? 0 : 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -4 }} transition={{ duration: duration.standard, ease: [...ease.enter] }}>{formatValue(center.value)}</motion.span>
       </AnimatePresence></p>
     </div>
     <div ref={stage} className={styles.stage} style={{ height }} data-active={activeNode ? true : undefined} role="group" tabIndex={empty ? -1 : 0} aria-roledescription="treemap"

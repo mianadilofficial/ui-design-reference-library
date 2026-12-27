@@ -49,7 +49,7 @@
 .title { margin: 0; font-family: var(--font-body); font-size: var(--text-lg); font-weight: 500; letter-spacing: var(--tracking-body); line-height: var(--leading-body); }
 .description { margin: 2px 0 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); }
 
-.close { display: grid; flex: none; width: 2rem; height: 2rem; place-items: center; margin-top: -2px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-secondary); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.close { display: grid; flex: none; width: 2rem; height: 2rem; place-items: center; margin-top: -2px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-secondary); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
 @media (hover: hover) and (pointer: fine) { .close:hover { color: var(--foreground); border-color: var(--border-strong); } }
 .close:active { color: var(--foreground); }
 
@@ -64,6 +64,19 @@
   .body { padding-inline: var(--space-4); }
 }
 
+/* The close button is a quiet icon button beside the title, centred on its first line, with an invisible ring for a 40px touch target.
+   The comfortable density keeps the earlier bordered chip. */
+:root:not([data-arc-density="comfortable"]) .close { position: relative; margin-top: calc((var(--text-lg) * 1.4 - 2rem) / 2); margin-right: -6px; border-color: transparent; background: transparent; color: var(--text-muted); }
+:root:not([data-arc-density="comfortable"]) .close:active { background: var(--surface-muted); color: var(--foreground); }
+:root:not([data-arc-density="comfortable"]) .close::after { position: absolute; inset: -4px; content: ""; }
+
 @media (prefers-reduced-motion: reduce) {
   .header::after, .grabberBar, .close { transition: none; }
+}
+
+:root .close { padding: 0; width: 32px; height: 32px; border-radius: var(--radius-pill); }
+
+@media (pointer: coarse) {
+  :root .grabber { position: relative; }
+  :root .grabber::after { content: ""; position: absolute; inset: -12px 0; }
 }

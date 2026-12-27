@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { PauseIcon as Pause, PlayIcon as Play } from "@hugeicons/core-free-icons";
+import { Icon as Glyph } from "@/registry/lib/icons";
 import { Button } from "@/registry/components/button/button";
 import styles from "./logo-marquee.module.css";
 
@@ -26,13 +27,13 @@ export interface LogoMarqueeProps {
 }
 
 const exampleBrands: LogoMarqueeBrand[] = [
-  { name: "Figma", icon: "/block-logos/figma.svg", colorIcon: "/block-logos/figma-color.svg" },
-  { name: "Linear", icon: "/block-logos/linear.svg", color: "#5E6AD2" },
-  { name: "Notion", icon: "/block-logos/notion.svg" },
-  { name: "Slack", icon: "/block-logos/slack.svg", colorIcon: "/block-logos/slack-color.svg" },
-  { name: "GitHub", icon: "/block-logos/github.svg" },
-  { name: "Stripe", icon: "/block-logos/stripe.svg", color: "#635BFF" },
-  { name: "Vercel", icon: "/block-logos/vercel.svg" },
+  { name: "Figma", icon: "https://uiarc.dev/block-logos/figma.svg", colorIcon: "https://uiarc.dev/block-logos/figma-color.svg" },
+  { name: "Linear", icon: "https://uiarc.dev/block-logos/linear.svg", color: "#5E6AD2" },
+  { name: "Notion", icon: "https://uiarc.dev/block-logos/notion.svg" },
+  { name: "Slack", icon: "https://uiarc.dev/block-logos/slack.svg", colorIcon: "https://uiarc.dev/block-logos/slack-color.svg" },
+  { name: "GitHub", icon: "https://uiarc.dev/block-logos/github.svg" },
+  { name: "Stripe", icon: "https://uiarc.dev/block-logos/stripe.svg", color: "#635BFF" },
+  { name: "Vercel", icon: "https://uiarc.dev/block-logos/vercel.svg" },
 ];
 
 function BrandMark({ brand, tone }: { brand: LogoMarqueeBrand; tone: LogoMarqueeTone }) {
@@ -63,8 +64,8 @@ function BrandList({ brands, tone, duplicate = false }: { brands: LogoMarqueeBra
 }
 
 export function LogoMarquee({
-  title = "Good work moves between tools",
-  description = "From the first idea to the final handoff, a familiar set of tools stays close to the work.",
+  title = "Connected tools",
+  description = "Design, discuss and ship with the apps you use every day.",
   brands = exampleBrands,
   tone = "color",
 }: LogoMarqueeProps) {
@@ -93,7 +94,7 @@ export function LogoMarquee({
           aria-label={paused ? "Play logo motion" : "Pause logo motion"}
           onClick={() => setPaused((value) => !value)}
         >
-          {paused ? <><Play size={16} strokeWidth={1.75} aria-hidden="true" />Play</> : <><Pause size={16} strokeWidth={1.75} aria-hidden="true" />Pause</>}
+          {paused ? <><Glyph icon={Play} size={16} />Play</> : <><Glyph icon={Pause} size={16} />Pause</>}
         </Button>
         <span className={styles.motionStatus} aria-live="polite">
           {paused ? "Motion paused" : ""}

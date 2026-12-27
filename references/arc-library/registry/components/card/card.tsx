@@ -3,10 +3,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, LayoutGroup, cancelFrame, frame, motion, useReducedMotion } from "motion/react";
 import type { HTMLMotionProps, MotionProps, Transition, Variants } from "motion/react";
-import { X } from "lucide-react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
+import { Button } from "@/registry/components/button/button";
 import styles from "./card.module.css";
 
 export interface CardProps extends HTMLAttributes<HTMLElement> {
@@ -31,29 +33,26 @@ type Side = "card" | "panel";
 type Geometry = { card?: number; panel?: number; measure?: number };
 type Landing = { top: number; left: number; width: number; height: number };
 
-const { blur, duration, ease, spring, stagger } = motionTokens;
-/** One critically damped spring carries the surface both ways, so it never overshoots and can reverse mid-flight. Closing is a touch quicker. */
-const grow: Transition = { ...spring.smooth, visualDuration: .3 };
-const settle: Transition = { ...spring.smooth, visualDuration: .26 };
-const RETURN_MS = 300;
+const { duration, ease, spring } = motionTokens;
+/** motion: a large surface crossing the screen needs a little longer than the shared presets, or it reads as a pop.
+    The curve leaves gently, moves evenly and stops without a tail: no frame covers more than about a tenth of the way.
+    Surface, photo, copy, corners and backdrop all share it, so they start and land together. Closing is quicker. */
+const OPEN_S = .36, CLOSE_S = .32;
+const glide: [number, number, number, number] = [.4, .1, .4, 1];
+const grow: Transition = { duration: OPEN_S, ease: glide };
+const settle: Transition = { duration: CLOSE_S, ease: glide };
+/** The card takes over a few frames after the closing tween has landed, so a late first frame never cuts the travel short. */
+const RETURN_MS = CLOSE_S * 1000 + 50;
+/** The handoff after the return: the surface already sits on the card's box, so the card takes over without a layout animation. */
+const handoff: Transition = { duration: 0 };
 const fade: Transition = { duration: duration.instant };
-/** The photo drifts in slowly while the card is pointed at, and eases back a little faster. */
-const ZOOM = 1.04;
-const zoomIn: Transition = { duration: duration.considered * 2, ease: [...ease.standard] };
-const zoomOut: Transition = { duration: duration.considered, ease: [...ease.standard] };
-/** Quick look extras arrive once the surface has mostly grown, so they never ride the stretch. */
-const reveal: Transition = { delay: duration.instant, duration: duration.standard, ease: [...ease.enter] };
-const closeIn: Transition = { delay: duration.instant, duration: duration.fast, ease: [...ease.enter] };
+/** The details and the close control arrive once the surface is about 60% there, and are fully in as it lands. Closing, they leave first. */
+const reveal: Transition = { delay: OPEN_S * .42, duration: OPEN_S * .58, ease: glide };
 
-/** A new status replaces the whole line: the old one lifts away quickly while the new words rise in one after another. */
 const lineMotion: Variants = {
-  enter: {},
-  center: {},
-  exit: { opacity: 0, y: "-.3em", filter: `blur(${blur.subtle}px)`, transition: { duration: duration.fast, ease: [...ease.standard] } },
-};
-const wordMotion: Variants = {
-  enter: { opacity: 0, y: ".3em", filter: `blur(${blur.soft}px)` },
-  center: (order: number) => ({ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: duration.standard, ease: [...ease.enter], delay: order * stagger.word } }),
+  enter: { opacity: 0 },
+  center: { opacity: 1, transition: { duration: duration.fast, ease: ease.standard } },
+  exit: { opacity: 0, transition: { duration: duration.exit } },
 };
 
 function Status({ text, reduced }: { text: string; reduced: boolean }) {
@@ -61,7 +60,7 @@ function Status({ text, reduced }: { text: string; reduced: boolean }) {
     <span className={styles.srOnly}>{text}</span>
     <span className={styles.roll} aria-hidden="true"><AnimatePresence mode="popLayout" initial={false}>
       <motion.span key={text} className={styles.line} variants={lineMotion} initial={reduced ? false : "enter"} animate="center" exit={reduced ? undefined : "exit"}>
-        {text.split(/(\s+)/).map((part, index) => <motion.span key={index} className={styles.word} custom={index / 2} variants={wordMotion}>{part}</motion.span>)}
+        {text}
       </motion.span>
     </AnimatePresence></span>
   </span>;
@@ -78,12 +77,18 @@ export function Card({ title, description, media, action, avatar, meta, status, 
   const reduced = useReducedMotion() ?? false;
   const group = useId();
   const cardRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
   const descriptionRef = useRef<HTMLParagraphElement>(null);
   const [uncontrolled, setUncontrolled] = useState(defaultOpen);
   const [hovered, setHovered] = useState(false);
   const [geometry, setGeometry] = useState<Geometry>({});
   /** Where the quick look lands when it closes: the card's box on screen. The panel travels there above the page, then hands back to the card. */
   const [landing, setLanding] = useState<Landing | null>(null);
+  /** True for a moment after the return lands. The card snaps to its own box instead of animating from the panel's last
+      snapshot, which is measured in a different scroll frame when the page is scrolled and made the card jump. */
+  const [landed, setLanded] = useState(false);
   const open = details ? openProp ?? uncontrolled : false;
   const morph = Boolean(details) && !reduced;
   const returning = !open && landing !== null;
@@ -116,16 +121,45 @@ export function Card({ title, description, media, action, avatar, meta, status, 
       setLanding({ top: box.top, left: box.left, width: box.width, height: box.height });
     }
   }, [open, morph]);
+  // A quick look that was scrolled returns to its top as it leaves, so the photo lands on the card's photo. Motion has already taken its starting positions here.
+  useLayoutEffect(() => { if (returning && panelRef.current) panelRef.current.scrollTop = 0; }, [returning]);
+  // Media with a fixed height has a different shape in the card and in the quick look. The frame changes shape around it while the media
+  // is counter-scaled to fill it evenly from the center, so it is cropped and never squeezed. Matching shapes need no correction.
+  useLayoutEffect(() => {
+    if (!morph || !(open || returning)) return;
+    const correct = () => {
+      // The dialog portal mounts a beat after this effect, so the media is looked up as it plays.
+      const inner = photoRef.current, outer = inner?.parentElement;
+      if (!inner || !outer) return;
+      const box = outer.getBoundingClientRect(), x = box.width / outer.offsetWidth, y = box.height / outer.offsetHeight, even = Math.max(x, y);
+      inner.style.transform = Math.abs(x / y - 1) > .01 ? `scale(${even / x}, ${even / y})` : "";
+    };
+    const stop = () => cancelFrame(correct);
+    frame.postRender(correct, true);
+    const timer = window.setTimeout(stop, OPEN_S * 1000 + 200);
+    return () => { stop(); window.clearTimeout(timer); };
+  }, [open, returning, morph]);
   // Once the surface has visually landed, the card takes over. Any last sub-pixel of travel carries on in the card itself, so the handoff has no seam.
   useEffect(() => {
     if (!returning) return;
-    const timer = window.setTimeout(() => setLanding(null), RETURN_MS);
+    const timer = window.setTimeout(() => { setLanded(true); setLanding(null); }, RETURN_MS);
     return () => window.clearTimeout(timer);
   }, [returning]);
+  useEffect(() => {
+    if (!landed) return;
+    const timer = window.setTimeout(() => setLanded(false), 120);
+    return () => window.clearTimeout(timer);
+  }, [landed]);
 
   /** The same pieces live in the card and in the quick look; a shared id lets each one travel between them.
-      Crossfade is off: the arriving piece takes over at full opacity and the other hides, so one solid surface moves instead of two translucent copies. */
-  const shared = (id: string, side: Side, layout: true | "position" = true): MotionProps => morph ? { layoutId: id, layout, layoutCrossfade: false, layoutDependency: side === "card" ? open : returning ? "return" : "panel", transition: { layout: side === "card" ? settle : grow } } : {};
+      Crossfade is off: the arriving piece takes over at full opacity and the other hides, so one solid surface moves instead of two translucent copies.
+      Closing, every piece rides the surface's own curve, so the photo and copy land with it instead of trailing into the handoff. */
+  const shared = (id: string, side: Side, layout: true | "position" | "preserve-aspect" = true): MotionProps => morph ? { layoutId: id, layout, layoutCrossfade: false, layoutDependency: side === "card" ? open : returning ? "return" : "panel", transition: { layout: side === "card" && landed ? handoff : side === "card" || returning ? settle : grow } } : {};
+
+  /** Pieces that only exist in the quick look hold their place on the surface at full size, so they never stretch with it. */
+  const pinned = (corner: "left" | "right"): MotionProps => morph ? { layout: "position", layoutAnchor: { x: corner === "left" ? 0 : 1, y: 0 }, layoutDependency: returning ? "return" : "panel" } : {};
+
+  const photo = (side: Side) => media ? <motion.div className={styles.media} {...shared("media", side)}><div ref={side === "panel" ? photoRef : undefined} className={styles.zoom}>{media}</div></motion.div> : null;
 
   const footer = (side: Side) => avatar || meta || status || action ? <div className={styles.footer}>
     {avatar || meta || status ? <motion.div className={styles.byline} {...shared("byline", side, "position")}>
@@ -141,15 +175,14 @@ export function Card({ title, description, media, action, avatar, meta, status, 
     className={[styles.card, className].filter(Boolean).join(" ")}
     style={{ ...style, borderRadius: geometry.card ?? style?.borderRadius }}
     data-hover={hovered || undefined}
-    whileHover={reduced ? undefined : { y: -2 }}
     onHoverStart={() => setHovered(true)}
     onHoverEnd={() => setHovered(false)}
     {...shared("card", "card")}
-    transition={{ default: spring.snappy, layout: settle }}
+    transition={{ default: spring.snappy, layout: landed ? handoff : settle }}
   >
-    {media ? <motion.div className={styles.media} {...shared("media", "card")}><motion.div className={styles.zoom} initial={false} animate={{ scale: hovered && !reduced ? ZOOM : 1 }} transition={hovered ? zoomIn : zoomOut}>{media}</motion.div></motion.div> : null}
+    {photo("card")}
     <div className={styles.content}>
-      <motion.h3 className={styles.title} {...shared("title", "card")}>{details ? <Dialog.Trigger asChild><button type="button" className={styles.trigger}>{title}</button></Dialog.Trigger> : title}</motion.h3>
+      <motion.h3 className={styles.title} {...shared("title", "card", "preserve-aspect")}>{details ? <Dialog.Trigger asChild><button ref={triggerRef} type="button" className={styles.trigger}>{title}</button></Dialog.Trigger> : title}</motion.h3>
       {description ? <motion.p ref={descriptionRef} className={styles.description} {...shared("description", "card", "position")}>{description}</motion.p> : null}
       {children}
       {footer("card")}
@@ -158,15 +191,16 @@ export function Card({ title, description, media, action, avatar, meta, status, 
 
   if (!details) return card;
 
-  // The quick look grows out of the card: the surface, photo, and copy travel on one spring while the details settle in beneath them.
+  // The quick look grows out of the card: the surface, photo, and copy travel on one curve while the details settle in beneath them.
   return <Dialog.Root open={open} onOpenChange={setOpen}>
     <LayoutGroup id={group}>
       {card}
       <AnimatePresence>
         {(open || returning) && <Dialog.Portal key="quick-look" forceMount>
-          <AnimatePresence>{open && <Dialog.Overlay key="overlay" asChild forceMount><motion.div className={styles.overlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: reduced ? fade : { duration: duration.exit, ease: [...ease.standard] } }} transition={reduced ? fade : { duration: duration.standard, ease: [...ease.enter] }} /></Dialog.Overlay>}</AnimatePresence>
-          <Dialog.Content asChild forceMount {...(description ? {} : { "aria-describedby": undefined })}>
+          <AnimatePresence propagate>{open && <Dialog.Overlay key="overlay" asChild forceMount><motion.div className={styles.overlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: reduced ? fade : settle }} transition={reduced ? fade : grow} /></Dialog.Overlay>}</AnimatePresence>
+          <Dialog.Content asChild forceMount onCloseAutoFocus={event => { event.preventDefault(); triggerRef.current?.focus({ preventScroll: true }); }} {...(description ? {} : { "aria-describedby": undefined })}>
             <motion.div
+              ref={panelRef}
               className={styles.panel}
               data-framer-portal-id={group}
               data-returning={returning || undefined}
@@ -180,14 +214,14 @@ export function Card({ title, description, media, action, avatar, meta, status, 
                 exit: { opacity: 0, transition: { duration: 0 } },
               } : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: fade }, transition: fade })}
             >
-              {media ? <motion.div className={styles.media} {...shared("media", "panel")}><motion.div className={styles.zoom} initial={{ scale: hovered && !reduced ? ZOOM : 1 }} animate={{ scale: 1 }} transition={grow}>{media}</motion.div></motion.div> : null}
-              <motion.span className={styles.closeSlot} initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .9 }} animate={returning ? { opacity: 0, scale: .9 } : { opacity: 1, scale: 1 }} transition={returning ? fade : reduced ? fade : closeIn}><Dialog.Close asChild><motion.button type="button" className={styles.close} aria-label="Close quick look" whileTap={reduced ? undefined : { scale: .94 }} transition={spring.snappy}><X width={16} height={16} strokeWidth={1.75} aria-hidden="true" /></motion.button></Dialog.Close></motion.span>
+              {photo("panel")}
+              <motion.span className={styles.closeSlot} {...pinned("right")} initial={{ opacity: 0 }} animate={{ opacity: returning ? 0 : 1 }} transition={{ opacity: returning || reduced ? fade : reveal, layout: returning ? settle : grow }}><Dialog.Close asChild><Button variant="secondary" size="sm" type="button" className={styles.close} aria-label="Close quick look"><Icon icon={Cancel01Icon} size={16} /></Button></Dialog.Close></motion.span>
               <div className={styles.content}>
-                <Dialog.Title asChild><motion.h2 className={styles.title} {...shared("title", "panel")}>{title}</motion.h2></Dialog.Title>
+                <Dialog.Title asChild><motion.h2 className={styles.title} {...shared("title", "panel", "preserve-aspect")}>{title}</motion.h2></Dialog.Title>
                 {description ? <Dialog.Description asChild><motion.p className={styles.description} {...shared("description", "panel", "position")}>{description}</motion.p></Dialog.Description> : null}
                 {children}
                 {footer("panel")}
-                <motion.div className={styles.details} initial={reduced ? false : { opacity: 0, y: 6 }} animate={returning ? { opacity: 0, y: 0 } : { opacity: 1, y: 0 }} exit={{ opacity: 0, transition: fade }} transition={returning || reduced ? fade : reveal}>{details}</motion.div>
+                <motion.div className={styles.details} {...pinned("left")} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: returning ? 0 : 1 }} exit={{ opacity: 0, transition: fade }} transition={{ opacity: returning || reduced ? fade : reveal, layout: returning ? settle : grow }}>{details}</motion.div>
               </div>
             </motion.div>
           </Dialog.Content>

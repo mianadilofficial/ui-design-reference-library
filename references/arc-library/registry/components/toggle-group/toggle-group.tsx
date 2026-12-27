@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./toggle-group.module.css";
 
 export type ToggleGroupSize = "sm" | "md";
@@ -66,6 +66,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   const type = props.type ?? "single";
   const id = useId();
   const reduced = useReducedMotion() ?? false;
+  const [keyboard, setKeyboard] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   const [inner, setInner] = useState<readonly string[]>(() => {
@@ -73,9 +74,13 @@ export function ToggleGroup(props: ToggleGroupProps) {
     return props.defaultValue ? [props.defaultValue] : [];
   });
   const controlled = props.value !== undefined;
-  const pressed: readonly string[] = props.type === "multiple" ? (props.value ?? inner) : controlled ? (props.value ? [props.value] : []) : inner;
+  const pressed = useMemo<readonly string[]>(() => {
+    if (props.type === "multiple") return props.value ?? inner;
+    if (props.value === undefined) return inner;
+    return props.value ? [props.value] : [];
+  }, [props.type, props.value, inner]);
 
-  const toggle = (value: string) => {
+  const toggle = useCallback((value: string) => {
     if (props.type === "multiple") {
       const next = pressed.includes(value) ? pressed.filter(entry => entry !== value) : [...pressed, value];
       if (!controlled) setInner(next);
@@ -85,8 +90,8 @@ export function ToggleGroup(props: ToggleGroupProps) {
     // Single choice behaves like a radio group: choosing the pressed option again keeps it.
     if (pressed[0] === value) return;
     if (!controlled) setInner([value]);
-    (props as ToggleGroupSingleProps).onValueChange?.(value);
-  };
+    props.onValueChange?.(value);
+  }, [props, controlled, pressed]);
 
   // Roving tab stop: the last focused item, else the first pressed one, else the first item. Item order is read after each render.
   const [focused, setFocused] = useState<string | null>(null);
@@ -111,8 +116,10 @@ export function ToggleGroup(props: ToggleGroupProps) {
   };
 
   const classes = [styles.group, styles[size], className].filter(Boolean).join(" ");
-  return <Context.Provider value={{ type, id, pressed, toggle, tabStop, setFocused, disabled, reduced }}>
-    <div ref={root} className={classes} role={type === "single" ? "radiogroup" : "group"} aria-label={label} aria-disabled={disabled || undefined} data-type={type} onKeyDown={onKeyDown}>
+  const context = useMemo(() => ({ type, id, pressed, toggle, tabStop, setFocused, disabled, reduced: reduced || keyboard }),
+    [type, id, pressed, toggle, tabStop, disabled, reduced, keyboard]);
+  return <Context.Provider value={context}>
+    <div ref={root} className={classes} role={type === "single" ? "radiogroup" : "group"} aria-label={label} aria-disabled={disabled || undefined} data-type={type} onPointerDownCapture={() => setKeyboard(false)} onKeyDown={event => { setKeyboard(true); onKeyDown(event); }}>
       <LayoutGroup id={id}>{children}</LayoutGroup>
     </div>
   </Context.Provider>;
@@ -143,7 +150,7 @@ export function ToggleGroupItem({ value, label, children, disabled: itemDisabled
     onClick={event => { onClick?.(event); if (!event.defaultPrevented) toggle(value); }}
   >
     {single
-      ? on && <motion.span className={styles.fill} layoutId="fill" initial={false} style={{ borderRadius: 15 }} transition={reduced ? { duration: 0 } : motionTokens.spring.morph} aria-hidden="true" />
+      ? on && <motion.span className={styles.fill} layoutId="fill" initial={false} transition={reduced ? { duration: 0 } : motionTokens.spring.morph} aria-hidden="true" />
       : <span className={styles.fill} aria-hidden="true" />}
     <span className={styles.content}>{children}</span>
   </button>;

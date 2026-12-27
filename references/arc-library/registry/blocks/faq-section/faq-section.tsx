@@ -4,10 +4,12 @@ import { forwardRef, useId, useMemo, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import type { Variants } from "motion/react";
-import { ArrowRight, Plus } from "lucide-react";
+import { BookOpenIcon, Settings01Icon, CreditCardIcon, Add01Icon } from "@hugeicons/core-free-icons";
+import { Button } from "@/registry/components/button/button";
+import { Icon } from "@/registry/lib/icons";
 import { SearchField } from "@/registry/components/search-field/search-field";
 import SegmentedControl from "@/registry/components/segmented-control/segmented-control";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./faq-section.module.css";
 
 export type FaqSectionVariant = "accordion" | "columns" | "search";
@@ -42,7 +44,7 @@ export interface FaqSectionProps {
   query?: string;
   onQueryChange?: (query: string) => void;
   /** A way to reach a person when the answer isn't here. Pass null to hide it. */
-  contact?: { label: string; description?: string; href?: string; onClick?: () => void } | null;
+  contact?: { label: string; description?: string; /** Button label. Defaults to "Contact us". */ action?: string; href?: string; onClick?: () => void } | null;
   className?: string;
 }
 
@@ -52,7 +54,7 @@ const standard = [...motionTokens.ease.standard] as Bezier;
 const { duration } = motionTokens;
 
 export const faqExampleItems: FaqItem[] = [
-  { question: "What is Arc?", answer: "Arc is a library of React components and blocks built on Motion and Radix. You copy the source into your project, so every line is yours to change.", category: "General" },
+  { question: "What is Arc?", answer: "Arc gives you editable React components built with Motion and Radix.", category: "General" },
   { question: "Does it work with my design system?", answer: "Yes. Components read semantic tokens such as surface, border, and accent, so mapping them to your palette takes one stylesheet.", category: "General" },
   { question: "Is reduced motion supported?", answer: "Every animation has a reduced motion branch. It keeps the final state, focus, and feedback while removing travel and looping.", category: "General" },
   { question: "Which frameworks are supported?", answer: "Arc targets React 19 and Next.js 16. The components are client components and also run in Vite and React Router apps.", category: "Technical" },
@@ -124,8 +126,9 @@ function Question({ item, open, onToggle, query = "", reduced, baseId, layout }:
     transition={reduced ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: { duration: duration.fast }, layout: motionTokens.spring.smooth }}>
     <h3 className={styles.heading}>
       <button type="button" id={`${safe}-q`} className={styles.trigger} data-faq-trigger="" aria-expanded={open} aria-controls={`${safe}-a`} onClick={onToggle}>
+        <Icon icon={item.category === "Technical" ? Settings01Icon : item.category === "Licensing" ? CreditCardIcon : BookOpenIcon} className={styles.topic} />
         <span className={styles.question}><Highlight text={item.question} query={query} /></span>
-        <Plus className={styles.icon} size={18} strokeWidth={1.75} aria-hidden="true" />
+        <Icon icon={Add01Icon} size={18} className={styles.icon} />
       </button>
     </h3>
     <AnimatePresence initial={false}>
@@ -142,10 +145,14 @@ function Question({ item, open, onToggle, query = "", reduced, baseId, layout }:
 }
 
 function Contact({ contact }: { contact: NonNullable<FaqSectionProps["contact"]> }) {
-  const inner = <><span className={styles.contactText}><span>{contact.label}</span>{contact.description && <span>{contact.description}</span>}</span><ArrowRight className={styles.contactArrow} size={16} strokeWidth={1.75} aria-hidden="true" /></>;
-  return contact.href
-    ? <a className={styles.contact} href={contact.href} onClick={contact.onClick}>{inner}</a>
-    : <button type="button" className={styles.contact} onClick={contact.onClick}>{inner}</button>;
+  const go = () => {
+    contact.onClick?.();
+    if (contact.href) window.location.assign(contact.href);
+  };
+  return <div className={styles.contact}>
+    <p className={styles.contactText}><span>{contact.label}</span>{contact.description && <span>{contact.description}</span>}</p>
+    <Button type="button" variant="secondary" size="sm" className={styles.contactButton} onClick={go}>{contact.action ?? "Contact us"}</Button>
+  </div>;
 }
 
 /**
@@ -156,7 +163,7 @@ function Contact({ contact }: { contact: NonNullable<FaqSectionProps["contact"]>
 export const FaqSection = forwardRef<HTMLElement, FaqSectionProps>(function FaqSection({
   variant = "accordion",
   title = "Frequently asked questions",
-  description = "Everything you need to know before you install your first component.",
+  description = "Installation, customization and licensing.",
   items = faqExampleItems,
   multiple = false,
   value,
@@ -250,7 +257,7 @@ export const FaqSection = forwardRef<HTMLElement, FaqSectionProps>(function FaqS
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: duration.instant } }}
           transition={{ duration: reduced ? 0 : duration.standard, ease: enter }}>
           <p>No answers mention “{query.trim()}”.</p>
-          <button type="button" className={styles.clear} onClick={() => setQuery("")}>Clear search</button>
+          <Button variant="secondary" size="sm" type="button" onClick={() => setQuery("")}>Clear search</Button>
         </motion.div>}
       </AnimatePresence>
       {contact && <Contact contact={contact} />}
@@ -269,7 +276,7 @@ export function FaqSectionBlock({ variant: initial = "accordion" }: { variant?: 
   return <div className={styles.preview}>
     <SegmentedControl label="FAQ layout" options={variantOptions} value={variant} onValueChange={next => setVariant(next as FaqSectionVariant)} />
     <div className={styles.frame}>
-      <FaqSection key={variant} variant={variant} contact={{ label: asked ? "Message sent to support" : "Still have a question?", description: asked ? "Hannah will reply within a day." : "Our team replies within a day.", onClick: () => setAsked(true) }} />
+      <FaqSection key={variant} variant={variant} items={variant === "accordion" ? faqExampleItems.filter((_, i) => [0, 1, 2, 4, 6].includes(i)) : faqExampleItems} contact={{ label: "Still have a question?", description: "Our team replies within a day.", action: asked ? "Demo only" : "Contact us", onClick: () => setAsked(true) }} />
     </div>
   </div>;
 }

@@ -14,7 +14,7 @@
   --badge-foreground: color-mix(in oklab, var(--badge-tone) var(--badge-ink), var(--foreground));
   --badge-color: color-mix(in oklab, var(--badge-tone) 88%, var(--foreground));
   --badge-border: transparent;
-  --badge-radius: 6px;
+  --badge-radius: 8px;
   --badge-height: 24px;
   --badge-pad: 10px;
   --badge-gap: 5px;
@@ -49,8 +49,8 @@
 :global(:root[data-theme="dark"]) .outline { --badge-border: color-mix(in oklab, var(--badge-tone) 22%, var(--border)); }
 
 /* Sizes on the four point grid. The leading edge tightens beside a mark so the visual padding matches the trailing edge. */
-.sm { --badge-height: 20px; --badge-radius: 5px; --badge-pad: 8px; --badge-gap: 4px; --badge-icon: 12px; --badge-dot: 5px; font-size: 11px; }
-.md { --badge-height: 24px; --badge-radius: 6px; --badge-pad: 10px; --badge-gap: 5px; --badge-icon: 14px; --badge-dot: 6px; }
+.sm { --badge-height: 20px; --badge-radius: 8px; --badge-pad: 8px; --badge-gap: 4px; --badge-icon: 12px; --badge-dot: 5px; font-size: 11px; }
+.md { --badge-height: 24px; --badge-radius: 8px; --badge-pad: 10px; --badge-gap: 5px; --badge-icon: 14px; --badge-dot: 6px; }
 .lg { --badge-height: 28px; --badge-radius: 7px; --badge-pad: 12px; --badge-gap: 6px; --badge-icon: 16px; --badge-dot: 7px; font-size: var(--text-sm); }
 /* Full round ends, the original look. Declared after the sizes so it wins over their radius. */
 .pill { --badge-radius: var(--radius-pill); }
@@ -101,4 +101,52 @@
 
 @media (prefers-reduced-motion: reduce) {
   .badge { transition-duration: var(--duration-instant); }
+}
+
+/* Use the same status palette for text, marks and edges. An explicit data-tone
+   from a consumer takes precedence over a categorical colour. */
+:root .badge {
+  --badge-radius: var(--radius-pill);
+  --badge-gap: var(--space-1);
+  --badge-color: currentColor;
+  background: var(--v2-bg);
+  border-color: var(--v2-border);
+  color: var(--v2-ink);
+  letter-spacing: 0;
+  transition-duration: var(--duration-fast);
+
+  &:not([data-tone]) { --v2-ink: var(--badge-tone); }
+  /* Keep small amber labels above 4.5:1 against the soft tint. */
+  &[data-tone="amber"] {
+    color: color-mix(in oklab, var(--v2-ink) 93%, var(--foreground));
+  }
+  &[data-variant="outline"] {
+    background: transparent;
+    border-color: color-mix(in oklab, var(--v2-ink) 38%, transparent);
+  }
+}
+:root .sm { --badge-height: 18px; --badge-pad: 6px; --badge-icon: 12px; font-size: 11px; }
+:root .md { --badge-height: 22px; --badge-pad: var(--space-2); --badge-icon: 14px; font-size: var(--v2-text-caption); }
+:root .lg { --badge-height: 26px; --badge-pad: 10px; --badge-icon: 16px; font-size: var(--v2-text-label); }
+:root .withDot { padding-inline-start: var(--badge-pad); }
+:root .withDot .icon { display: none; }
+
+/* Leave the shared Button's enlarged touch target outside the pill. */
+:root .badge:has(> .remove) {
+  overflow: visible;
+  padding-inline-end: 2px;
+  gap: 2px;
+}
+:root .badge > .remove:enabled {
+  --button-size: calc(var(--badge-height) - 6px);
+  --focus-outline-offset: -1px;
+  border-radius: var(--radius-pill);
+  color: inherit;
+  background: transparent;
+}
+:root .badge > .remove:enabled:is(:hover, :active) {
+  background: color-mix(in oklab, currentColor 14%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .badge { transition: none; }
 }

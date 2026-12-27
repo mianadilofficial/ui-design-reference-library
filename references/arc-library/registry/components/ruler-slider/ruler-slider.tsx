@@ -1,8 +1,9 @@
 "use client";
 
+import { RollingDigit, useRollDirection } from "../animated-counter/animated-counter";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./ruler-slider.module.css";
 
 export interface RulerSliderProps {
@@ -47,11 +48,11 @@ const rubber = (distance: number, limit = STRETCH) => Math.sign(distance) * (1 -
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const decimalsOf = (value: number) => (String(value).split(".")[1] ?? "").length;
 const isDigit = (char: string) => char >= "0" && char <= "9";
-const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** Digits keyed by place value from the right, so a column keeps its identity as the number grows and each one rolls on its own. A column
  * that appears or leaves (99.5 to 100.0) opens or closes its width on a spring, so the centered readout never jumps a digit in one frame. */
-function Rolling({ text, reduced }: { text: string; reduced: boolean }) {
+function Rolling({ value, text, reduced }: { value: number; text: string; reduced: boolean }) {
+  const direction = useRollDirection(value);
   const chars = [...text];
   let place = chars.filter(isDigit).length, run = 0;
   const transition = reduced ? { duration: 0 } : spring.morph;
@@ -60,7 +61,7 @@ function Rolling({ text, reduced }: { text: string; reduced: boolean }) {
     const key = digit ? `d${--place}` : `s${place}-${run++}`;
     if (digit) run = 0;
     return <motion.span key={key} className={digit ? styles.column : styles.symbol} initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={transition}>
-      {digit ? <><span className={styles.sizer}>0</span><span className={styles.strip} style={{ "--digit": Number(char) } as CSSProperties}>{DIGITS.map(value => <span key={value}>{value}</span>)}</span></> : char}
+      {digit ? <RollingDigit digit={Number(char)} direction={direction} reduced={reduced} /> : char}
     </motion.span>;
   })}</AnimatePresence></span>;
 }
@@ -181,11 +182,12 @@ export function RulerSlider({ label, value, defaultValue, onValueChange, onValue
     coasting.current = true;
     if (release < min || release > max) {
       // Past an end the band pulls the tape home with the speed it was thrown at.
-      flight.current = animate(pos, clamp(release, min, max), { ...physical({ visualDuration: .5, bounce: .1 }), velocity, onComplete: done });
+      // motion: a rubber-band return after a throw, a physical effect whose slight bounce is the point
+      flight.current = animate(pos, clamp(release, min, max), { ...physical(spring.smooth), velocity: 0, onComplete: done });
       return;
     }
     // The target is where the throw lands; Motion skips an animation whose target equals where it starts.
-    flight.current = animate(pos, snap(release + POWER * velocity), { type: "inertia", velocity, power: POWER, timeConstant: TIME_CONSTANT, modifyTarget: target => snap(target), min, max, bounceStiffness: 420, bounceDamping: 36, restDelta: step / 200, onComplete: done });
+    flight.current = animate(pos, snap(release + POWER * velocity), { type: "inertia", velocity, power: POWER, timeConstant: TIME_CONSTANT, modifyTarget: target => snap(target), min, max, bounceStiffness: 1156, bounceDamping: 68, restDelta: step / 200, onComplete: done });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -212,7 +214,7 @@ export function RulerSlider({ label, value, defaultValue, onValueChange, onValue
 
   return <div className={[styles.root, className].filter(Boolean).join(" ")} data-disabled={disabled || undefined} data-dragging={dragging || undefined}>
     <span id={labelId} className={styles.label}>{label}</span>
-    <div className={styles.readout} aria-hidden="true"><Rolling text={text} reduced={reduced} />{unit && <span className={styles.unit}>{unit}</span>}</div>
+    <div className={styles.readout} aria-hidden="true"><Rolling value={current} text={text} reduced={reduced} />{unit && <span className={styles.unit}>{unit}</span>}</div>
     <div ref={viewportRef} className={styles.viewport} role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelId} aria-valuemin={min} aria-valuemax={max} aria-valuenow={current} aria-valuetext={unit ? `${text} ${unit}` : text} aria-orientation="horizontal" aria-disabled={disabled || undefined}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onLostPointerCapture={onPointerEnd} onKeyDown={onKeyDown}>
       <div className={styles.fade}>

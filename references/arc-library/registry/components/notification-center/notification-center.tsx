@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type HTMLMotionProps, type TargetAndTransition, type Transition, type Variants } from "motion/react";
-import { Bell, Check, CheckCheck, CircleCheck, CircleDot, MessageCircle, TriangleAlert, X } from "lucide-react";
+import { Button } from "@/registry/components/button/button";
+
+import { useId, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type HTMLMotionProps, type TargetAndTransition, type Transition, type Variants } from "motion/react";
+import { Alert02Icon, BubbleChatIcon, Cancel01Icon, Mail01Icon, Notification02Icon, Tick02Icon, TickDouble02Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/registry/lib/icons";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { v2Avatar } from "@/registry/lib/v2-avatars";
 import { Avatar } from "@/registry/components/avatar/avatar";
-import { motionTokens } from "@/lib/motion-tokens";
+import { motionTokensV2 as motionTokens } from "@/lib/motion-tokens";
 import styles from "./notification-center.module.css";
 
 export interface NotificationItem {
@@ -32,15 +36,12 @@ export interface NotificationCenterProps {
 type View = "all" | "unread";
 
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
-const exitFast: Transition = { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.standard] };
+const exitFast: Transition = { duration: motionTokens.duration.exit, ease: [...motionTokens.ease.standard] };
 const instant: Transition = { duration: 0 };
-const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.soft}px)` };
+const textIn: TargetAndTransition = { opacity: 0, y: "0.3em", filter: `blur(${motionTokens.blur.subtle}px)` };
 const textOut: TargetAndTransition = { opacity: 0, y: "-0.3em", filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast };
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: `blur(${motionTokens.blur.subtle}px)` };
 const shown: TargetAndTransition = { opacity: 1, y: "0em", scale: 1, filter: "blur(0px)" };
 const fadeOut: TargetAndTransition = { opacity: 0, transition: { duration: motionTokens.duration.instant } };
-/** Bulk actions cascade down the list, capped so the whole sweep stays under a quarter second. */
-const cascade = (index: number) => Math.min(index * motionTokens.stagger.item, .2);
 
 /** Outgoing copies are hidden from assistive tech while they fade, so live text reads only the current value. */
 function Swap(props: HTMLMotionProps<"span">) {
@@ -68,41 +69,10 @@ function RollingCount({ value, display = String(value), reduce }: { value: numbe
   </AnimatePresence></span>;
 }
 
-/** Follows the width of its content. After `morphKey` changes the width springs from the old size to the new one, then returns to auto, so a longer label grows the control instead of snapping it. */
-function MorphWidth({ reduce, morphKey, children }: { reduce: boolean | null; morphKey: string; children: ReactNode }) {
-  const frame = useRef<HTMLSpanElement>(null);
-  const content = useRef<HTMLSpanElement>(null);
-  const width = useMotionValue<number | "auto">("auto");
-  const changedAt = useRef(0);
-  useLayoutEffect(() => { changedAt.current = performance.now(); }, [morphKey]);
-  useEffect(() => {
-    const node = content.current;
-    if (!node || typeof ResizeObserver === "undefined") return;
-    let last: number | undefined;
-    let controls: AnimationPlaybackControls | undefined;
-    const settle = () => { width.jump("auto"); if (frame.current) frame.current.style.width = "auto"; };
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const next = entry.borderBoxSize?.[0]?.inlineSize ?? node.offsetWidth;
-      const current = width.get();
-      const from = typeof current === "number" ? current : last;
-      last = next;
-      controls?.stop();
-      if (reduce || from === undefined || from === next || performance.now() - changedAt.current > 120) return settle();
-      // Pin the old width before this frame paints, then spring to the new one.
-      if (frame.current) frame.current.style.width = `${from}px`;
-      controls = animate(width, [from, next], { ...motionTokens.spring.morph, onComplete: settle });
-    });
-    observer.observe(node);
-    return () => { observer.disconnect(); controls?.stop(); };
-  }, [width, reduce]);
-  return <motion.span ref={frame} className={styles.morph} style={{ width }}><span ref={content} className={styles.morphContent}>{children}</span></motion.span>;
-}
-
 function NotificationVisual({ item }: { item: NotificationItem }) {
-  if (item.actor) return <Avatar name={item.actor.name} src={item.actor.photo} size="md" />;
+  if (item.actor) return <Avatar name={item.actor.name} src={item.actor.photo && !item.actor.photo.startsWith("https://uiarc.dev/media/people/") ? item.actor.photo : v2Avatar(item.actor.name)} size="md" />;
   return <span className={[styles.eventIcon, styles[item.tone ?? "info"]].join(" ")} aria-hidden="true">
-    {item.tone === "warning" ? <TriangleAlert size={18} strokeWidth={1.7} /> : item.tone === "success" ? <CircleCheck size={18} strokeWidth={1.7} /> : <MessageCircle size={18} strokeWidth={1.7} />}
+    {item.tone === "warning" ? <Icon icon={Alert02Icon} size={18} /> : item.tone === "success" ? <Icon icon={Tick02Icon} size={18} /> : <Icon icon={BubbleChatIcon} size={18} />}
   </span>;
 }
 
@@ -113,7 +83,6 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
   const [items, setItems] = useState(initial);
   const [view, setView] = useState<View>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [bulk, setBulk] = useState(false);
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
   const allTabRef = useRef<HTMLButtonElement>(null);
   const unreadTabRef = useRef<HTMLButtonElement>(null);
@@ -135,7 +104,6 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
       const nextId = visible[index + 1]?.id ?? visible[index - 1]?.id;
       requestAnimationFrame(() => nextId ? itemRefs.current.get(nextId)?.focus() : unreadTabRef.current?.focus());
     }
-    setBulk(false);
     setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: next } : entry));
     if (next && view === "unread") setExpandedId(null);
     onReadChange?.(item, next);
@@ -143,7 +111,6 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
 
   function markAllRead() {
     items.filter((item) => !item.read).forEach((item) => onReadChange?.(item, true));
-    setBulk(true);
     setItems((current) => current.map((item) => ({ ...item, read: true })));
     setExpandedId(null);
     requestAnimationFrame(() => (view === "unread" ? unreadTabRef : allTabRef).current?.focus());
@@ -153,7 +120,6 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
     const index = visible.findIndex((entry) => entry.id === item.id);
     const nextId = visible[index + 1]?.id ?? visible[index - 1]?.id;
     requestAnimationFrame(() => nextId ? itemRefs.current.get(nextId)?.focus() : unreadTabRef.current?.focus());
-    setBulk(false);
     setItems((current) => current.filter((entry) => entry.id !== item.id));
     if (expandedId === item.id) setExpandedId(null);
     onDismiss?.(item);
@@ -161,7 +127,6 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
 
   function clearRead() {
     items.filter((item) => item.read).forEach((item) => onDismiss?.(item));
-    setBulk(true);
     setItems((current) => current.filter((item) => !item.read));
     requestAnimationFrame(() => allTabRef.current?.focus());
   }
@@ -171,39 +136,39 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
   return <PopoverPrimitive.Root open={isOpen} onOpenChange={setOpen}>
     <PopoverPrimitive.Trigger asChild>
       {/* The trigger anchors the panel, so it gives press feedback with color only; scaling it would shift the panel. */}
-      <button className={styles.trigger} type="button" aria-label={`${label}${unreadCount ? `, ${unreadCount} unread` : ""}`}>
-        <motion.span animate={{ rotate: isOpen && !reduce ? -12 : 0 }} transition={reduce ? instant : motionTokens.spring.snappy}><Bell size={19} strokeWidth={1.75} aria-hidden="true" /></motion.span>
-        <AnimatePresence initial={false}>{unreadCount > 0 && <motion.span key="badge" className={styles.badge} aria-hidden="true" initial={reduce ? { opacity: 0 } : { opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? fadeOut : { opacity: 0, scale: .6, transition: exitFast }} transition={reduce ? instant : motionTokens.spring.snappy}><RollingCount value={unreadCount} display={unreadCount > 9 ? "9+" : String(unreadCount)} reduce={reduce} /></motion.span>}</AnimatePresence>
-      </button>
+      <Button iconOnly variant="ghost" size="sm" className={styles.trigger} type="button" aria-label={`${label}${unreadCount ? `, ${unreadCount} unread` : ""}`}>
+        <motion.span animate={{ rotate: isOpen && !reduce ? -12 : 0 }} transition={reduce ? instant : motionTokens.spring.snappy}><Icon icon={Notification02Icon} size={20} /></motion.span>
+        <AnimatePresence initial={false}>{unreadCount > 0 && <motion.span key="badge" className={styles.badge} aria-hidden="true" initial={reduce ? { opacity: 0 } : { opacity: 0, scale: .85 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? fadeOut : { opacity: 0, scale: .85, transition: exitFast }} transition={reduce ? instant : motionTokens.spring.snappy}><RollingCount value={unreadCount} display={unreadCount > 9 ? "9+" : String(unreadCount)} reduce={reduce} /></motion.span>}</AnimatePresence>
+      </Button>
     </PopoverPrimitive.Trigger>
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content className={styles.panel} align="center" side="bottom" sideOffset={12} collisionPadding={12} avoidCollisions={avoidCollisions} aria-label={label}>
         <div className={styles.header}>
-          <div><div className={styles.heading}><h2>{label}</h2><span className={styles.count}><RollingCount value={unreadCount} reduce={reduce} /></span></div><p aria-live="polite"><SwapText reduce={reduce}>{summary}</SwapText></p></div>
-          <PopoverPrimitive.Close className={styles.close} aria-label="Close notifications"><X size={17} strokeWidth={1.75} aria-hidden="true" /></PopoverPrimitive.Close>
+          <div><div className={styles.heading}><h2>{label}</h2><span className="v2-badge" data-tone="blue"><RollingCount value={unreadCount} reduce={reduce} /></span></div><p aria-live="polite"><SwapText reduce={reduce}>{summary}</SwapText></p></div>
+          <PopoverPrimitive.Close asChild><Button iconOnly variant="ghost" size="sm" className={styles.close} aria-label="Close notifications"><Icon icon={Cancel01Icon} size={18} /></Button></PopoverPrimitive.Close>
         </div>
 
         <div className={styles.toolbar}>
           <div className={styles.viewSwitch} role="group" aria-label="Show notifications">
-            {(["all", "unread"] as const).map((next) => <button key={next} ref={next === "unread" ? unreadTabRef : allTabRef} type="button" className={view === next ? styles.viewActive : undefined} aria-pressed={view === next} onClick={() => { setBulk(false); setView(next); setExpandedId(null); }}>{view === next && <motion.span className={styles.viewHighlight} layoutId={`${layoutId}-view`} transition={reduce ? instant : motionTokens.spring.morph} />}<span>{next === "all" ? "All" : "Unread"}</span></button>)}
+            {(["all", "unread"] as const).map((next) => <button key={next} ref={next === "unread" ? unreadTabRef : allTabRef} type="button" className={view === next ? styles.viewActive : undefined} aria-pressed={view === next} onClick={() => { setView(next); setExpandedId(null); }}>{view === next && <motion.span className={styles.viewHighlight} layoutId={`${layoutId}-view`} transition={reduce ? instant : motionTokens.spring.morph} />}<span>{next === "all" ? "All" : "Unread"}</span></button>)}
           </div>
-          <AnimatePresence initial={false}>{unreadCount > 0 && <motion.button key="mark-all" type="button" className={styles.markAll} onClick={markAllRead} initial={reduce ? { opacity: 0 } : { opacity: 0, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={reduce ? fadeOut : { opacity: 0, filter: `blur(${motionTokens.blur.subtle}px)`, transition: exitFast }} transition={reduce ? instant : enter}><CheckCheck size={15} strokeWidth={1.75} aria-hidden="true" /><span>Mark all read</span></motion.button>}</AnimatePresence>
+          <AnimatePresence initial={false}>{unreadCount > 0 && <Button variant="ghost" size="sm" key="mark-all" type="button" className={styles.markAll} onClick={markAllRead}><Icon icon={TickDouble02Icon} size={16} /><span>Mark all read</span></Button>}</AnimatePresence>
         </div>
 
         {/* Rows collapse their own height on the way out, so the list and the panel close the gap together. */}
         <div className={styles.list} role="list" aria-label={view === "all" ? "All notifications" : "Unread notifications"}>
-          <AnimatePresence initial={false} custom={bulk}>
-            {visible.map((item, index) => <motion.div key={item.id} role="listitem" className={styles.row} custom={bulk}
-              variants={{ exit: (isBulk: boolean) => reduce ? fadeOut : { height: 0, opacity: 0, transition: { height: { ...motionTokens.spring.smooth, delay: isBulk ? cascade(index) : 0 }, opacity: { ...exitFast, delay: isBulk ? cascade(index) : 0 } } } }}
+          <AnimatePresence initial={false}>
+            {visible.map((item) => <motion.div key={item.id} role="listitem" className={styles.row}
+              variants={{ exit: reduce ? fadeOut : { height: 0, opacity: 0, transition: { height: { ...motionTokens.spring.smooth }, opacity: { ...exitFast } } } }}
               initial={reduce ? { opacity: 0 } : { height: 0 }} animate={{ height: "auto", opacity: 1 }} exit="exit" transition={height}>
-              <article className={[styles.item, item.read ? styles.itemRead : "", expandedId === item.id ? styles.itemExpanded : ""].filter(Boolean).join(" ")} style={{ "--index": Math.min(index, 7) } as CSSProperties}>
+              <article className={[styles.item, item.read ? styles.itemRead : "", expandedId === item.id ? styles.itemExpanded : ""].filter(Boolean).join(" ")}>
                 <div className={styles.itemMain}>
                   <NotificationVisual item={item} />
                   <button ref={(node) => { if (node) itemRefs.current.set(item.id, node); else itemRefs.current.delete(item.id); }} type="button" className={styles.itemToggle} aria-expanded={expandedId === item.id} aria-label={`${item.title}${item.read ? "" : ", unread"}. ${expandedId === item.id ? "Hide details" : "Show details"}`} onClick={() => setExpandedId((current) => current === item.id ? null : item.id)}>
                     <span className={styles.itemTitle}><strong>{item.title}</strong>
-                      <AnimatePresence initial={false} custom={bulk}>{!item.read && <motion.span key="dot" className={styles.unreadDot} aria-hidden="true" custom={bulk}
-                        variants={{ exit: (isBulk: boolean) => reduce ? fadeOut : { opacity: 0, scale: .3, transition: { ...exitFast, delay: isBulk ? cascade(index) : 0 } } }}
-                        initial={reduce ? { opacity: 0 } : { opacity: 0, scale: .3 }} animate={{ opacity: 1, scale: 1 }} exit="exit" transition={reduce ? instant : motionTokens.spring.snappy} />}</AnimatePresence>
+                      <AnimatePresence initial={false}>{!item.read && <motion.span key="dot" className={styles.unreadDot} aria-hidden="true"
+                        variants={{ exit: reduce ? fadeOut : { opacity: 0, scale: .7, transition: { ...exitFast } } }}
+                        initial={reduce ? { opacity: 0 } : { opacity: 0, scale: .7 }} animate={{ opacity: 1, scale: 1 }} exit="exit" transition={reduce ? instant : motionTokens.spring.snappy} />}</AnimatePresence>
                     </span>
                     <span className={styles.itemPreview}>{item.description ?? (item.actor ? `From ${item.actor.name}` : "View update details")}</span>
                   </button>
@@ -213,25 +178,25 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
                   {expandedId === item.id && <motion.div className={styles.details} initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? fadeOut : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: exitFast } }} transition={height}>
                     <p>{item.description ?? (item.actor ? `${item.actor.name} shared an update with you.` : "This update is ready to review.")}</p>
                     <div className={styles.itemActions}>
-                      <button type="button" onClick={() => toggleRead(item)}><MorphWidth reduce={reduce} morphKey={item.read ? "read" : "unread"}>
-                        <span className={styles.actionIcon}><AnimatePresence mode="popLayout" initial={false}><Swap key={item.read ? "unread" : "read"} className={styles.actionGlyph} initial={reduce ? { opacity: 0 } : iconIn} animate={shown} exit={reduce ? fadeOut : { ...iconIn, transition: exitFast }} transition={reduce ? instant : motionTokens.spring.snappy}>{item.read ? <CircleDot size={14} strokeWidth={1.75} aria-hidden="true" /> : <Check size={14} strokeWidth={1.75} aria-hidden="true" />}</Swap></AnimatePresence></span>
-                        <SwapText reduce={reduce}>{item.read ? "Mark unread" : "Mark read"}</SwapText>
-                      </MorphWidth></button>
-                      <button type="button" onClick={() => dismiss(item)}><X size={14} strokeWidth={1.75} aria-hidden="true" />Dismiss</button>
+                      <Button variant="secondary" size="sm" type="button" onClick={() => toggleRead(item)}>
+                        <Icon icon={item.read ? Mail01Icon : Tick02Icon} size={14} />
+                        {item.read ? "Mark unread" : "Mark read"}
+                      </Button>
+                      <Button variant="ghost" size="sm" type="button" onClick={() => dismiss(item)}><Icon icon={Cancel01Icon} size={14} />Dismiss</Button>
                     </div>
                   </motion.div>}
                 </AnimatePresence>
               </article>
             </motion.div>)}
-            {/* The empty state opens its height on the same spring the rows close on, so the panel morphs between them instead of stacking both. After a bulk action it waits for the cascade to get going, so the panel never grows before it shrinks. */}
-            {visible.length === 0 && <motion.div key="empty" className={styles.emptyFrame} initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? fadeOut : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: exitFast } }} transition={reduce ? instant : { height: { ...motionTokens.spring.smooth, delay: bulk ? cascade(3) : 0 }, opacity: { ...enter, delay: motionTokens.duration.fast } }}>
-              <motion.div className={styles.empty} initial={reduce ? false : { y: 6 }} animate={{ y: 0 }} transition={reduce ? instant : { ...enter, delay: motionTokens.duration.fast }}><CircleCheck size={24} strokeWidth={1.5} aria-hidden="true" /><strong><SwapText reduce={reduce}>{view === "unread" ? "Nothing unread" : "All clear"}</SwapText></strong><p><SwapText reduce={reduce}>{view === "unread" ? "You’ve seen every update." : "New updates will appear here."}</SwapText></p>{view === "unread" && items.length > 0 && <button type="button" onClick={() => { setBulk(false); setView("all"); }}>View all updates</button>}</motion.div>
+            {/* The empty state opens its height on the same spring the rows close on, so the panel morphs between them instead of stacking both. */}
+            {visible.length === 0 && <motion.div key="empty" className={styles.emptyFrame} initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? fadeOut : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: exitFast } }} transition={reduce ? instant : { height: { ...motionTokens.spring.smooth }, opacity: { ...enter } }}>
+              <motion.div className={styles.empty} initial={reduce ? false : { y: 6 }} animate={{ y: 0 }} transition={reduce ? instant : { ...enter }}><Icon icon={Tick02Icon} size={20} /><strong><SwapText reduce={reduce}>{view === "unread" ? "Nothing unread" : "All clear"}</SwapText></strong><p><SwapText reduce={reduce}>{view === "unread" ? "You’ve seen every update." : "New updates will appear here."}</SwapText></p>{view === "unread" && items.length > 0 && <Button variant="ghost" size="sm" type="button" onClick={() => { setView("all"); }}>View all updates</Button>}</motion.div>
             </motion.div>}
           </AnimatePresence>
         </div>
 
         <AnimatePresence initial={false}>{readCount > 0 && <motion.div key="footer" className={styles.footerFrame} initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? fadeOut : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: exitFast } }} transition={height}>
-          <div className={styles.footer}><span><RollingCount value={readCount} reduce={reduce} /> read</span><button type="button" onClick={clearRead}>Clear read</button></div>
+          <div className={styles.footer}><span><RollingCount value={readCount} reduce={reduce} /> read</span><Button variant="ghost" size="sm" type="button" onClick={clearRead}>Clear read</Button></div>
         </motion.div>}</AnimatePresence>
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
